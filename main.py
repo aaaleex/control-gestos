@@ -5,23 +5,27 @@
 - Atajos globales (por defecto): Ctrl+Alt+G activa/desactiva, Ctrl+Alt+Q cierra.
 - Cerrar la ventana la deja en la bandeja; "Salir" en la bandeja cierra el programa.
 """
+import ctypes
 import logging
 import sys
+import traceback
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtNetwork import QLocalServer
 from PySide6.QtWidgets import QApplication
 
 import acciones
 import config as configuracion
+import inicio_windows
+import instancia
 from atajos import Atajos, legible
-from interfaz.bandeja import Bandeja
+from interfaz.bandeja import Bandeja, crear_icono
 from interfaz.estilos import hoja_de_estilos
 from interfaz.flotantes import AvisoFlotante, VistaFlotante
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 
-NOMBRE_INSTANCIA = "control-gestos-instancia-unica"
+NOMBRE_INSTANCIA = instancia.NOMBRE
 RUTA_LOG = configuracion.CARPETA_DATOS / "control-gestos.log"
 
 log = logging.getLogger("control-gestos")
@@ -36,16 +40,9 @@ def configurar_log():
                         format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
 
 
-def avisar_a_instancia_abierta():
-    """Si ya hay una copia abierta, le pide que muestre su ventana y devuelve True."""
-    socket = QLocalSocket()
-    socket.connectToServer(NOMBRE_INSTANCIA)
-    if socket.waitForConnected(300):
-        socket.write(b"mostrar")
-        socket.waitForBytesWritten(300)
-        socket.disconnectFromServer()
-        return True
-    return False
+def mostrar_error(texto):
+    """Ventana de error de Windows: se ve aunque el programa no tenga consola."""
+    ctypes.windll.user32.MessageBoxW(None, texto, "control-gestos", 0x10)
 
 
 class Aplicacion(QObject):
@@ -53,9 +50,10 @@ class Aplicacion(QObject):
     atajo_alternar = Signal()
     atajo_salir = Signal()
 
-    def __init__(self, app):
+    def __init__(self, app, huella=""):
         super().__init__()
         self.app = app
+        self.huella = huella  # versión del código (para saber si otra copia es más nueva)
         self.config = configuracion.cargar()
         self.hilo = HiloCamara(self.config)
         self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo)
@@ -127,6 +125,8 @@ class Aplicacion(QObject):
         self.bandeja.pedir_mostrar.connect(self.ventana.mostrar)
         self.bandeja.pedir_salir.connect(self.salir)
         self.ventana.cerrada_a_bandeja.connect(self.al_cerrar_ventana)
+        self.ventana.pedir_salir.connect(self.salir)
+        self.ventana.ajuste_cambiado.connect(self.temporizador_guardar.start)
         self.atajo_alternar.connect(self.alternar)
         self.atajo_salir.connect(self.salir)
 
@@ -136,7 +136,22 @@ class Aplicacion(QObject):
         self.bandeja.show()
         if not self.config["interfaz"]["iniciar_minimizado"]:
             self.ventana.mostrar()
+        self._crear_accesos_la_primera_vez()
         log.info("control-gestos iniciado (desactivado)")
+
+    def _crear_accesos_la_primera_vez(self):
+        """Accesos directos en el escritorio y el menú Inicio, solo la primera vez
+        (si luego los borras, no vuelven a aparecer; se pueden crear en Ajustes)."""
+        interfaz = self.config["interfaz"]
+        if interfaz["accesos_creados"]:
+            return
+        try:
+            inicio_windows.crear_accesos()
+            log.info("Accesos directos creados en el escritorio y el menú Inicio")
+        except Exception as error:
+            log.error("No se han podido crear los accesos directos: %s", error)
+        interfaz["accesos_creados"] = True
+        configuracion.guardar(self.config)
 
     # ---------- Atajos globales ----------
 
@@ -253,11 +268,34 @@ class Aplicacion(QObject):
             self.aviso_bandeja_mostrado = True
 
     def _otra_instancia(self):
+        """Mensajes de otra copia que se está abriendo, o de cerrar.bat."""
         conexion = self.servidor.nextPendingConnection()
-        conexion.readyRead.connect(lambda: (conexion.readAll(), self.ventana.mostrar()))
+
+        def al_recibir():
+            mensaje = bytes(conexion.readAll()).decode(errors="ignore")
+            if mensaje.startswith("hola"):
+                if mensaje.split(" ", 1)[-1] == self.huella:
+                    conexion.write(b"ok")       # misma versión: me muestro y no se abre otra
+                    self.ventana.mostrar()
+                else:
+                    conexion.write(b"me cierro")  # se abre una versión más nueva
+                    log.info("Se abre una versión más nueva: esta se cierra")
+                    QTimer.singleShot(200, self.salir)
+            elif mensaje == "salir":
+                conexion.write(b"adios")
+                QTimer.singleShot(200, self.salir)
+            elif mensaje == "ping":
+                conexion.write(b"pong")
+            conexion.flush()
+
+        conexion.readyRead.connect(al_recibir)
 
     def salir(self):
+        if self.ventana.saliendo:
+            return  # ya se está cerrando
         log.info("Cerrando control-gestos")
+        # Al salir, Qt cierra todas las ventanas: la principal no debe preguntar ni esconderse
+        self.ventana.saliendo = True
         if self.temporizador_guardar.isActive():
             self.temporizador_guardar.stop()
             configuracion.guardar(self.config)
@@ -266,6 +304,7 @@ class Aplicacion(QObject):
         self.bandeja.hide()
         self.vista.hide()
         self.aviso.hide()
+        self.ventana.close()
         self.app.quit()
 
 
@@ -273,13 +312,22 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("control-gestos")
     app.setQuitOnLastWindowClosed(False)  # cerrar la ventana no cierra el programa
+    app.setWindowIcon(crear_icono("#3ddc84"))
 
-    if avisar_a_instancia_abierta():
+    huella = instancia.huella_codigo()
+    if not instancia.preparar_arranque(huella):
         return  # ya estaba abierto: se ha mostrado su ventana
 
-    configurar_log()
-    aplicacion = Aplicacion(app)
-    aplicacion.iniciar()
+    try:
+        configurar_log()
+        aplicacion = Aplicacion(app, huella)
+        aplicacion.iniciar()
+    except Exception:
+        # Sin consola no se vería nada: se avisa con una ventana y queda en el log
+        detalle = traceback.format_exc()
+        log.error(detalle)
+        mostrar_error(f"control-gestos no ha podido arrancar:\n\n{detalle[-1500:]}")
+        return
     app.exec()
 
 

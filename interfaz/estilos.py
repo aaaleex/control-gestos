@@ -31,6 +31,9 @@ def hoja_de_estilos(tema, color):
     #menu::item:hover {{ background: {c['panel2']}; }}
     #menu::item:selected {{ background: {c['panel2']}; color: {color}; font-weight: 600; }}
     #logo {{ background: {c['panel']}; font-size: 13pt; font-weight: 700; padding: 18px 16px 10px 22px; }}
+    #boton_salir_menu {{ background: {c['panel']}; border: 1px solid {c['borde']}; border-radius: 8px;
+                         margin: 0 10px 4px 10px; padding: 10px; text-align: left; }}
+    #boton_salir_menu:hover {{ border-color: #e5534b; color: #e5534b; }}
     #pie_menu {{ background: {c['panel']}; color: {c['secundario']}; font-size: 9pt; padding: 12px 22px; }}
 
     /* Tarjetas */

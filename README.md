@@ -10,11 +10,28 @@ de la cámara; de los gestos personalizados solo se guardan coordenadas de los p
 Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el consumo de CPU es
 prácticamente nulo.
 
-| Control | Qué hace |
+## Entrar y salir
+
+**Para abrirlo:** doble clic en el acceso directo **control-gestos** del escritorio o del menú
+Inicio (se crean solos la primera vez; también vale `iniciar.bat`). Si ya estaba abierto, solo
+muestra su ventana. Si estaba abierta una versión anterior (has actualizado el código) o se había
+quedado colgado, se cierra solo y se abre el nuevo.
+
+**Para cerrarlo del todo**, cualquiera de estas:
+
+- El botón **⏻ Salir del programa** (abajo a la izquierda en la ventana).
+- Clic derecho en el icono de la bandeja (junto al reloj) → **Salir**.
+- El atajo `Ctrl+Alt+Q`.
+- **Cerrar control-gestos** en el menú Inicio, o `cerrar.bat`: lo cierra aunque no responda o
+  no veas la ventana.
+
+**La ✕ de la ventana** te pregunta si quieres salir o dejarlo funcionando en la bandeja (puedes
+marcar que no vuelva a preguntar; se cambia en Ajustes → Entrar y salir).
+
+| Mientras está abierto | Qué hace |
 |---|---|
-| `Ctrl+Alt+G` o el botón **Activar** | Activa / desactiva el reconocimiento |
-| `Ctrl+Alt+Q` o **Salir** en la bandeja | Cierra el programa |
-| La ✕ de la ventana | La esconde en la bandeja (el programa sigue funcionando) |
+| `Ctrl+Alt+G` o el botón **Activar** | Activa / desactiva el reconocimiento (la cámara) |
+| Clic en el icono de la bandeja | Muestra la ventana |
 
 Los atajos se pueden cambiar en **Ajustes**.
 
@@ -75,9 +92,10 @@ y luego **Importar…** en el otro PC (o copia la carpeta `datos\` entera, con e
 
 ## Uso
 
-- **Doble clic en `iniciar.bat`**: abre el programa sin consola. Si ya estaba abierto en la
-  bandeja, simplemente muestra su ventana.
+- **Acceso directo «control-gestos»** (escritorio / menú Inicio) o **`iniciar.bat`**: abre el
+  programa sin consola. Si algo falla al arrancar, aparece una ventana con el error.
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
+- **`cerrar.bat`** o **Cerrar control-gestos** (menú Inicio): lo cierra del todo.
 
 ### Inicio
 
@@ -175,7 +193,9 @@ config.py               valores por defecto, gestos predefinidos, cargar/guardar
 acciones.py             catálogo de acciones (cuáles son delicadas o se revisan al importar)
 atajos.py               atajos globales de teclado (pynput)
 intercambio.py          exportar/importar gestos, validando todo lo que viene de fuera
-inicio_windows.py       acceso directo en la carpeta Inicio de Windows
+inicio_windows.py       accesos directos: escritorio, menú Inicio e iniciar con Windows
+instancia.py            una sola copia abierta: mostrarla, sustituir versiones antiguas, cerrar
+cerrar.py               cierra el programa pase lo que pase (lo usa cerrar.bat)
 motor/
   camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
@@ -226,7 +246,8 @@ un valor y `revisar_al_importar=True` si abre o ejecuta cosas). Aparecerá sola 
 | Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, o mira en Inicio qué detecta y con qué confianza |
 | Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido |
 | El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en Ajustes |
-| No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^) |
+| No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^), o vuelve a abrir el acceso directo |
+| No responde o algo raro | Ciérralo con **Cerrar control-gestos** (menú Inicio) o `cerrar.bat` y vuelve a abrirlo |
 | Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `datos\control-gestos.log` |
 
 ## Tecnología

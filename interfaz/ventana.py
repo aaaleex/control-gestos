@@ -1,8 +1,9 @@
 """Ventana principal: menú lateral y páginas. Al cerrarla se queda en la bandeja."""
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow,
-                               QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+                               QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
+                               QWidget)
 
 from interfaz.asistente_gesto import AsistenteGesto
 from interfaz.estilos import colores
@@ -41,10 +42,13 @@ def icono_glifo(glifo, color):
 
 class VentanaPrincipal(QMainWindow):
     cerrada_a_bandeja = Signal()
+    pedir_salir = Signal()
+    ajuste_cambiado = Signal()  # p. ej. "no volver a preguntar" al cerrar
 
     def __init__(self, config, camara_activa):
         super().__init__()
         self.config = config
+        self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
         self.setWindowTitle("control-gestos")
         self.resize(1100, 720)
         self.setMinimumSize(900, 600)
@@ -66,6 +70,11 @@ class VentanaPrincipal(QMainWindow):
             self.menu.addItem(QListWidgetItem("  " + texto))
         self.aplicar_tema()
         lateral.addWidget(self.menu, stretch=1)
+        self.boton_salir = QPushButton("⏻   Salir del programa", objectName="boton_salir_menu",
+                                       cursor=Qt.PointingHandCursor)
+        self.boton_salir.setToolTip("Cierra control-gestos del todo (también la cámara y los atajos)")
+        self.boton_salir.clicked.connect(self.pedir_salir)
+        lateral.addWidget(self.boton_salir)
         lateral.addWidget(QLabel("Versión 2.0", objectName="pie_menu"))
         capa.addLayout(lateral)
 
@@ -114,9 +123,44 @@ class VentanaPrincipal(QMainWindow):
         self.activateWindow()
 
     def closeEvent(self, evento):
-        # La X no cierra el programa: lo deja en la bandeja del sistema
+        """La ✕: según el ajuste, pregunta, deja el programa en la bandeja o lo cierra."""
+        if self.saliendo:
+            evento.accept()  # el programa se está cerrando de verdad: no preguntar nada
+            return
         evento.ignore()
+        modo = self.config["interfaz"]["al_cerrar"]
+        if modo == "preguntar":
+            modo = self._preguntar_al_cerrar()
+            if modo is None:
+                return  # cancelado
+        if modo == "salir":
+            self.pedir_salir.emit()
+            return
         if self.paginas.currentWidget() is self.asistente:
             self.asistente.al_salir()
         self.hide()
         self.cerrada_a_bandeja.emit()
+
+    def _preguntar_al_cerrar(self):
+        caja = QMessageBox(self)
+        caja.setWindowTitle("Cerrar control-gestos")
+        caja.setText("¿Quieres salir del programa o dejarlo funcionando en la bandeja?")
+        caja.setInformativeText("En la bandeja (junto al reloj) sigue funcionando: los atajos y los "
+                                "gestos van igual. Para volver a la ventana, haz clic en su icono.")
+        en_bandeja = caja.addButton("Dejar en la bandeja", QMessageBox.AcceptRole)
+        salir = caja.addButton("Salir del programa", QMessageBox.DestructiveRole)
+        caja.addButton("Cancelar", QMessageBox.RejectRole)
+        recordar = QCheckBox("No volver a preguntar (se puede cambiar en Ajustes)")
+        caja.setCheckBox(recordar)
+        caja.exec()
+        pulsado = caja.clickedButton()
+        if pulsado is en_bandeja:
+            modo = "bandeja"
+        elif pulsado is salir:
+            modo = "salir"
+        else:
+            return None
+        if recordar.isChecked():
+            self.config["interfaz"]["al_cerrar"] = modo
+            self.ajuste_cambiado.emit()
+        return modo

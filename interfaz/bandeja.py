@@ -7,20 +7,26 @@ GRIS = "#7a808a"
 
 
 def crear_icono(color):
+    return QIcon(crear_imagen(color))
+
+
+def crear_imagen(color, lado=64):
     """Círculo de color con una G blanca, dibujado al vuelo (no hace falta archivo)."""
-    lado = 64
     imagen = QPixmap(lado, lado)
     imagen.fill(Qt.transparent)
     p = QPainter(imagen)
     p.setRenderHint(QPainter.Antialiasing)
     p.setBrush(QColor(color))
     p.setPen(Qt.NoPen)
-    p.drawEllipse(2, 2, lado - 4, lado - 4)
+    margen = max(2, lado // 32)
+    p.drawEllipse(margen, margen, lado - 2 * margen, lado - 2 * margen)
     p.setPen(QColor("white"))
-    p.setFont(QFont("Segoe UI", 30, QFont.Bold))
+    fuente = QFont("Segoe UI", weight=QFont.Bold)
+    fuente.setPixelSize(int(lado * 0.62))
+    p.setFont(fuente)
     p.drawText(imagen.rect(), Qt.AlignCenter, "G")
     p.end()
-    return QIcon(imagen)
+    return imagen
 
 
 class Bandeja(QSystemTrayIcon):

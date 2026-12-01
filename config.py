@@ -134,6 +134,8 @@ POR_DEFECTO = {
         "posicion_aviso": "arriba_derecha",
         "duracion_aviso": 1.5,
         "iniciar_minimizado": False,
+        "al_cerrar": "preguntar",       # la ✕: "preguntar", "bandeja" o "salir"
+        "accesos_creados": False,       # accesos directos creados la primera vez
     },
     "gestos": GESTOS_PREDEFINIDOS,
 }

@@ -69,6 +69,26 @@ class PaginaAjustes(QWidget):
         f.addRow("Tiempo extra en acciones delicadas", self.extra)
         capa.addWidget(marco)
 
+        # --- Entrar y salir ---
+        marco, f = seccion(
+            "Entrar y salir",
+            "Para abrirlo: el acceso directo «control-gestos» del escritorio o del menú Inicio "
+            "(si ya está abierto, solo muestra la ventana). Para cerrarlo del todo: el botón "
+            "«Salir del programa» de la izquierda, clic derecho en el icono de la bandeja → Salir, "
+            "el atajo de salir o «Cerrar control-gestos» en el menú Inicio.")
+        self.al_cerrar = QComboBox()
+        for clave, texto in (("preguntar", "Preguntar qué hacer"),
+                             ("bandeja", "Dejarlo en la bandeja"), ("salir", "Salir del programa")):
+            self.al_cerrar.addItem(texto, clave)
+        boton_accesos = QPushButton("Crear accesos directos (escritorio y menú Inicio)")
+        boton_accesos.clicked.connect(self._crear_accesos)
+        self.texto_accesos = QLabel(objectName="secundario", wordWrap=True)
+        self.texto_accesos.hide()
+        f.addRow("Al cerrar la ventana con la ✕", self.al_cerrar)
+        f.addRow(boton_accesos)
+        f.addRow(self.texto_accesos)
+        capa.addWidget(marco)
+
         # --- Inicio ---
         marco, f = seccion("Al encender el PC")
         self.con_windows = QCheckBox("Iniciar con Windows")
@@ -101,10 +121,13 @@ class PaginaAjustes(QWidget):
         self.extra.cambiado.connect(lambda v: self._poner_deteccion("extra_delicadas", v))
         self.con_windows.toggled.connect(self._poner_inicio_windows)
         self.minimizado.toggled.connect(self._poner_minimizado)
+        self.al_cerrar.currentIndexChanged.connect(self._poner_al_cerrar)
 
     def cargar(self):
         c = self.config
-        controles = (self.camara, self.fps, self.con_windows, self.minimizado)
+        controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar)
+        self.al_cerrar.blockSignals(True)
+        self.al_cerrar.setCurrentIndex(max(0, self.al_cerrar.findData(c["interfaz"]["al_cerrar"])))
         for w in controles:
             w.blockSignals(True)
         self.atajo_alternar.poner(c["atajos"]["activar_desactivar"])
@@ -155,6 +178,19 @@ class PaginaAjustes(QWidget):
         except Exception as error:
             QMessageBox.warning(self, "Iniciar con Windows", f"No se pudo cambiar: {error}")
             self.cargar()
+
+    def _poner_al_cerrar(self):
+        self.config["interfaz"]["al_cerrar"] = self.al_cerrar.currentData()
+        self.cambiado.emit()
+
+    def _crear_accesos(self):
+        self.texto_accesos.show()
+        try:
+            inicio_windows.crear_accesos()
+            self.texto_accesos.setText("✔ Creados en el escritorio y en el menú Inicio "
+                                       "(«control-gestos» y «Cerrar control-gestos»).")
+        except Exception as error:
+            self.texto_accesos.setText(f"No se han podido crear: {error}")
 
     def _poner_minimizado(self, activado):
         self.config["interfaz"]["iniciar_minimizado"] = activado
