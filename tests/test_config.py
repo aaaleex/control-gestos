@@ -1,4 +1,4 @@
-"""Pruebas de la configuración: migración desde la v1, valores por defecto y copia de seguridad."""
+﻿"""Pruebas de la configuración: migración desde la v1, valores por defecto y copia de seguridad."""
 import json
 import sys
 from pathlib import Path
@@ -25,7 +25,7 @@ CONFIG_V1 = {
 
 def test_migracion_conserva_los_ajustes():
     c = configuracion.migrar_v1(CONFIG_V1)
-    assert c["version"] == 2
+    assert c["version"] == 3
     assert c["atajos"] == CONFIG_V1["atajos"]
     assert c["camara"]["indice"] == 1
     assert c["interfaz"]["mostrar_camara"] is False
@@ -46,7 +46,7 @@ def test_migracion_conserva_las_secuencias_activas():
 def test_migracion_rellena_lo_que_no_existia_en_v1():
     c = configuracion.migrar_v1(CONFIG_V1)
     assert c["camara"]["fps"] == 30
-    assert c["interfaz"]["tema"] == "oscuro"
+    assert c["interfaz"]["tema"] == "cristal"
     assert c["gestos"][0]["mano"] == "cualquiera"
 
 
@@ -122,7 +122,7 @@ def test_restablecer_conserva_los_gestos_propios_y_las_referencias():
     c["gestos"].append(configuracion.completar_gesto(
         {"id": "mio", "nombre": "Mío", "tipo": "pose", "pose": "OK", "activo": True}))
     configuracion.restablecer(c)
-    assert c["interfaz"]["tema"] == "oscuro" and c["camara"]["indice"] == 0
+    assert c["interfaz"]["tema"] == "cristal" and c["camara"]["indice"] == 0
     assert configuracion.buscar_gesto(c, "victoria")["activo"] is False
     mio = configuracion.buscar_gesto(c, "mio")
     assert mio is not None and mio["activo"] is False

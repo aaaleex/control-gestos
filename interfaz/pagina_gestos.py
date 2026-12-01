@@ -16,6 +16,7 @@ import acciones
 import intercambio
 from config import nombre_gesto, nuevo_id, registrar_nombres
 from interfaz.controles import Deslizador, Interruptor
+from interfaz.editor_accion import EditorAccion
 from motor.movimiento import DIRECCIONES
 
 TIPOS = {"pose": "Pose mantenida", "secuencia": "Secuencia", "movimiento": "Movimiento"}
@@ -86,6 +87,7 @@ class PaginaGestos(QWidget):
     cambiado = Signal()            # algo ha cambiado: hay que guardar
     probar_accion = Signal(dict)   # ejecutar ahora la acción del gesto
     pedir_regrabar = Signal(dict)  # abrir el asistente para regrabar este gesto
+    pausar_atajos = Signal(bool)   # mientras se capturan teclas para una acción
 
     def __init__(self, config):
         super().__init__()
@@ -156,11 +158,8 @@ class PaginaGestos(QWidget):
             self.mano.addItem(texto, clave)
         formulario.addRow("Mano", self.mano)
 
-        self.accion = QComboBox()
-        formulario.addRow("Acción", self.accion)
-        self.valor = QLineEdit()
-        self.etiqueta_valor = QLabel("Valor")
-        formulario.addRow(self.etiqueta_valor, self.valor)
+        self.editor_accion = EditorAccion()
+        formulario.addRow("Acción", self.editor_accion)
 
         self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}")
         formulario.addRow("Sensibilidad", self.sensibilidad)
@@ -193,8 +192,8 @@ class PaginaGestos(QWidget):
         self.boton_duplicar.clicked.connect(self._duplicar)
         self.boton_borrar.clicked.connect(self._borrar)
         self.mano.currentIndexChanged.connect(lambda: self._poner("mano", self.mano.currentData()))
-        self.accion.currentIndexChanged.connect(self._al_cambiar_accion)
-        self.valor.textEdited.connect(self._al_cambiar_valor)
+        self.editor_accion.cambiado.connect(self._al_cambiar_accion)
+        self.editor_accion.pausar_atajos.connect(self.pausar_atajos)
         self.sensibilidad.cambiado.connect(lambda v: self._poner("sensibilidad", v))
         self.tiempo.cambiado.connect(lambda v: self._poner("tiempo_mantenido", v))
         self.pausa.cambiado.connect(lambda v: self._poner("pausa", v))
@@ -211,7 +210,7 @@ class PaginaGestos(QWidget):
             self.titulo.setText("Elige un gesto")
             self.subtitulo.setText("")
             return
-        controles = (self.mano, self.accion, self.valor, self.repetir, self.nombre)
+        controles = (self.mano, self.repetir, self.nombre)
         for c in controles:
             c.blockSignals(True)
 
@@ -226,13 +225,7 @@ class PaginaGestos(QWidget):
         self.mano.setCurrentIndex(self.mano.findData(g["mano"]))
 
         # Un movimiento no se puede "mantener", así que no admite acciones delicadas
-        self.accion.clear()
-        for tipo, datos in acciones.ACCIONES.items():
-            if g["tipo"] == "movimiento" and datos["delicada"]:
-                continue
-            self.accion.addItem(datos["nombre"], tipo)
-        self.accion.setCurrentIndex(max(0, self.accion.findData(g["accion"]["tipo"])))
-        self.valor.setText(str(g["accion"].get("valor", "")))
+        self.editor_accion.poner(g["accion"], permitir_delicadas=g["tipo"] != "movimiento")
 
         self.sensibilidad.poner(g["sensibilidad"])
         self.tiempo.poner(g["tiempo_mantenido"])
@@ -251,11 +244,6 @@ class PaginaGestos(QWidget):
 
     def _actualizar_valor_y_aviso(self):
         datos = acciones.ACCIONES.get(self.gesto["accion"]["tipo"], {})
-        parametro = datos.get("parametro")
-        self.valor.setVisible(bool(parametro))
-        self.etiqueta_valor.setVisible(bool(parametro))
-        self.valor.setPlaceholderText(parametro or "")
-
         avisos = []
         if self.gesto["revisar"]:
             avisos.append("⚠ Este gesto se importó: revisa la acción antes de activarlo.")
@@ -274,19 +262,11 @@ class PaginaGestos(QWidget):
         self._refrescar_fila()
         self.cambiado.emit()
 
-    def _al_cambiar_accion(self):
+    def _al_cambiar_accion(self, accion):
         if self.gesto is None:
             return
-        self.gesto["accion"] = {"tipo": self.accion.currentData()}
-        self.valor.clear()
+        self.gesto["accion"] = accion
         self._actualizar_valor_y_aviso()
-        self._refrescar_fila()
-        self.cambiado.emit()
-
-    def _al_cambiar_valor(self, texto):
-        if self.gesto is None:
-            return
-        self.gesto["accion"]["valor"] = texto.strip()
         self._refrescar_fila()
         self.cambiado.emit()
 

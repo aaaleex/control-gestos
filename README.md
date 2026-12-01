@@ -125,10 +125,18 @@ Cada gesto tiene un interruptor y se ajusta al momento:
 - **Probar la acción ahora**, **Duplicar**, y en los tuyos (★) **renombrar**, **Regrabar** y **Borrar**.
 - **Importar… / Exportar…** tus gestos a un archivo `.json`.
 
-**Acciones:** minimizar/restaurar ventanas, cambiar de ventana (Alt+Tab), cerrar ventana (Alt+F4),
-subir/bajar volumen, silenciar, reproducir/pausar, canción siguiente/anterior, captura de pantalla
-(en *Imágenes\control-gestos*), scroll arriba/abajo, pulsar un atajo de teclado, abrir un programa,
-una carpeta o una web, bloquear el equipo y desactivar el reconocimiento.
+**Acciones** (más de 50, agrupadas en el desplegable):
+
+| Grupo | Acciones |
+|---|---|
+| **Personalizadas** | **Pulsar la combinación de teclas que quieras** (pulsas «Pulsar teclas…» y la grabas, o la escribes: `<ctrl>+<shift>+t`), **escribir un texto**, **abrir un programa o juego** (elígelo de la lista de juegos de Steam/Epic y programas del menú Inicio, o con «Examinar…»), abrir una web, abrir una carpeta, ejecutar un comando |
+| Ventanas | Minimizar/restaurar todas, minimizar o maximizar la actual, cambiar de ventana, vista de tareas, ajustar a izquierda/derecha, escritorio virtual siguiente/anterior, pantalla completa, cerrar la ventana |
+| Sonido y música | Subir/bajar volumen, silenciar, reproducir/pausar, siguiente/anterior, detener |
+| Navegador y documentos | Pestaña siguiente/anterior/nueva/reabrir/cerrar, atrás, adelante, recargar, zoom, página arriba/abajo, copiar, pegar, deshacer, rehacer, guardar |
+| Ratón | Clic, doble clic, clic derecho, scroll arriba/abajo |
+| Pantalla | Captura (en *Imágenes\control-gestos*), recortar parte de la pantalla, apagar la pantalla |
+| Windows | Explorador, Configuración, buscar, emojis, Administrador de tareas, bloquear, suspender |
+| control-gestos | Desactivar el reconocimiento |
 
 Reglas para que los gestos no choquen:
 
@@ -136,10 +144,10 @@ Reglas para que los gestos no choquen:
 - Si una pose forma parte de una secuencia activa (p. ej. la palma), como pose suelta hay que
   mantenerla al menos 1 s, para dar tiempo a la secuencia.
 - Después de un gesto, la pose que estabas haciendo no vuelve a contar hasta que la sueltes.
-- **Acciones delicadas** (cerrar ventana, bloquear): hay que mantener el gesto 1 s más
-  (configurable), y no se pueden asignar a un movimiento.
-- **Al importar**, todo llega desactivado, y lo que abre programas, carpetas o webs o pulsa atajos
-  llega marcado con ⚠ hasta que lo revises (filtro *Por revisar*).
+- **Acciones delicadas** (⚠: cerrar ventana, bloquear, suspender, ejecutar un comando): hay que
+  mantener el gesto 1 s más (configurable), y no se pueden asignar a un movimiento.
+- **Al importar**, todo llega desactivado, y lo que abre programas, carpetas o webs, pulsa teclas,
+  escribe texto o ejecuta comandos llega marcado con ⚠ hasta que lo revises (filtro *Por revisar*).
 
 ### Crear gesto
 
@@ -159,7 +167,9 @@ Mientras estás en esta página **no se ejecuta ninguna acción**.
 
 ### Apariencia
 
-Tema claro u oscuro, color principal, mostrar la cámara y el esqueleto de la mano, una **vista
+Tema **Liquid Glass** (el principal: en Windows 11 la ventana es de cristal y deja ver, desenfocado,
+lo que hay detrás; en Windows 10 usa un degradado), oscuro o claro, color principal, mostrar la
+cámara y el esqueleto de la mano, una **vista
 flotante** de la cámara (tamaño y esquina) y un **aviso flotante** al ejecutar una acción
 (activable, con esquina y duración). Las ventanas flotantes no te quitan el foco.
 
@@ -195,6 +205,7 @@ atajos.py               atajos globales de teclado (pynput)
 intercambio.py          exportar/importar gestos, validando todo lo que viene de fuera
 inicio_windows.py       accesos directos: escritorio, menú Inicio e iniciar con Windows
 instancia.py            una sola copia abierta: mostrarla, sustituir versiones antiguas, cerrar
+programas.py            juegos de Steam/Epic y programas del menú Inicio (para «Abrir un programa o juego»)
 cerrar.py               cierra el programa pase lo que pase (lo usa cerrar.bat)
 motor/
   camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
@@ -206,6 +217,8 @@ motor/
 interfaz/
   ventana.py            ventana principal con menú lateral
   pagina_inicio.py, pagina_gestos.py, asistente_gesto.py, pagina_apariencia.py, pagina_ajustes.py
+  editor_accion.py      editor de acciones: desplegable agrupado, captura de teclas, lista de juegos
+  cristal.py            efecto cristal de Windows 11 para el tema Liquid Glass
   flotantes.py          aviso flotante y vista flotante de la cámara
   bandeja.py            icono de la bandeja del sistema
   controles.py          interruptor, deslizador y captura de atajos
@@ -231,9 +244,16 @@ tests/                  pruebas sin cámara (manos sintéticas): detector, carac
 
 ### Añadir una acción nueva
 
-En `acciones.py`, escribe una función que reciba el diccionario de la acción y devuelva un texto
-corto, y añádela a `ACCIONES` (con `delicada=True` si es peligrosa, `parametro="..."` si necesita
-un valor y `revisar_al_importar=True` si abre o ejecuta cosas). Aparecerá sola en los desplegables.
+En `acciones.py`, dentro de `ACCIONES`:
+
+- Si es una combinación de teclas fija, basta una línea:
+  `"mi_accion": _teclas("Nombre visible", "<ctrl>+<alt>+k", "Grupo"),`
+- Si no, escribe una función que reciba el diccionario de la acción y devuelva un texto corto, y
+  añádela con `_accion(...)` (con `delicada=True` si es peligrosa, `parametro=_param("texto", "…")`
+  si necesita un valor y `revisar_al_importar=True` si abre o ejecuta cosas).
+
+Aparecerá sola en los desplegables. (Sin programar, la acción *Pulsar una combinación de teclas*
+ya permite cualquier atajo.)
 
 ---
 

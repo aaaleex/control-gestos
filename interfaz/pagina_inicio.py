@@ -1,15 +1,18 @@
 """Página Inicio: activar/desactivar, cámara, gesto detectado e historial de acciones."""
 import time
+from html import escape
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QProgressBar,
                                QPushButton, QVBoxLayout, QWidget)
 
+import acciones
 from atajos import legible
 from config import nombre_gesto
 from interfaz.vista_camara import VistaCamara
 
 MAX_HISTORIAL = 200
+MAX_ACTIVOS = 8
 
 
 def tarjeta(titulo=None):
@@ -25,6 +28,7 @@ def tarjeta(titulo=None):
 
 class PaginaInicio(QWidget):
     pedir_alternar = Signal()  # el usuario pulsa Activar/Desactivar
+    pedir_gestos = Signal()    # ir a la página Gestos
 
     def __init__(self, config):
         super().__init__()
@@ -76,11 +80,25 @@ class PaginaInicio(QWidget):
         c.addStretch()
         derecha.addWidget(marco, stretch=1)
 
-        # --- Historial ---
+        # --- Historial y gestos activos ---
+        abajo = QHBoxLayout()
+        abajo.setSpacing(16)
+        capa.addLayout(abajo, stretch=2)
         marco, c = tarjeta("Historial de acciones")
         self.historial = QListWidget(objectName="historial")
         c.addWidget(self.historial)
-        capa.addWidget(marco, stretch=2)
+        abajo.addWidget(marco, stretch=3)
+
+        marco, c = tarjeta("Gestos activos")
+        self.activos = QLabel(objectName="tarjeta_activos", wordWrap=True)
+        self.activos.setTextFormat(Qt.RichText)
+        self.activos.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        c.addWidget(self.activos, stretch=1)
+        boton = QPushButton("Gestionar gestos")
+        boton.clicked.connect(self.pedir_gestos)
+        c.addWidget(boton)
+        abajo.addWidget(marco, stretch=2)
+        self.actualizar_activos()
 
         self.mostrar_activo(False)
 
@@ -118,6 +136,18 @@ class PaginaInicio(QWidget):
         self.pose.setText(f"Dedos levantados: {'—' if dedos is None else dedos}")
         if datos["fps"]:
             self.fps.setText(f"{datos['fps']:.0f} fps")
+
+    def actualizar_activos(self):
+        """Lista corta de los gestos activados y lo que hace cada uno."""
+        activos = [g for g in self.config["gestos"] if g["activo"]]
+        if not activos:
+            self.activos.setText("Ningún gesto activado. Actívalos en «Gestos».")
+            return
+        filas = [f"<b>{escape(g['nombre'])}</b> → {escape(acciones.nombre_accion(g['accion']))}"
+                 for g in activos[:MAX_ACTIVOS]]
+        if len(activos) > MAX_ACTIVOS:
+            filas.append(f"… y {len(activos) - MAX_ACTIVOS} más")
+        self.activos.setText("<br>".join(filas))
 
     def anadir_historial(self, gesto, resultado):
         hora = time.strftime("%H:%M:%S")

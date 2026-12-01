@@ -109,7 +109,7 @@ GESTOS_PREDEFINIDOS = [
 ]
 
 POR_DEFECTO = {
-    "version": 2,
+    "version": 3,
     "atajos": {
         "activar_desactivar": "<ctrl>+<alt>+g",
         "salir": "<ctrl>+<alt>+q",
@@ -123,7 +123,7 @@ POR_DEFECTO = {
         "extra_delicadas": 1.0,     # segundos más que hay que mantener las acciones delicadas
     },
     "interfaz": {
-        "tema": "oscuro",
+        "tema": "cristal",              # "cristal" (Liquid Glass), "oscuro" o "claro"
         "color": "#3ddc84",
         "mostrar_camara": True,         # imagen de la cámara en Inicio
         "esqueleto": True,              # dibujar los puntos y líneas de la mano
@@ -159,6 +159,10 @@ def completar_gesto(gesto):
 
 def completar(config):
     _completar(config, POR_DEFECTO)
+    # Versión 3: Liquid Glass pasa a ser el tema principal (se aplica una vez al actualizar)
+    if config["version"] < 3:
+        config["interfaz"]["tema"] = "cristal"
+        config["version"] = 3
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:
@@ -252,7 +256,12 @@ def cargar():
         return config
 
     with open(RUTA_CONFIG, encoding="utf-8") as f:
-        return _cargar_muestras(completar(json.load(f)))
+        datos = json.load(f)
+    version_anterior = datos.get("version")
+    config = _cargar_muestras(completar(datos))
+    if version_anterior != config["version"]:
+        guardar(config)  # actualizada a la versión nueva: se guarda ya
+    return config
 
 
 def restablecer(config):

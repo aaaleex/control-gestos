@@ -99,10 +99,14 @@ class Aplicacion(QObject):
         guardar = self.temporizador_guardar.start
         v = self.ventana
         self.inicio.pedir_alternar.connect(self.alternar)
+        self.inicio.pedir_gestos.connect(lambda: v.ir_a(1))
 
         v.gestos.cambiado.connect(guardar)
+        v.gestos.cambiado.connect(self.inicio.actualizar_activos)
         v.gestos.probar_accion.connect(self.probar_accion)
         v.gestos.pedir_regrabar.connect(self.regrabar_gesto)
+        v.gestos.pausar_atajos.connect(self.pausar_atajos)
+        v.asistente.pausar_atajos.connect(self.pausar_atajos)
 
         v.asistente.pedir_camara.connect(self.camara_para_asistente)
         v.asistente.guardado.connect(self.al_guardar_gesto)
@@ -227,6 +231,7 @@ class Aplicacion(QObject):
 
     def al_guardar_gesto(self, gesto_id):
         configuracion.guardar(self.config)
+        self.inicio.actualizar_activos()
         log.info("Gesto guardado: %s", gesto_id)
         self.ventana.gestos.seleccionar(gesto_id)
         self.ventana.ir_a(1)
@@ -240,6 +245,7 @@ class Aplicacion(QObject):
     def aplicar_apariencia(self):
         """Aplica al momento el tema, el color y las ventanas flotantes."""
         interfaz = self.config["interfaz"]
+        self.app.setProperty("tema", interfaz["tema"])  # lo consultan los diálogos
         self.app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
         self.ventana.aplicar_tema()
         activo = self.hilo.esta_activo()
@@ -256,6 +262,7 @@ class Aplicacion(QObject):
         self.aplicar_apariencia()
         self.ventana.apariencia.cargar()
         self.ventana.ajustes.cargar()
+        self.inicio.actualizar_activos()
         log.info("Valores restablecidos")
 
     # ---------- Ventana, instancias y salida ----------

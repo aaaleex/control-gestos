@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFormLayout, 
                                QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from interfaz.controles import Deslizador
+from interfaz.estilos import NOMBRES_TEMAS
 from interfaz.flotantes import POSICIONES
 
 COLORES = {"Verde": "#3ddc84", "Azul": "#4c8dff", "Morado": "#a371f7",
@@ -64,9 +65,12 @@ class PaginaApariencia(QWidget):
         # --- Tema y color ---
         marco, f = seccion("Tema y color")
         self.tema = QComboBox()
-        self.tema.addItem("Oscuro", "oscuro")
-        self.tema.addItem("Claro", "claro")
+        for clave, nombre in NOMBRES_TEMAS.items():
+            self.tema.addItem(nombre, clave)
         f.addRow("Tema", self.tema)
+        f.addRow(QLabel("Liquid Glass deja ver, desenfocado, lo que hay detrás de la ventana "
+                        "(en Windows 11; en Windows 10 usa un degradado).",
+                        objectName="secundario", wordWrap=True))
 
         fila_color = QHBoxLayout()
         fila_color.setSpacing(10)

@@ -88,6 +88,8 @@ def _limpiar(g):
     limpio["accion"] = {"tipo": tipo_accion}
     if acciones.ACCIONES[tipo_accion]["parametro"] and _texto(accion.get("valor")):
         limpio["accion"]["valor"] = _texto(accion.get("valor"))
+        if _texto(accion.get("nombre")):
+            limpio["accion"]["nombre"] = _texto(accion.get("nombre"))[:80]
     if g["tipo"] == "movimiento" and tipo_accion in acciones.DELICADAS:
         limpio["accion"] = {"tipo": "ninguna"}  # un movimiento no admite acciones delicadas
 

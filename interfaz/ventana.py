@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QLis
                                QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
                                QWidget)
 
+from interfaz import cristal
 from interfaz.asistente_gesto import AsistenteGesto
 from interfaz.estilos import colores
 from interfaz.pagina_ajustes import PaginaAjustes
@@ -50,10 +51,14 @@ class VentanaPrincipal(QMainWindow):
         self.config = config
         self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
         self.setWindowTitle("control-gestos")
-        self.resize(1100, 720)
-        self.setMinimumSize(900, 600)
+        self.resize(1160, 760)
+        self.setMinimumSize(940, 620)
+        # Necesario para el tema Liquid Glass (deja ver el cristal de Windows detrás);
+        # con los temas sólidos, el fondo de #raiz tapa todo y no se nota
+        self.setAttribute(Qt.WA_TranslucentBackground)
 
-        central = QWidget()
+        central = QWidget(objectName="raiz")
+        self.raiz = central
         self.setCentralWidget(central)
         capa = QHBoxLayout(central)
         capa.setContentsMargins(0, 0, 0, 0)
@@ -96,8 +101,14 @@ class VentanaPrincipal(QMainWindow):
         self.menu.setCurrentRow(0)
 
     def aplicar_tema(self):
-        """Repinta los iconos del menú con el color del tema actual."""
-        color_iconos = colores(self.config["interfaz"]["tema"])["secundario"]
+        """Cristal de Windows (si el tema es Liquid Glass) e iconos del menú con el color del tema."""
+        tema = self.config["interfaz"]["tema"]
+        con_cristal = cristal.aplicar(self, tema == "cristal", oscuro=tema != "claro")
+        # Sin cristal (Windows 10...) el tema Liquid Glass usa un fondo degradado
+        self.raiz.setProperty("sin_cristal", tema == "cristal" and not con_cristal)
+        self.raiz.style().unpolish(self.raiz)
+        self.raiz.style().polish(self.raiz)
+        color_iconos = colores(tema)["secundario"]
         for i, (glifo, _) in enumerate(MENU):
             self.menu.item(i).setIcon(icono_glifo(glifo, color_iconos))
 

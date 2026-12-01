@@ -22,6 +22,7 @@ from motor import personalizados as pers
 from motor.caracteristicas import etiqueta_principal
 from motor.detector import umbral_pose
 from interfaz.controles import Deslizador
+from interfaz.editor_accion import EditorAccion
 from interfaz.pagina_gestos import MANOS
 from interfaz.vista_camara import VistaCamara
 
@@ -46,6 +47,7 @@ def tarjeta():
 class AsistenteGesto(QWidget):
     pedir_camara = Signal(bool)   # encender/apagar la cámara para grabar y probar
     guardado = Signal(str)        # id del gesto guardado
+    pausar_atajos = Signal(bool)  # mientras se capturan teclas para la acción
 
     def __init__(self, config):
         super().__init__()
@@ -190,11 +192,10 @@ class AsistenteGesto(QWidget):
         marco, capa = tarjeta()
         formulario = QFormLayout()
         formulario.setVerticalSpacing(14)
-        self.accion = QComboBox()
-        formulario.addRow("Acción", self.accion)
-        self.valor = QLineEdit()
-        self.etiqueta_valor = QLabel("Valor")
-        formulario.addRow(self.etiqueta_valor, self.valor)
+        self.editor_accion = EditorAccion()
+        self.editor_accion.cambiado.connect(lambda accion: setattr(self, "accion_elegida", accion))
+        self.editor_accion.pausar_atajos.connect(self.pausar_atajos)
+        formulario.addRow("Acción", self.editor_accion)
         self.activar = QCheckBox("Activar el gesto al guardarlo")
         formulario.addRow("", self.activar)
         capa.addLayout(formulario)
@@ -203,7 +204,6 @@ class AsistenteGesto(QWidget):
         self.avisos_final = QLabel(objectName="aviso", wordWrap=True)
         capa.addWidget(self.avisos_final)
         capa.addStretch()
-        self.accion.currentIndexChanged.connect(self._mostrar_valor)
         return marco
 
     # ---------- Empezar ----------
@@ -211,6 +211,8 @@ class AsistenteGesto(QWidget):
     def nuevo(self):
         """Prepara el asistente para crear un gesto desde cero."""
         self.editando = None
+        self.accion_elegida = {"tipo": "ninguna"}
+        self.activar.setChecked(False)
         self.titulo.setText("Crear gesto")
         self.nombre.setText("")
         self.nombre.setEnabled(True)
@@ -489,20 +491,13 @@ class AsistenteGesto(QWidget):
 
     def _preparar_accion(self):
         tipo = self._tipo()
-        anterior = self.accion.currentData()
-        self.accion.blockSignals(True)
-        self.accion.clear()
-        for clave, datos in acciones.ACCIONES.items():
-            if tipo == "movimiento" and datos["delicada"]:
-                continue  # un movimiento no se puede "mantener"
-            self.accion.addItem(datos["nombre"], clave)
-        actual = self.editando["accion"]["tipo"] if self.editando else anterior
-        self.accion.setCurrentIndex(max(0, self.accion.findData(actual)))
-        self.accion.blockSignals(False)
         if self.editando:
-            self.valor.setText(str(self.editando["accion"].get("valor", "")))
+            self.accion_elegida = dict(self.editando["accion"])
             self.activar.setChecked(self.editando["activo"])
-        self._mostrar_valor()
+        elif tipo == "movimiento" and self.accion_elegida["tipo"] in acciones.DELICADAS:
+            self.accion_elegida = {"tipo": "ninguna"}
+        # Un movimiento no se puede "mantener": no admite acciones delicadas
+        self.editor_accion.poner(self.accion_elegida, permitir_delicadas=tipo != "movimiento")
         if tipo == "secuencia":
             texto = (f"Secuencia: {configuracion.nombre_gesto(self.desde.currentData())} → "
                      f"{configuracion.nombre_gesto(self.hasta.currentData())}")
@@ -513,19 +508,8 @@ class AsistenteGesto(QWidget):
             self.avisos_final.setVisible(bool(getattr(self, "textos_avisos", [])))
         self.resumen.setText(f"«{self.nombre.text().strip()}» · {texto}")
 
-    def _mostrar_valor(self):
-        datos = acciones.ACCIONES.get(self.accion.currentData(), {})
-        parametro = datos.get("parametro")
-        self.valor.setVisible(bool(parametro))
-        self.etiqueta_valor.setVisible(bool(parametro))
-        self.valor.setPlaceholderText(parametro or "")
-        if not self.editando:
-            self.valor.clear()
-
     def _guardar(self):
-        accion = {"tipo": self.accion.currentData()}
-        if acciones.ACCIONES[accion["tipo"]]["parametro"] and self.valor.text().strip():
-            accion["valor"] = self.valor.text().strip()
+        accion = dict(self.accion_elegida)
         tipo = self._tipo()
 
         if self.editando:  # regrabar: se cambian las muestras y lo editado, se conserva el resto
