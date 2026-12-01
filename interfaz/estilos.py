@@ -102,6 +102,22 @@ def hoja_de_estilos(tema, color):
                     font-weight: 700; border-radius: 16px; padding: 10px 28px; }}
     #puntos_muestras {{ color: {color}; font-size: 18pt; letter-spacing: 4px; }}
     #boton_peligro:hover {{ border-color: #e5534b; color: #e5534b; }}
+
+    /* Apariencia y ajustes */
+    QScrollArea, #contenido_scroll {{ background: {c['fondo']}; border: none; }}
+    QRadioButton {{ background: transparent; spacing: 8px; }}
+    QRadioButton::indicator {{ width: 16px; height: 16px; border-radius: 8px;
+                               border: 1px solid {c['borde']}; background: {c['panel2']}; }}
+    QRadioButton::indicator:checked {{ background: {color}; border: 4px solid {c['panel2']}; }}
+    #muestra_color {{ border-radius: 15px; padding: 0; }}
+
+    /* Ventanas flotantes */
+    #aviso_flotante {{ background: {c['panel']}; border: 1px solid {c['borde']};
+                       border-left: 4px solid {color}; border-radius: 10px; }}
+    #aviso_flotante QLabel {{ background: transparent; }}
+    #aviso_flotante_texto {{ font-size: 12pt; font-weight: 700; }}
+    #aviso_flotante_detalle {{ color: {c['secundario']}; }}
+    #vista_flotante {{ background: #000; border: 2px solid {color}; border-radius: 10px; }}
     #aviso {{ background: {c['panel2']}; border-radius: 8px; padding: 8px 10px;
               color: #f0b35a; }}
 

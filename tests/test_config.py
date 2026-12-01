@@ -114,6 +114,35 @@ def test_todos_los_gestos_predefinidos_son_validos():
             assert g["accion"]["tipo"] not in acciones.DELICADAS
 
 
+def test_restablecer_conserva_los_gestos_propios_y_las_referencias():
+    c = configuracion.migrar_v1(CONFIG_V1)
+    lista, deteccion = c["gestos"], c["deteccion"]
+    c["interfaz"]["tema"] = "claro"
+    configuracion.buscar_gesto(c, "victoria")["activo"] = True
+    c["gestos"].append(configuracion.completar_gesto(
+        {"id": "mio", "nombre": "Mío", "tipo": "pose", "pose": "OK", "activo": True}))
+    configuracion.restablecer(c)
+    assert c["interfaz"]["tema"] == "oscuro" and c["camara"]["indice"] == 0
+    assert configuracion.buscar_gesto(c, "victoria")["activo"] is False
+    mio = configuracion.buscar_gesto(c, "mio")
+    assert mio is not None and mio["activo"] is False
+    assert c["gestos"] is lista and c["deteccion"] is deteccion  # mismas listas/diccionarios
+
+
+def test_guardar_separa_las_muestras(tmp_path, monkeypatch):
+    datos = tmp_path / "datos"
+    monkeypatch.setattr(configuracion, "CARPETA_DATOS", datos)
+    monkeypatch.setattr(configuracion, "RUTA_CONFIG", datos / "config.json")
+    monkeypatch.setattr(configuracion, "RUTA_PERSONALIZADOS", datos / "personalizados.json")
+    c = configuracion.migrar_v1(CONFIG_V1)
+    c["gestos"].append(configuracion.completar_gesto(
+        {"id": "rock", "nombre": "Rock", "tipo": "pose", "pose": "custom:rock",
+         "personalizado": True, "muestras": [[[0.0, 0.0, 0.0]] * 21]}))
+    configuracion.guardar(c)
+    assert "muestras" not in (datos / "config.json").read_text(encoding="utf-8")
+    assert configuracion.buscar_gesto(configuracion.cargar(), "rock")["muestras"] == [[[0.0, 0.0, 0.0]] * 21]
+
+
 def test_detector_lee_los_gestos_de_la_configuracion():
     c = configuracion.migrar_v1(CONFIG_V1)
     detector = crear_detector(c)

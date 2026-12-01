@@ -64,9 +64,16 @@ class HiloCamara(QThread):
         self.config = config
         self._activo = False
         self._salir = False
+        self._reiniciar = False
         self._despertar = threading.Event()
 
     # ---- Llamadas desde la interfaz ----
+
+    def reiniciar_reconocedor(self):
+        """Cámara, FPS o confianza cambiados: se vuelve a crear el reconocedor.
+        Si estaba activo, sigue activo (con la cámara nueva)."""
+        self._reiniciar = True
+        self._despertar.set()
 
     def activar(self, activo):
         self._activo = activo
@@ -86,6 +93,11 @@ class HiloCamara(QThread):
         reconocedor = None
         try:
             while not self._salir:
+                if self._reiniciar:
+                    self._reiniciar = False
+                    if reconocedor is not None:
+                        reconocedor.cerrar()
+                        reconocedor = None
                 if not self._activo:
                     self._despertar.wait()  # dormido: sin cámara y sin gastar CPU
                     self._despertar.clear()
@@ -116,7 +128,7 @@ class HiloCamara(QThread):
         negro_desde, aviso_negro = None, False
 
         try:
-            while self._activo and not self._salir:
+            while self._activo and not self._salir and not self._reiniciar:
                 fotograma, lectura = reconocedor.leer()
                 if fotograma is None:
                     self.error.emit("La cámara ha dejado de enviar imagen")
@@ -175,5 +187,7 @@ class HiloCamara(QThread):
                     self.fotograma.emit(imagen)
         finally:
             reconocedor.cerrar_camara()
-            self._activo = False
-            self.camara_encendida.emit(False)
+            if not self._reiniciar or self._salir:
+                # (si solo se está reiniciando, sigue activo y se vuelve a abrir enseguida)
+                self._activo = False
+                self.camara_encendida.emit(False)

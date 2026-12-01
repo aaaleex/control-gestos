@@ -6,6 +6,8 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem
 
 from interfaz.asistente_gesto import AsistenteGesto
 from interfaz.estilos import colores
+from interfaz.pagina_ajustes import PaginaAjustes
+from interfaz.pagina_apariencia import PaginaApariencia
 from interfaz.pagina_gestos import PaginaGestos
 from interfaz.pagina_inicio import PaginaInicio
 
@@ -37,22 +39,12 @@ def icono_glifo(glifo, color):
     return QIcon(imagen)
 
 
-def pagina_pendiente(titulo, fase):
-    """Página provisional para lo que llega en fases posteriores."""
-    pagina = QWidget()
-    capa = QVBoxLayout(pagina)
-    capa.setContentsMargins(28, 24, 28, 24)
-    capa.addWidget(QLabel(titulo, objectName="titulo_pagina"))
-    capa.addWidget(QLabel(f"Disponible en la fase {fase}.", objectName="secundario"))
-    capa.addStretch()
-    return pagina
-
-
 class VentanaPrincipal(QMainWindow):
     cerrada_a_bandeja = Signal()
 
-    def __init__(self, config):
+    def __init__(self, config, camara_activa):
         super().__init__()
+        self.config = config
         self.setWindowTitle("control-gestos")
         self.resize(1100, 720)
         self.setMinimumSize(900, 600)
@@ -70,11 +62,11 @@ class VentanaPrincipal(QMainWindow):
         self.menu = QListWidget(objectName="menu")
         self.menu.setFixedWidth(210)
         self.menu.setIconSize(QSize(18, 18))
-        color_iconos = colores(config["interfaz"]["tema"])["secundario"]
-        for glifo, texto in MENU:
-            self.menu.addItem(QListWidgetItem(icono_glifo(glifo, color_iconos), "  " + texto))
+        for _, texto in MENU:
+            self.menu.addItem(QListWidgetItem("  " + texto))
+        self.aplicar_tema()
         lateral.addWidget(self.menu, stretch=1)
-        lateral.addWidget(QLabel("Versión 2 · en desarrollo", objectName="pie_menu"))
+        lateral.addWidget(QLabel("Versión 2.0", objectName="pie_menu"))
         capa.addLayout(lateral)
 
         # --- Páginas ---
@@ -85,12 +77,20 @@ class VentanaPrincipal(QMainWindow):
         self.paginas.addWidget(self.gestos)
         self.asistente = AsistenteGesto(config)
         self.paginas.addWidget(self.asistente)
-        self.paginas.addWidget(pagina_pendiente("Apariencia", 4))
-        self.paginas.addWidget(pagina_pendiente("Ajustes", 4))
+        self.apariencia = PaginaApariencia(config)
+        self.paginas.addWidget(self.apariencia)
+        self.ajustes = PaginaAjustes(config, camara_activa)
+        self.paginas.addWidget(self.ajustes)
         capa.addWidget(self.paginas, stretch=1)
 
         self.menu.currentRowChanged.connect(self._cambiar_pagina)
         self.menu.setCurrentRow(0)
+
+    def aplicar_tema(self):
+        """Repinta los iconos del menú con el color del tema actual."""
+        color_iconos = colores(self.config["interfaz"]["tema"])["secundario"]
+        for i, (glifo, _) in enumerate(MENU):
+            self.menu.item(i).setIcon(icono_glifo(glifo, color_iconos))
 
     def _cambiar_pagina(self, indice):
         if self.paginas.currentWidget() is self.asistente and indice != 2:

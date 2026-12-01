@@ -4,13 +4,16 @@ Todo cambio se aplica al momento (el detector lee la misma configuración) y se
 avisa con la señal `cambiado` para que la aplicación lo guarde en disco.
 """
 import copy
+import json
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
+                               QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+                               QPushButton, QVBoxLayout, QWidget)
 
 import acciones
+import intercambio
 from config import nombre_gesto, nuevo_id, registrar_nombres
 from interfaz.controles import Deslizador, Interruptor
 from motor.movimiento import DIRECCIONES
@@ -18,6 +21,7 @@ from motor.movimiento import DIRECCIONES
 TIPOS = {"pose": "Pose mantenida", "secuencia": "Secuencia", "movimiento": "Movimiento"}
 FILTROS = ["Todos", "Activos", "Poses", "Secuencias", "Movimientos", "Por revisar"]
 MANOS = {"cualquiera": "Cualquier mano", "izquierda": "Mano izquierda", "derecha": "Mano derecha"}
+TAMANO_MAXIMO_IMPORTAR = 5 * 1024 * 1024  # 5 MB: un archivo de gestos normal ocupa KB
 
 
 def descripcion(gesto):
@@ -103,6 +107,12 @@ class PaginaGestos(QWidget):
         self.filtro.addItems(FILTROS)
         cabecera.addWidget(self.buscador)
         cabecera.addWidget(self.filtro)
+        boton_importar = QPushButton("Importar…")
+        boton_exportar = QPushButton("Exportar…")
+        boton_importar.clicked.connect(self._importar)
+        boton_exportar.clicked.connect(self._exportar)
+        cabecera.addWidget(boton_importar)
+        cabecera.addWidget(boton_exportar)
         capa.addLayout(cabecera)
 
         cuerpo = QHBoxLayout()
@@ -336,6 +346,51 @@ class PaginaGestos(QWidget):
         registrar_nombres(self.config)
         self.gesto = None
         self.cambiado.emit()
+        self.rellenar()
+
+    # ---------- Exportar / importar ----------
+
+    def _exportar(self):
+        propios = [g for g in self.config["gestos"] if not g["predefinido"]]
+        if not propios:
+            QMessageBox.information(self, "Exportar", "Todavía no has creado ni duplicado ningún gesto.")
+            return
+        ruta, _ = QFileDialog.getSaveFileName(self, "Exportar mis gestos",
+                                              str(Path.home() / "mis_gestos.json"), "Gestos (*.json)")
+        if not ruta:
+            return
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(intercambio.exportar(propios), f, ensure_ascii=False)
+        QMessageBox.information(self, "Exportar", f"Exportados {len(propios)} gestos.")
+
+    def _importar(self):
+        ruta, _ = QFileDialog.getOpenFileName(self, "Importar gestos", str(Path.home()), "Gestos (*.json)")
+        if not ruta:
+            return
+        try:
+            if Path(ruta).stat().st_size > TAMANO_MAXIMO_IMPORTAR:
+                raise intercambio.ErrorImportar("El archivo es demasiado grande.")
+            with open(ruta, encoding="utf-8") as f:
+                datos = json.load(f)
+            importados, descartados = intercambio.importar(datos, self.config)
+        except (OSError, ValueError, intercambio.ErrorImportar) as error:
+            QMessageBox.warning(self, "Importar", f"No se ha podido importar: {error}")
+            return
+        registrar_nombres(self.config)
+        texto = f"Importados {len(importados)} gestos. Llegan desactivados."
+        if any(g["revisar"] for g in importados):
+            texto += ("\n\nAlgunos abren programas, carpetas o webs, o pulsan atajos: están marcados "
+                      "con ⚠. Revisa su acción antes de activarlos (filtro «Por revisar»).")
+        if descartados:
+            texto += f"\n\n{descartados} gestos no eran válidos y se han descartado."
+        QMessageBox.information(self, "Importar", texto)
+        self.cambiado.emit()
+        if importados:
+            self.seleccionar(importados[0]["id"])
+
+    def recolorear(self):
+        """El color principal ha cambiado: se repintan los interruptores."""
+        self.color = self.config["interfaz"]["color"]
         self.rellenar()
 
     def seleccionar(self, gesto_id):

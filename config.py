@@ -125,8 +125,14 @@ POR_DEFECTO = {
     "interfaz": {
         "tema": "oscuro",
         "color": "#3ddc84",
-        "mostrar_camara": True,
-        "esqueleto": True,
+        "mostrar_camara": True,         # imagen de la cámara en Inicio
+        "esqueleto": True,              # dibujar los puntos y líneas de la mano
+        "vista_flotante": False,        # mini vista de la cámara siempre encima
+        "tamano_vista": 320,
+        "posicion_vista": "abajo_derecha",
+        "aviso": True,                  # aviso flotante al ejecutar una acción
+        "posicion_aviso": "arriba_derecha",
+        "duracion_aviso": 1.5,
         "iniciar_minimizado": False,
     },
     "gestos": GESTOS_PREDEFINIDOS,
@@ -245,6 +251,29 @@ def cargar():
 
     with open(RUTA_CONFIG, encoding="utf-8") as f:
         return _cargar_muestras(completar(json.load(f)))
+
+
+def restablecer(config):
+    """Vuelve a los valores por defecto conservando los gestos propios (desactivados).
+
+    Se cambia `config` en su sitio (sin crear otro diccionario) porque el detector y el
+    hilo de cámara guardan referencias a sus partes.
+    """
+    defecto = completar(copy.deepcopy(POR_DEFECTO))
+    propios = [g for g in config["gestos"] if not g["predefinido"]]
+    for g in propios:
+        g["activo"] = False
+    for clave, valor in defecto.items():
+        if clave == "gestos":
+            continue
+        if isinstance(valor, dict) and isinstance(config.get(clave), dict):
+            config[clave].clear()
+            config[clave].update(valor)
+        else:
+            config[clave] = valor
+    config["gestos"][:] = defecto["gestos"] + propios
+    registrar_nombres(config)
+    return config
 
 
 def nuevo_id(config, nombre):

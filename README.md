@@ -1,53 +1,29 @@
 ﻿# control-gestos ✋
 
-Programa para Windows que reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
-Tiene una ventana para ver lo que detecta, vive en la bandeja del sistema y solo usa la cámara
-cuando tú lo activas.
+Programa para Windows que reconoce gestos de la mano con la webcam y ejecuta acciones en el PC:
+minimizar ventanas, cambiar de canción, subir el volumen, abrir una web… Tiene una ventana para
+configurarlo todo, vive en la bandeja del sistema y solo usa la cámara cuando tú lo activas.
+Puedes crear tus propios gestos grabándolos con la cámara.
 
-> **Versión 2 en desarrollo.** Ya funcionan la interfaz base (Inicio + bandeja), el catálogo de
-> gestos y acciones y la página Gestos. El creador de gestos personalizados, la apariencia, los
-> ajustes y exportar/importar llegan en las siguientes fases.
+**Privacidad:** todo se procesa en local y en memoria. Nunca se guarda ni se envía ninguna imagen
+de la cámara; de los gestos personalizados solo se guardan coordenadas de los puntos de la mano.
+Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el consumo de CPU es
+prácticamente nulo.
 
-Viene con palma ↔ puño activado; el resto de gestos están **desactivados** hasta que los
-actives en la página **Gestos** (así no se disparan cosas sin querer):
-
-| Tipo | Gestos incluidos |
-|---|---|
-| **Secuencia** (dos poses seguidas) | Palma → puño (minimizar ventanas) · Puño → palma (restaurar) |
-| **Pose mantenida** | Pulgar arriba/abajo, victoria, índice arriba, *I love you*, pellizco, OK, 1–5 dedos levantados |
-| **Movimiento** | Deslizar a la izquierda, derecha, arriba o abajo |
-
-Cada gesto se puede limitar a la **mano izquierda o derecha**, y tiene su propia **acción**,
-**sensibilidad**, **tiempo mantenido** y **pausa**. Los cambios se aplican al momento.
-
-**Acciones disponibles:** minimizar/restaurar ventanas, cambiar de ventana (Alt+Tab), cerrar
-ventana (Alt+F4), subir/bajar volumen, silenciar, reproducir/pausar, canción siguiente/anterior,
-captura de pantalla (se guarda en *Imágenes\control-gestos*), scroll arriba/abajo, pulsar un atajo
-de teclado, abrir un programa, una carpeta o una web, bloquear el equipo y desactivar el reconocimiento.
-
-**Acciones delicadas** (cerrar ventana, bloquear el equipo): hay que mantener el gesto 1 s más de
-lo normal, y no se pueden asignar a un gesto de movimiento.
-
-| Atajo / control | Qué hace |
+| Control | Qué hace |
 |---|---|
 | `Ctrl+Alt+G` o el botón **Activar** | Activa / desactiva el reconocimiento |
 | `Ctrl+Alt+Q` o **Salir** en la bandeja | Cierra el programa |
 | La ✕ de la ventana | La esconde en la bandeja (el programa sigue funcionando) |
 
-**Privacidad:** todo se procesa en local y en memoria. No se guarda ni se envía ninguna imagen.
-Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el consumo de CPU es prácticamente nulo.
+Los atajos se pueden cambiar en **Ajustes**.
 
 ---
 
-## Requisitos
-
-- Windows 10 u 11
-- [Python 3.12](https://www.python.org/downloads/) (MediaPipe también admite 3.9–3.14, pero el proyecto está probado con 3.12)
-- Una webcam
-
 ## Instalación paso a paso
 
-Abre **PowerShell** y ejecuta:
+Necesitas Windows 10 u 11, una webcam y [Python 3.12](https://www.python.org/downloads/)
+(MediaPipe también admite 3.9–3.14, pero el proyecto está probado con 3.12). Abre **PowerShell**:
 
 **1. Descarga el proyecto**
 
@@ -92,136 +68,167 @@ Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recogn
 .venv\Scripts\python.exe -m pytest
 ```
 
+**Pasar a otro PC:** repite estos pasos allí. Para llevarte tus gestos, usa **Gestos → Exportar…**
+y luego **Importar…** en el otro PC (o copia la carpeta `datos\` entera, con el programa cerrado).
+
+---
+
 ## Uso
 
-- **Doble clic en `iniciar.bat`**: abre la ventana, sin consola.
+- **Doble clic en `iniciar.bat`**: abre el programa sin consola. Si ya estaba abierto en la
+  bandeja, simplemente muestra su ventana.
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
 
-Pulsa **Activar** (o `Ctrl+Alt+G`): se enciende la cámara y en **Inicio** verás la imagen con el
-esqueleto de la mano, el gesto detectado, si es la mano izquierda o derecha, la confianza y los
-dedos levantados. Para que palma → puño cuente:
+### Inicio
 
-1. Muestra la **palma abierta** un instante.
-2. Cierra el **puño** en menos de 1 segundo → las ventanas se minimizan.
-3. Espera un momento, abre la **palma** → las ventanas vuelven.
+Pulsa **Activar**: se enciende la cámara y verás la imagen con el esqueleto de la mano, el gesto
+detectado, si es la mano izquierda o derecha, la confianza, los dedos levantados y el **historial**
+de acciones. El icono de la bandeja se pone de color cuando está activo y gris cuando no.
 
-En **Gestos** puedes buscar, activar cada gesto con su interruptor y ajustarlo:
+### Gestos
 
-- **Sensibilidad:** más alta = acepta gestos menos claros (y también más falsos positivos).
+Viene con palma ↔ puño activado; el resto de gestos están **desactivados** hasta que los actives
+(así no se disparan cosas sin querer):
+
+| Tipo | Gestos incluidos |
+|---|---|
+| **Secuencia** (dos poses seguidas) | Palma → puño (minimizar ventanas) · Puño → palma (restaurar) |
+| **Pose mantenida** | Pulgar arriba/abajo, victoria, índice arriba, *I love you*, pellizco, OK, 1–5 dedos |
+| **Movimiento** | Deslizar a la izquierda, derecha, arriba o abajo |
+
+Cada gesto tiene un interruptor y se ajusta al momento:
+
+- **Mano:** cualquiera, solo la izquierda o solo la derecha.
+- **Acción** (y su valor si lo necesita, p. ej. la dirección web).
+- **Sensibilidad:** más alta = acepta gestos menos claros (y más falsos positivos).
 - **Tiempo mantenido:** cuánto hay que mantener la pose (en una secuencia, cada una de las dos).
 - **Pausa después:** tiempo sin disparar nada tras este gesto.
-- **Repetir** (poses): la acción se repite mientras mantienes la pose; útil para el volumen.
-- **Probar la acción ahora:** ejecuta la acción sin hacer el gesto.
+- **Repetir** (poses): repite la acción mientras mantienes la pose; útil para el volumen.
+- **Probar la acción ahora**, **Duplicar**, y en los tuyos (★) **renombrar**, **Regrabar** y **Borrar**.
+- **Importar… / Exportar…** tus gestos a un archivo `.json`.
 
-Reglas para que los gestos no choquen entre sí:
+**Acciones:** minimizar/restaurar ventanas, cambiar de ventana (Alt+Tab), cerrar ventana (Alt+F4),
+subir/bajar volumen, silenciar, reproducir/pausar, canción siguiente/anterior, captura de pantalla
+(en *Imágenes\control-gestos*), scroll arriba/abajo, pulsar un atajo de teclado, abrir un programa,
+una carpeta o una web, bloquear el equipo y desactivar el reconocimiento.
+
+Reglas para que los gestos no choquen:
 
 - Se dispara un gesto cada vez, con prioridad secuencia > movimiento > pose.
 - Si una pose forma parte de una secuencia activa (p. ej. la palma), como pose suelta hay que
   mantenerla al menos 1 s, para dar tiempo a la secuencia.
 - Después de un gesto, la pose que estabas haciendo no vuelve a contar hasta que la sueltes.
+- **Acciones delicadas** (cerrar ventana, bloquear): hay que mantener el gesto 1 s más
+  (configurable), y no se pueden asignar a un movimiento.
+- **Al importar**, todo llega desactivado, y lo que abre programas, carpetas o webs o pulsa atajos
+  llega marcado con ⚠ hasta que lo revises (filtro *Por revisar*).
 
-Cada acción queda apuntada en el **historial**. El icono de la bandeja se pone de color cuando está
-activo y gris cuando no; con clic izquierdo abre la ventana y con clic derecho tiene un menú rápido.
-Si ejecutas `iniciar.bat` estando ya abierto, simplemente se muestra la ventana.
+### Crear gesto
 
-Los mensajes de la última ejecución quedan en `datos\control-gestos.log`.
-
-### Crear tus propios gestos
-
-En **Crear gesto** hay un asistente de cuatro pasos:
+Un asistente de cuatro pasos:
 
 1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (una
    trayectoria, p. ej. un círculo) o *secuencia* de dos poses (predefinidas o tuyas).
-2. **Grabar:** graba 5 muestras (mínimo 3) con cuenta atrás. En las poses, mueve un poco la mano
-   entre muestras (más cerca, más lejos, algo girada); en los movimientos, empieza y termina con
-   la mano quieta un instante.
+2. **Grabar:** 5 muestras (mínimo 3) con cuenta atrás. En las poses, mueve un poco la mano entre
+   muestras (más cerca, más lejos, algo girada); en los movimientos, empieza y termina con la mano
+   quieta un instante.
 3. **Probar:** haz el gesto y mira el parecido en directo; ajusta la sensibilidad. Si se parece
    demasiado a otro gesto (tuyo o predefinido), te avisa.
-4. **Acción:** elige qué hace y guárdalo. Por seguridad viene desactivado salvo que marques
-   *Activar el gesto al guardarlo*.
+4. **Acción:** elige qué hace y guárdalo. Viene desactivado salvo que marques *Activar el gesto
+   al guardarlo*.
 
-Mientras estás en esta página no se ejecuta ninguna acción. En **Gestos**, los creados por ti
-(marcados con ★) se pueden renombrar, **regrabar**, **duplicar** y **borrar**.
+Mientras estás en esta página **no se ejecuta ninguna acción**.
 
-Se reconocen comparando con tus muestras: los puntos de la mano normalizados (independientes de
-la posición y la distancia a la cámara) en las poses, y la forma de la trayectoria en los
-movimientos. Un movimiento cuenta cuando lo terminas (al pararse la mano).
-**Solo se guardan coordenadas**, en `datos\gestos_personalizados.json`; nunca imágenes.
+### Apariencia
+
+Tema claro u oscuro, color principal, mostrar la cámara y el esqueleto de la mano, una **vista
+flotante** de la cámara (tamaño y esquina) y un **aviso flotante** al ejecutar una acción
+(activable, con esquina y duración). Las ventanas flotantes no te quitan el foco.
+
+### Ajustes
+
+Atajos globales (clic y pulsa la combinación), cámara (con **Buscar cámaras**), fotogramas por
+segundo, ajustes de detección, **iniciar con Windows** (crea un acceso directo en la carpeta
+*Inicio*), **iniciar minimizado** y **restablecer** los valores por defecto (tus gestos se conservan).
 
 ---
 
-## Configuración
+## Dónde se guarda todo
 
-Se guarda en `datos\config.json` (se crea al arrancar y no se sube a git). Hasta que lleguen las
-páginas de Apariencia y Ajustes, se puede editar a mano con el programa cerrado:
-
-| Sección | Qué contiene |
+| Archivo | Contenido |
 |---|---|
-| `atajos` | `activar_desactivar` y `salir`, p. ej. `"<ctrl>+<alt>+g"` (también `<shift>`, `<cmd>`, `<f1>`...) |
-| `camara` | `indice` (0 = primera webcam) y `fps` |
-| `deteccion` | `confianza_minima` (detectar la mano), `tiempo_estable`, `tiempo_max_cambio`, `tiempo_sin_mano`, `extra_delicadas` |
-| `interfaz` | `tema`, `color`, `mostrar_camara`, `esqueleto`, `iniciar_minimizado` |
-| `gestos` | lista de gestos: tipo, poses o dirección, mano, si está activo, acción, sensibilidad, tiempos (mejor desde la página Gestos) |
+| `datos\config.json` | Ajustes, apariencia y gestos (se crea al arrancar; no se sube a git) |
+| `datos\gestos_personalizados.json` | Muestras de tus gestos: solo coordenadas de la mano |
+| `datos\config_v1_copia_seguridad.json` | Copia intacta del `config.json` de la versión 1, si existía |
+| `datos\control-gestos.log` | Mensajes de la última ejecución |
 
-**Desde la versión 1:** al arrancar por primera vez, el `config.json` antiguo se convierte al formato
-nuevo conservando tus atajos, cámara, tiempos y secuencias, y se guarda una copia intacta en
-`datos\config_v1_copia_seguridad.json`.
+**Desde la versión 1:** al arrancar por primera vez, el `config.json` antiguo se convierte al
+formato nuevo conservando atajos, cámara, tiempos y secuencias.
 
 ---
 
 ## Cómo funciona
 
 ```
-main.py                 arranca la app: ventana, bandeja, atajos e hilo de cámara
-config.py               valores por defecto, carga/guardado y migración desde la v1
-acciones.py             lo que se ejecuta en el PC (minimizar / restaurar ventanas...)
+main.py                 arranca la app y une las piezas: ventana, bandeja, atajos, hilo de cámara
+config.py               valores por defecto, gestos predefinidos, cargar/guardar, migración v1
+acciones.py             catálogo de acciones (cuáles son delicadas o se revisan al importar)
 atajos.py               atajos globales de teclado (pynput)
+intercambio.py          exportar/importar gestos, validando todo lo que viene de fuera
+inicio_windows.py       acceso directo en la carpeta Inicio de Windows
 motor/
-  camara_hilo.py        hilo aparte con la cámara y el reconocimiento (la interfaz no se bloquea)
+  camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
-  detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
   personalizados.py     gestos grabados: normalizar, comparar poses y trayectorias (DTW), parecidos
+  detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
 interfaz/
   ventana.py            ventana principal con menú lateral
-  pagina_inicio.py      estado, cámara, gesto detectado e historial
-  pagina_gestos.py      lista de gestos con buscador y sus ajustes
-  asistente_gesto.py    asistente para crear y regrabar gestos personalizados
-  vista_camara.py       recuadro con la imagen de la cámara
-  controles.py          interruptor y deslizador
+  pagina_inicio.py, pagina_gestos.py, asistente_gesto.py, pagina_apariencia.py, pagina_ajustes.py
+  flotantes.py          aviso flotante y vista flotante de la cámara
   bandeja.py            icono de la bandeja del sistema
+  controles.py          interruptor, deslizador y captura de atajos
+  vista_camara.py       recuadro con la imagen de la cámara
   estilos.py            tema oscuro/claro y color principal
-tests/                  pruebas del detector, características, acciones, atajos y configuración
-                        (no necesitan cámara: usan manos sintéticas)
+tests/                  pruebas sin cámara (manos sintéticas): detector, características,
+                        gestos personalizados, acciones, atajos, configuración, importar/exportar
 ```
 
+- La cámara y el reconocimiento van en su propio hilo; las acciones se ejecutan en el de la
+  interfaz. Desactivado, el hilo de cámara duerme esperando un aviso: sin cámara y sin consumo.
 - Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano)
-  y comparan distancias con el tamaño de la propia mano: no dependen de dónde esté la mano en la
-  imagen ni de lo lejos que esté. Si el modelo duda pero hay 5 dedos estirados, cuenta como palma
-  abierta; con 0, como puño.
+  y comparan distancias con el tamaño de la propia mano: no dependen de dónde esté la mano ni de
+  lo lejos que esté. Si el modelo duda pero hay 5 dedos estirados, cuenta como palma; con 0, puño.
+- Los gestos personalizados se comparan con tus muestras: los puntos normalizados (muñeca en el
+  origen, divididos por el tamaño de la mano, y la izquierda reflejada) en las poses, y la forma de
+  la trayectoria con DTW en los movimientos. Un movimiento cuenta al terminarlo (al pararse la mano).
 - Los deslizamientos miden cuánto se mueve el centro de la palma en medio segundo, en "tamaños de
   mano", y tienen que ser claramente horizontales o verticales.
-- En una secuencia, fotogramas sueltos sin gesto claro entre las dos poses se toleran; otra pose
-  distinta mantenida rompe la secuencia.
-- Minimizar/restaurar usa `MinimizeAll` y `UndoMinimizeALL` de `Shell.Application` (no `Win+D`,
-  que alterna y se puede desincronizar).
-- La cámara y el reconocimiento van en su propio hilo. Las acciones se ejecutan en el hilo de la
-  interfaz. Desactivado, el hilo de cámara duerme esperando un aviso: sin cámara y sin consumo.
+- Minimizar/restaurar usa `MinimizeAll` y `UndoMinimizeALL` de `Shell.Application` (no `Win+D`, que
+  alterna y se puede desincronizar). Restaurar solo actúa si antes minimizó el programa.
 - Solo puede haber una copia del programa abierta a la vez.
+
+### Añadir una acción nueva
+
+En `acciones.py`, escribe una función que reciba el diccionario de la acción y devuelva un texto
+corto, y añádela a `ACCIONES` (con `delicada=True` si es peligrosa, `parametro="..."` si necesita
+un valor y `revisar_al_importar=True` si abre o ejecuta cosas). Aparecerá sola en los desplegables.
+
+---
 
 ## Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
-| Aviso "No se pudo abrir la cámara" | Otra aplicación la está usando, o prueba otro `indice` en `camara` |
+| Aviso "No se pudo abrir la cámara" | Otra aplicación la está usando, o elige otra en Ajustes → Cámara |
 | Aviso "La cámara envía imagen negra" | Está tapada o desactivada (muchos portátiles tienen una tecla o tapa de cámara) |
 | Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, o mira en Inicio qué detecta y con qué confianza |
 | Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido |
-| El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en `datos\config.json` |
+| El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en Ajustes |
 | No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^) |
 | Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `datos\control-gestos.log` |
 
 ## Tecnología
 
-Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · pynput · pywin32
+Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · pynput · pywin32 · Pillow

@@ -14,9 +14,10 @@ from PySide6.QtWidgets import QApplication
 
 import acciones
 import config as configuracion
-from atajos import Atajos
+from atajos import Atajos, legible
 from interfaz.bandeja import Bandeja
 from interfaz.estilos import hoja_de_estilos
+from interfaz.flotantes import AvisoFlotante, VistaFlotante
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 
@@ -56,54 +57,24 @@ class Aplicacion(QObject):
         super().__init__()
         self.app = app
         self.config = configuracion.cargar()
-        interfaz = self.config["interfaz"]
-        app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
-
-        self.ventana = VentanaPrincipal(self.config)
+        self.hilo = HiloCamara(self.config)
+        self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo)
         self.inicio = self.ventana.inicio
         self.bandeja = Bandeja(self.config)
-        self.hilo = HiloCamara(self.config)
+        self.aviso = AvisoFlotante(self.config)
+        self.vista = VistaFlotante(self.config)
+        self.atajos = None
         self.aviso_bandeja_mostrado = False
+        self.camara_por_asistente = False
+        self.aplicar_apariencia()
 
-        # Hilo de cámara -> interfaz
-        self.hilo.fotograma.connect(self.inicio.mostrar_fotograma)
-        self.hilo.deteccion.connect(self.inicio.mostrar_deteccion)
-        self.hilo.gesto_disparado.connect(self.ejecutar_gesto)
-        self.hilo.camara_encendida.connect(self.al_cambiar_estado)
-        self.hilo.error.connect(self.al_error)
-
-        # Página Gestos: los cambios se aplican al momento y se guardan poco después
+        # Guardar poco después de cada cambio (agrupa los cambios seguidos de un deslizador)
         self.temporizador_guardar = QTimer(singleShot=True, interval=400)
         self.temporizador_guardar.timeout.connect(lambda: configuracion.guardar(self.config))
-        self.ventana.gestos.cambiado.connect(self.temporizador_guardar.start)
-        self.ventana.gestos.probar_accion.connect(self.probar_accion)
-        acciones.al_desactivar = lambda: self.hilo.activar(False)
 
-        # Asistente de gestos personalizados
-        asistente = self.ventana.asistente
-        self.camara_por_asistente = False
-        self.hilo.fotograma.connect(asistente.al_fotograma)
-        self.hilo.mano.connect(asistente.al_mano)
-        self.hilo.camara_encendida.connect(asistente.al_cambiar_camara)
-        asistente.pedir_camara.connect(self.camara_para_asistente)
-        asistente.guardado.connect(self.al_guardar_gesto)
-        self.ventana.gestos.pedir_regrabar.connect(self.regrabar_gesto)
-
-        # Botones y menús -> acciones
-        self.inicio.pedir_alternar.connect(self.alternar)
-        self.bandeja.pedir_alternar.connect(self.alternar)
-        self.bandeja.pedir_mostrar.connect(self.ventana.mostrar)
-        self.bandeja.pedir_salir.connect(self.salir)
-        self.ventana.cerrada_a_bandeja.connect(self.al_cerrar_ventana)
-
-        # Atajos globales de teclado
-        self.atajo_alternar.connect(self.alternar)
-        self.atajo_salir.connect(self.salir)
-        atajos = self.config["atajos"]
-        self.atajos = Atajos({
-            atajos["activar_desactivar"]: self.atajo_alternar.emit,
-            atajos["salir"]: self.atajo_salir.emit,
-        })
+        self._conectar_hilo()
+        self._conectar_paginas()
+        self._conectar_bandeja_y_atajos()
 
         # Segunda instancia -> mostrar esta ventana
         QLocalServer.removeServer(NOMBRE_INSTANCIA)  # por si quedó uno colgado
@@ -111,15 +82,88 @@ class Aplicacion(QObject):
         self.servidor.newConnection.connect(self._otra_instancia)
         self.servidor.listen(NOMBRE_INSTANCIA)
 
+    # ---------- Conexiones ----------
+
+    def _conectar_hilo(self):
+        h, asistente = self.hilo, self.ventana.asistente
+        h.fotograma.connect(self.inicio.mostrar_fotograma)
+        h.fotograma.connect(asistente.al_fotograma)
+        h.fotograma.connect(self.vista.mostrar)
+        h.deteccion.connect(self.inicio.mostrar_deteccion)
+        h.mano.connect(asistente.al_mano)
+        h.gesto_disparado.connect(self.ejecutar_gesto)
+        h.camara_encendida.connect(self.al_cambiar_estado)
+        h.camara_encendida.connect(asistente.al_cambiar_camara)
+        h.camara_encendida.connect(self.vista.al_cambiar_camara)
+        h.error.connect(self.al_error)
+
+    def _conectar_paginas(self):
+        guardar = self.temporizador_guardar.start
+        v = self.ventana
+        self.inicio.pedir_alternar.connect(self.alternar)
+
+        v.gestos.cambiado.connect(guardar)
+        v.gestos.probar_accion.connect(self.probar_accion)
+        v.gestos.pedir_regrabar.connect(self.regrabar_gesto)
+
+        v.asistente.pedir_camara.connect(self.camara_para_asistente)
+        v.asistente.guardado.connect(self.al_guardar_gesto)
+
+        v.apariencia.cambiado.connect(guardar)
+        v.apariencia.aplicar.connect(self.aplicar_apariencia)
+        v.apariencia.probar_aviso.connect(
+            lambda: self.aviso.mostrar("Así se verá el aviso", "Gesto de ejemplo"))
+
+        v.ajustes.cambiado.connect(guardar)
+        v.ajustes.atajos_cambiados.connect(self.crear_atajos)
+        v.ajustes.pausar_atajos.connect(self.pausar_atajos)
+        v.ajustes.reiniciar_camara.connect(self.hilo.reiniciar_reconocedor)
+        v.ajustes.restablecer.connect(self.restablecer)
+
+        acciones.al_desactivar = lambda: self.hilo.activar(False)
+
+    def _conectar_bandeja_y_atajos(self):
+        self.bandeja.pedir_alternar.connect(self.alternar)
+        self.bandeja.pedir_mostrar.connect(self.ventana.mostrar)
+        self.bandeja.pedir_salir.connect(self.salir)
+        self.ventana.cerrada_a_bandeja.connect(self.al_cerrar_ventana)
+        self.atajo_alternar.connect(self.alternar)
+        self.atajo_salir.connect(self.salir)
+
     def iniciar(self):
         self.hilo.start()
-        self.atajos.iniciar()
+        self.crear_atajos()
         self.bandeja.show()
         if not self.config["interfaz"]["iniciar_minimizado"]:
             self.ventana.mostrar()
         log.info("control-gestos iniciado (desactivado)")
 
-    # ---- Estado ----
+    # ---------- Atajos globales ----------
+
+    def crear_atajos(self):
+        """(Re)registra los atajos globales con los valores de la configuración."""
+        self.pausar_atajos(True)
+        atajos = self.config["atajos"]
+        try:
+            self.atajos = Atajos({
+                atajos["activar_desactivar"]: self.atajo_alternar.emit,
+                atajos["salir"]: self.atajo_salir.emit,
+            })
+            self.atajos.iniciar()
+        except ValueError as error:
+            self.atajos = None
+            self.al_error(f"Atajo no válido: {error}")
+        self.inicio.ayuda_atajo.setText(f"Atajo global: {legible(atajos['activar_desactivar'])}")
+
+    def pausar_atajos(self, pausar):
+        """Mientras se captura un atajo nuevo, los globales no deben dispararse."""
+        if pausar and self.atajos:
+            self.atajos.detener()
+            self.atajos = None
+        elif not pausar and self.atajos is None:
+            self.crear_atajos()
+
+    # ---------- Estado ----------
 
     def alternar(self):
         self.camara_por_asistente = False  # a partir de ahora la cámara la controla el usuario
@@ -134,7 +178,7 @@ class Aplicacion(QObject):
         log.error(mensaje)
         self.bandeja.showMessage("control-gestos", mensaje, Bandeja.Warning, 4000)
 
-    # ---- Gestos ----
+    # ---------- Gestos ----------
 
     def ejecutar_gesto(self, gesto_id):
         gesto = configuracion.buscar_gesto(self.config, gesto_id)
@@ -146,9 +190,16 @@ class Aplicacion(QObject):
         resultado = acciones.ejecutar(gesto["accion"])
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
         self.inicio.anadir_historial(gesto["nombre"], texto)
+        if resultado:
+            self.aviso.mostrar(resultado, gesto["nombre"])
         log.info("%s -> %s", gesto["nombre"], texto)
 
-    # ---- Asistente ----
+    def probar_accion(self, accion):
+        # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
+        QTimer.singleShot(300, lambda: self.inicio.anadir_historial(
+            "Prueba", acciones.ejecutar(accion) or f"{acciones.nombre_accion(accion)} (sin efecto)"))
+
+    # ---------- Asistente ----------
 
     def camara_para_asistente(self, encender):
         """El asistente necesita la cámara para grabar/probar; se apaga al salir si la encendió él."""
@@ -169,12 +220,30 @@ class Aplicacion(QObject):
         self.ventana.ir_a(2)
         self.ventana.asistente.regrabar(gesto)
 
-    def probar_accion(self, accion):
-        # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
-        QTimer.singleShot(300, lambda: self.inicio.anadir_historial(
-            "Prueba", acciones.ejecutar(accion) or f"{acciones.nombre_accion(accion)} (sin efecto)"))
+    # ---------- Apariencia y ajustes ----------
 
-    # ---- Ventana, instancias y salida ----
+    def aplicar_apariencia(self):
+        """Aplica al momento el tema, el color y las ventanas flotantes."""
+        interfaz = self.config["interfaz"]
+        self.app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
+        self.ventana.aplicar_tema()
+        activo = self.hilo.esta_activo()
+        self.inicio.mostrar_activo(activo)
+        self.bandeja.mostrar_activo(activo)
+        self.ventana.gestos.recolorear()
+        self.vista.actualizar()
+
+    def restablecer(self):
+        configuracion.restablecer(self.config)
+        configuracion.guardar(self.config)
+        self.crear_atajos()
+        self.hilo.reiniciar_reconocedor()
+        self.aplicar_apariencia()
+        self.ventana.apariencia.cargar()
+        self.ventana.ajustes.cargar()
+        log.info("Valores restablecidos")
+
+    # ---------- Ventana, instancias y salida ----------
 
     def al_cerrar_ventana(self):
         if not self.aviso_bandeja_mostrado:
@@ -192,9 +261,11 @@ class Aplicacion(QObject):
         if self.temporizador_guardar.isActive():
             self.temporizador_guardar.stop()
             configuracion.guardar(self.config)
-        self.atajos.detener()
+        self.pausar_atajos(True)
         self.hilo.detener()  # libera la cámara y el modelo
         self.bandeja.hide()
+        self.vista.hide()
+        self.aviso.hide()
         self.app.quit()
 
 
