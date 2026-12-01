@@ -77,14 +77,14 @@ Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recogn
 - **Doble clic en `iniciar.bat`**: arranca el programa en segundo plano, sin ventana.
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
 
-Al arrancar no pasa nada visible: el programa espera. Pulsa `Ctrl+Alt+G`, oirás un pitido agudo,
-se encenderá la cámara y aparecerá la vista previa. Para que un gesto cuente:
+Al arrancar no pasa nada visible: el programa espera. Pulsa `Ctrl+Alt+G`: se encenderá
+la cámara y aparecerá la vista previa. Para que un gesto cuente:
 
 1. Muestra la **palma abierta** un instante (en la vista previa aparecerá *Pose confirmada: Palma abierta*).
 2. Cierra el **puño** en menos de 1 segundo → las ventanas se minimizan.
 3. Espera un momento, abre la **palma** → las ventanas vuelven.
 
-Pulsa `Ctrl+Alt+G` otra vez (pitido grave) para apagar la cámara, y `Ctrl+Alt+Q` para cerrar el programa.
+Pulsa `Ctrl+Alt+G` otra vez para apagar la cámara, y `Ctrl+Alt+Q` para cerrar el programa.
 Los mensajes de la última ejecución quedan en `control-gestos.log`.
 
 **Arrancar con Windows (opcional):** pulsa `Win+R`, escribe `shell:startup` y crea ahí un acceso directo a `iniciar.bat`.
@@ -107,7 +107,6 @@ Los mensajes de la última ejecución quedan en `control-gestos.log`.
   },
   "camara": 0,               // 0 = primera webcam, 1 = segunda...
   "vista_previa": true,      // false = sin ventana (solo la luz de la cámara)
-  "sonidos": true,           // pitido al activar / desactivar
   "confianza_minima": 0.6,   // 0–1: más alto = menos falsos positivos, pero más exigente
 
   "tiempos": {                    // en segundos

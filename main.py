@@ -12,7 +12,6 @@ import logging
 import sys
 import threading
 import time
-import winsound
 from pathlib import Path
 
 import win32api
@@ -63,11 +62,6 @@ def atajo_legible(atajo):
     return "+".join(parte.strip("<>").capitalize() for parte in atajo.split("+"))
 
 
-def pitido(frecuencia, config):
-    if config.get("sonidos", True):
-        winsound.Beep(frecuencia, 120)
-
-
 def mostrar_mensaje(texto):
     """Ventana de aviso de Windows (sirve aunque no haya consola)."""
     ctypes.windll.user32.MessageBoxW(None, texto, "control-gestos", 0x40)
@@ -98,11 +92,9 @@ def sesion_de_reconocimiento(rec, detector, config):
     except RuntimeError as error:
         log.error(error)
         estado["activo"] = False
-        pitido(300, config)
         return
 
     log.info("Reconocimiento ACTIVADO")
-    pitido(880, config)
     detector.reiniciar()
     atajos = config["atajos"]
     pie = (f"{atajo_legible(atajos['activar_desactivar'])} o Esc: desactivar   ·   "
@@ -135,7 +127,6 @@ def sesion_de_reconocimiento(rec, detector, config):
         vista_previa.cerrar()
         estado["activo"] = False
         log.info("Reconocimiento DESACTIVADO (cámara liberada)")
-        pitido(440, config)
 
 
 # ---------- Programa principal ----------

@@ -6,7 +6,6 @@
 
   "camara": 0,
   "vista_previa": true,
-  "sonidos": true,
   "confianza_minima": 0.6,
 
   "tiempos": {
