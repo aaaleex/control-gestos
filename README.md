@@ -1,4 +1,4 @@
-# control-gestos ✋
+﻿# control-gestos ✋
 
 Programa para Windows que reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
 Se queda en segundo plano y solo usa la cámara cuando tú lo activas con un atajo de teclado.
@@ -32,7 +32,7 @@ Abre **PowerShell** en la carpeta del proyecto y ejecuta:
 **1. Descarga el proyecto**
 
 ```powershell
-git clone https://github.com/<tu-usuario>/control-gestos.git
+git clone https://github.com/aaaleex/control-gestos.git
 cd control-gestos
 ```
 
