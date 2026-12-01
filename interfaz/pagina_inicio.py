@@ -2,12 +2,12 @@
 import time
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QProgressBar,
-                               QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+                               QPushButton, QVBoxLayout, QWidget)
 
 from atajos import legible
 from config import nombre_gesto
+from interfaz.vista_camara import VistaCamara
 
 MAX_HISTORIAL = 200
 
@@ -29,7 +29,6 @@ class PaginaInicio(QWidget):
     def __init__(self, config):
         super().__init__()
         self.config = config
-        self.ultima_imagen = None
 
         capa = QVBoxLayout(self)
         capa.setContentsMargins(28, 24, 28, 24)
@@ -41,10 +40,7 @@ class PaginaInicio(QWidget):
         capa.addLayout(fila, stretch=3)
 
         # --- Cámara ---
-        self.camara = QLabel("Cámara apagada", objectName="camara", alignment=Qt.AlignCenter)
-        self.camara.setMinimumSize(420, 300)
-        # "Ignored": el tamaño de la imagen no empuja al de la ventana (evita que crezca sola)
-        self.camara.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.camara = VistaCamara()
         fila.addWidget(self.camara, stretch=3)
 
         # --- Columna derecha ---
@@ -99,25 +95,13 @@ class PaginaInicio(QWidget):
         self.boton.style().unpolish(self.boton)  # reaplica el estilo según la propiedad
         self.boton.style().polish(self.boton)
         if not activo:
-            self.ultima_imagen = None
-            self.camara.setPixmap(QPixmap())
-            self.camara.setText("Cámara apagada")
+            self.camara.apagar()
             self.mostrar_deteccion({"etiqueta": None, "confianza": 0, "mano": None,
                                     "dedos": None, "fps": 0})
             self.fps.setText("")
 
     def mostrar_fotograma(self, imagen):
-        self.ultima_imagen = QPixmap.fromImage(imagen)
-        self._ajustar_imagen()
-
-    def _ajustar_imagen(self):
-        if self.ultima_imagen is not None:
-            self.camara.setPixmap(self.ultima_imagen.scaled(
-                self.camara.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
-
-    def resizeEvent(self, evento):
-        super().resizeEvent(evento)
-        self._ajustar_imagen()
+        self.camara.mostrar(imagen)
 
     def mostrar_deteccion(self, datos):
         etiqueta = datos["etiqueta"]

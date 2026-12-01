@@ -79,6 +79,16 @@ class Aplicacion(QObject):
         self.ventana.gestos.probar_accion.connect(self.probar_accion)
         acciones.al_desactivar = lambda: self.hilo.activar(False)
 
+        # Asistente de gestos personalizados
+        asistente = self.ventana.asistente
+        self.camara_por_asistente = False
+        self.hilo.fotograma.connect(asistente.al_fotograma)
+        self.hilo.mano.connect(asistente.al_mano)
+        self.hilo.camara_encendida.connect(asistente.al_cambiar_camara)
+        asistente.pedir_camara.connect(self.camara_para_asistente)
+        asistente.guardado.connect(self.al_guardar_gesto)
+        self.ventana.gestos.pedir_regrabar.connect(self.regrabar_gesto)
+
         # Botones y menús -> acciones
         self.inicio.pedir_alternar.connect(self.alternar)
         self.bandeja.pedir_alternar.connect(self.alternar)
@@ -112,6 +122,7 @@ class Aplicacion(QObject):
     # ---- Estado ----
 
     def alternar(self):
+        self.camara_por_asistente = False  # a partir de ahora la cámara la controla el usuario
         self.hilo.activar(not self.hilo.esta_activo())
 
     def al_cambiar_estado(self, activo):
@@ -129,10 +140,34 @@ class Aplicacion(QObject):
         gesto = configuracion.buscar_gesto(self.config, gesto_id)
         if gesto is None or not gesto["activo"]:
             return
+        if self.ventana.creando_gesto():
+            log.info("%s reconocido, pero no se ejecuta: estás creando un gesto", gesto["nombre"])
+            return
         resultado = acciones.ejecutar(gesto["accion"])
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
         self.inicio.anadir_historial(gesto["nombre"], texto)
         log.info("%s -> %s", gesto["nombre"], texto)
+
+    # ---- Asistente ----
+
+    def camara_para_asistente(self, encender):
+        """El asistente necesita la cámara para grabar/probar; se apaga al salir si la encendió él."""
+        if encender and not self.hilo.esta_activo():
+            self.camara_por_asistente = True
+            self.hilo.activar(True)
+        elif not encender and self.camara_por_asistente:
+            self.camara_por_asistente = False
+            self.hilo.activar(False)
+
+    def al_guardar_gesto(self, gesto_id):
+        configuracion.guardar(self.config)
+        log.info("Gesto guardado: %s", gesto_id)
+        self.ventana.gestos.seleccionar(gesto_id)
+        self.ventana.ir_a(1)
+
+    def regrabar_gesto(self, gesto):
+        self.ventana.ir_a(2)
+        self.ventana.asistente.regrabar(gesto)
 
     def probar_accion(self, accion):
         # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)

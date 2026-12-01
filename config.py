@@ -14,6 +14,9 @@ CARPETA_DATOS = CARPETA / "datos"
 RUTA_CONFIG = CARPETA_DATOS / "config.json"
 RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
+# Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
+RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
+CAMPOS_MUESTRAS = ("muestras", "duracion")
 
 # Nombres en castellano de los gestos del modelo de MediaPipe
 NOMBRES_GESTOS = {
@@ -34,8 +37,26 @@ NOMBRES_GESTOS = {
 POSES = [p for p in NOMBRES_GESTOS if p != "None" and p != "Dedos_0"]
 
 
+# Nombres de las poses personalizadas ("custom:<id>" -> nombre), se rellenan al cargar
+_NOMBRES_PERSONALIZADOS = {}
+
+
 def nombre_gesto(gesto):
-    return NOMBRES_GESTOS.get(gesto, gesto)
+    return NOMBRES_GESTOS.get(gesto) or _NOMBRES_PERSONALIZADOS.get(gesto, gesto)
+
+
+def registrar_nombres(config):
+    """Apunta los nombres de las poses personalizadas (llamar tras crear o renombrar una)."""
+    _NOMBRES_PERSONALIZADOS.clear()
+    for g in config["gestos"]:
+        if g.get("personalizado") and g["tipo"] == "pose":
+            _NOMBRES_PERSONALIZADOS[f"custom:{g['id']}"] = g["nombre"]
+
+
+def poses_disponibles(config):
+    """Poses que se pueden usar en una secuencia: las predefinidas y las personalizadas."""
+    registrar_nombres(config)
+    return POSES + list(_NOMBRES_PERSONALIZADOS)
 
 
 # Valores que se rellenan en cada gesto si le faltan
@@ -47,6 +68,7 @@ GESTO_POR_DEFECTO = {
     "pausa": 1.0,            # segundos sin disparos después de este gesto
     "repetir": False,        # (pose) repetir la acción mientras se mantiene
     "predefinido": False,    # los predefinidos no se pueden borrar
+    "personalizado": False,  # creado con el asistente (tiene muestras grabadas)
     "revisar": False,        # acción importada pendiente de revisar
 }
 # Tiempo mantenido por defecto según el tipo de gesto
@@ -138,6 +160,7 @@ def completar(config):
             buscar_gesto(config, predefinido["id"])["predefinido"] = True
     for gesto in config["gestos"]:
         completar_gesto(gesto)
+    registrar_nombres(config)
     return config
 
 
@@ -169,14 +192,38 @@ def migrar_v1(v1):
     return completar(config)
 
 
-def guardar(config):
-    CARPETA_DATOS.mkdir(exist_ok=True)
+def _escribir_json(ruta, datos, indentar=2):
     # Se escribe en un archivo temporal y luego se sustituye, para no dejar
-    # nunca un config.json a medias si algo falla
-    temporal = RUTA_CONFIG.with_suffix(".tmp")
+    # nunca un archivo a medias si algo falla
+    temporal = ruta.with_suffix(".tmp")
     with open(temporal, "w", encoding="utf-8") as f:
-        json.dump(config, f, ensure_ascii=False, indent=2)
-    temporal.replace(RUTA_CONFIG)
+        json.dump(datos, f, ensure_ascii=False, indent=indentar)
+    temporal.replace(ruta)
+
+
+def guardar(config):
+    """Guarda config.json y, aparte, las muestras de los gestos personalizados."""
+    CARPETA_DATOS.mkdir(exist_ok=True)
+    limpia = dict(config)
+    limpia["gestos"] = [{k: v for k, v in g.items() if k not in CAMPOS_MUESTRAS}
+                        for g in config["gestos"]]
+    muestras = {g["id"]: {k: g[k] for k in CAMPOS_MUESTRAS if k in g}
+                for g in config["gestos"] if g.get("personalizado")}
+    _escribir_json(RUTA_CONFIG, limpia)
+    _escribir_json(RUTA_PERSONALIZADOS, muestras, indentar=None)
+
+
+def _cargar_muestras(config):
+    if RUTA_PERSONALIZADOS.exists():
+        with open(RUTA_PERSONALIZADOS, encoding="utf-8") as f:
+            muestras = json.load(f)
+        for g in config["gestos"]:
+            g.update(muestras.get(g["id"], {}))
+    for g in config["gestos"]:
+        if g.get("personalizado"):
+            g.setdefault("muestras", [])
+    registrar_nombres(config)
+    return config
 
 
 def cargar():
@@ -197,7 +244,17 @@ def cargar():
         return config
 
     with open(RUTA_CONFIG, encoding="utf-8") as f:
-        return completar(json.load(f))
+        return _cargar_muestras(completar(json.load(f)))
+
+
+def nuevo_id(config, nombre):
+    """Identificador único a partir del nombre: "Mi saludo" -> "mi_saludo" (o "mi_saludo_2")."""
+    base = "".join(c if c.isalnum() else "_" for c in nombre.lower()).strip("_") or "gesto"
+    ids = {g["id"] for g in config["gestos"]}
+    candidato, n = base, 2
+    while candidato in ids:
+        candidato, n = f"{base}_{n}", n + 1
+    return candidato
 
 
 def buscar_gesto(config, gesto_id):

@@ -94,6 +94,14 @@ def hoja_de_estilos(tema, color):
                                                border-left: 3px solid {color}; }}
     QListWidget#lista_gestos QWidget {{ background: transparent; }}
     #nombre_fila {{ font-weight: 600; }}
+
+    /* Asistente */
+    #paso {{ color: {c['secundario']}; padding: 4px 10px; border-radius: 12px; }}
+    #paso[actual="true"] {{ color: #0b0d10; background: {color}; font-weight: 700; }}
+    #superpuesto {{ background: rgba(0, 0, 0, 150); color: white; font-size: 44pt;
+                    font-weight: 700; border-radius: 16px; padding: 10px 28px; }}
+    #puntos_muestras {{ color: {color}; font-size: 18pt; letter-spacing: 4px; }}
+    #boton_peligro:hover {{ border-color: #e5534b; color: #e5534b; }}
     #aviso {{ background: {c['panel2']}; border-radius: 8px; padding: 8px 10px;
               color: #f0b35a; }}
 

@@ -3,13 +3,15 @@
 Todo cambio se aplica al momento (el detector lee la misma configuración) y se
 avisa con la señal `cambiado` para que la aplicación lo guarde en disco.
 """
+import copy
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout,
-                               QWidget)
+                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
+                               QVBoxLayout, QWidget)
 
 import acciones
-from config import nombre_gesto
+from config import nombre_gesto, nuevo_id, registrar_nombres
 from interfaz.controles import Deslizador, Interruptor
 from motor.movimiento import DIRECCIONES
 
@@ -22,6 +24,9 @@ def descripcion(gesto):
     """Texto corto de qué hay que hacer: "Palma abierta → Puño", "Deslizar →"..."""
     if gesto["tipo"] == "secuencia":
         return f"{nombre_gesto(gesto['desde'])} → {nombre_gesto(gesto['hasta'])}"
+    if gesto.get("personalizado"):
+        que = "Pose grabada" if gesto["tipo"] == "pose" else "Movimiento grabado"
+        return f"{que} ({len(gesto.get('muestras', []))} muestras)"
     if gesto["tipo"] == "movimiento":
         return DIRECCIONES[gesto["movimiento"]]
     return nombre_gesto(gesto["pose"])
@@ -65,7 +70,7 @@ class FilaGesto(QWidget):
         self.interruptor.blockSignals(True)
         self.interruptor.setChecked(gesto["activo"])
         self.interruptor.blockSignals(False)
-        marca = "  ★" if not gesto["predefinido"] else ""
+        marca = "  ★" if not gesto["predefinido"] else ""  # creado por el usuario
         self.nombre.setText(gesto["nombre"] + marca)
         resumen = f"{TIPOS[gesto['tipo']]} · {acciones.nombre_accion(gesto['accion'])}"
         if gesto["revisar"]:
@@ -76,6 +81,7 @@ class FilaGesto(QWidget):
 class PaginaGestos(QWidget):
     cambiado = Signal()            # algo ha cambiado: hay que guardar
     probar_accion = Signal(dict)   # ejecutar ahora la acción del gesto
+    pedir_regrabar = Signal(dict)  # abrir el asistente para regrabar este gesto
 
     def __init__(self, config):
         super().__init__()
@@ -130,6 +136,11 @@ class PaginaGestos(QWidget):
         formulario.setVerticalSpacing(12)
         formulario.setLabelAlignment(Qt.AlignLeft)
 
+        self.nombre = QLineEdit()
+        self.nombre.setMaxLength(40)
+        self.etiqueta_nombre = QLabel("Nombre")
+        formulario.addRow(self.etiqueta_nombre, self.nombre)
+
         self.mano = QComboBox()
         for clave, texto in MANOS.items():
             self.mano.addItem(texto, clave)
@@ -159,7 +170,18 @@ class PaginaGestos(QWidget):
 
         self.boton_probar = QPushButton("Probar la acción ahora")
         capa.addWidget(self.boton_probar)
+        botones = QHBoxLayout()
+        self.boton_regrabar = QPushButton("Regrabar")
+        self.boton_duplicar = QPushButton("Duplicar")
+        self.boton_borrar = QPushButton("Borrar", objectName="boton_peligro")
+        for b in (self.boton_regrabar, self.boton_duplicar, self.boton_borrar):
+            botones.addWidget(b)
+        capa.addLayout(botones)
 
+        self.nombre.textEdited.connect(self._al_renombrar)
+        self.boton_regrabar.clicked.connect(lambda: self.gesto and self.pedir_regrabar.emit(self.gesto))
+        self.boton_duplicar.clicked.connect(self._duplicar)
+        self.boton_borrar.clicked.connect(self._borrar)
         self.mano.currentIndexChanged.connect(lambda: self._poner("mano", self.mano.currentData()))
         self.accion.currentIndexChanged.connect(self._al_cambiar_accion)
         self.valor.textEdited.connect(self._al_cambiar_valor)
@@ -179,12 +201,18 @@ class PaginaGestos(QWidget):
             self.titulo.setText("Elige un gesto")
             self.subtitulo.setText("")
             return
-        controles = (self.mano, self.accion, self.valor, self.repetir)
+        controles = (self.mano, self.accion, self.valor, self.repetir, self.nombre)
         for c in controles:
             c.blockSignals(True)
 
         self.titulo.setText(g["nombre"])
-        self.subtitulo.setText(f"{TIPOS[g['tipo']]}: {descripcion(g)}")
+        origen = "Personalizado" if g["personalizado"] else ("Predefinido" if g["predefinido"] else "Creado por ti")
+        self.subtitulo.setText(f"{TIPOS[g['tipo']]}: {descripcion(g)}  ·  {origen}")
+        self.nombre.setText(g["nombre"])
+        self.nombre.setVisible(not g["predefinido"])
+        self.etiqueta_nombre.setVisible(not g["predefinido"])
+        self.boton_regrabar.setVisible(g["personalizado"])
+        self.boton_borrar.setVisible(not g["predefinido"])
         self.mano.setCurrentIndex(self.mano.findData(g["mano"]))
 
         # Un movimiento no se puede "mantener", así que no admite acciones delicadas
@@ -267,6 +295,55 @@ class PaginaGestos(QWidget):
         fila = self.filas.get(self.gesto["id"])
         if fila:
             fila.refrescar(self.gesto)
+
+    def _al_renombrar(self, texto):
+        texto = texto.strip()
+        if not texto or self.gesto is None:
+            return
+        self.gesto["nombre"] = texto
+        self.titulo.setText(texto)
+        registrar_nombres(self.config)  # las secuencias que usan esta pose muestran el nombre nuevo
+        self._refrescar_fila()
+        self.cambiado.emit()
+
+    def _duplicar(self):
+        if self.gesto is None:
+            return
+        copia = copy.deepcopy(self.gesto)
+        copia["nombre"] = f"{self.gesto['nombre']} (copia)"
+        copia["id"] = nuevo_id(self.config, copia["nombre"])
+        copia.update(predefinido=False, activo=False)
+        if copia["personalizado"] and copia["tipo"] == "pose":
+            copia["pose"] = f"custom:{copia['id']}"  # la copia tiene sus propias muestras
+        self.config["gestos"].append(copia)
+        registrar_nombres(self.config)
+        self.cambiado.emit()
+        self.seleccionar(copia["id"])
+
+    def _borrar(self):
+        g = self.gesto
+        if g is None or g["predefinido"]:
+            return
+        clave = f"custom:{g['id']}"
+        usan = [s["nombre"] for s in self.config["gestos"] if clave in (s.get("desde"), s.get("hasta"))]
+        texto = f"¿Borrar el gesto «{g['nombre']}»? No se puede deshacer."
+        if usan:
+            texto += "\n\nTambién se borrarán las secuencias que lo usan: " + ", ".join(usan)
+        if QMessageBox.question(self, "Borrar gesto", texto) != QMessageBox.Yes:
+            return
+        self.config["gestos"][:] = [s for s in self.config["gestos"]
+                                    if s is not g and clave not in (s.get("desde"), s.get("hasta"))]
+        registrar_nombres(self.config)
+        self.gesto = None
+        self.cambiado.emit()
+        self.rellenar()
+
+    def seleccionar(self, gesto_id):
+        """Muestra el gesto indicado (quitando filtros que lo oculten)."""
+        self.buscador.clear()
+        self.filtro.setCurrentIndex(0)
+        self.gesto = next((g for g in self.config["gestos"] if g["id"] == gesto_id), None)
+        self.rellenar()
 
     # ---------- Lista ----------
 

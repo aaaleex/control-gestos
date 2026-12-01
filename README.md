@@ -126,6 +126,28 @@ Si ejecutas `iniciar.bat` estando ya abierto, simplemente se muestra la ventana.
 
 Los mensajes de la última ejecución quedan en `datos\control-gestos.log`.
 
+### Crear tus propios gestos
+
+En **Crear gesto** hay un asistente de cuatro pasos:
+
+1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (una
+   trayectoria, p. ej. un círculo) o *secuencia* de dos poses (predefinidas o tuyas).
+2. **Grabar:** graba 5 muestras (mínimo 3) con cuenta atrás. En las poses, mueve un poco la mano
+   entre muestras (más cerca, más lejos, algo girada); en los movimientos, empieza y termina con
+   la mano quieta un instante.
+3. **Probar:** haz el gesto y mira el parecido en directo; ajusta la sensibilidad. Si se parece
+   demasiado a otro gesto (tuyo o predefinido), te avisa.
+4. **Acción:** elige qué hace y guárdalo. Por seguridad viene desactivado salvo que marques
+   *Activar el gesto al guardarlo*.
+
+Mientras estás en esta página no se ejecuta ninguna acción. En **Gestos**, los creados por ti
+(marcados con ★) se pueden renombrar, **regrabar**, **duplicar** y **borrar**.
+
+Se reconocen comparando con tus muestras: los puntos de la mano normalizados (independientes de
+la posición y la distancia a la cámara) en las poses, y la forma de la trayectoria en los
+movimientos. Un movimiento cuenta cuando lo terminas (al pararse la mano).
+**Solo se guardan coordenadas**, en `datos\gestos_personalizados.json`; nunca imágenes.
+
 ---
 
 ## Configuración
@@ -160,10 +182,13 @@ motor/
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
+  personalizados.py     gestos grabados: normalizar, comparar poses y trayectorias (DTW), parecidos
 interfaz/
   ventana.py            ventana principal con menú lateral
   pagina_inicio.py      estado, cámara, gesto detectado e historial
   pagina_gestos.py      lista de gestos con buscador y sus ajustes
+  asistente_gesto.py    asistente para crear y regrabar gestos personalizados
+  vista_camara.py       recuadro con la imagen de la cámara
   controles.py          interruptor y deslizador
   bandeja.py            icono de la bandeja del sistema
   estilos.py            tema oscuro/claro y color principal

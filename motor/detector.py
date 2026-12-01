@@ -83,6 +83,7 @@ class Detector:
         self.etiquetas = deque()  # [etiqueta, inicio, fin]: para ver qué pasó entre dos poses
         self.ultima_mano = None
         self.ultimo_gesto = None
+        self.disparo_reciente = False
         self.trayectoria.vaciar()
 
     # ---------- Utilidades ----------
@@ -128,6 +129,7 @@ class Detector:
             if req.mantenida(ahora):
                 self.gastado[id(req)] = req.desde
         self.trayectoria.vaciar()
+        self.disparo_reciente = True  # avisa para vaciar también el seguidor de movimientos
         return [gesto["id"]]
 
     # ---------- Cada fotograma ----------
@@ -160,7 +162,9 @@ class Detector:
                 mano_ok = req.mano == "cualquiera" or req.mano == lectura["mano"]
                 req.actualizar(mano_ok and poses.get(req.pose, 0) >= req.umbral, ahora)
 
+        self.disparo_reciente = False
         if ahora < self.pausa_hasta:
+            self.disparo_reciente = True  # durante la pausa no se acumula movimiento
             # Durante la pausa solo se permite que un gesto "repetir" se repita
             return self._repeticiones(activos, ahora)
 
@@ -168,7 +172,7 @@ class Detector:
         for gesto in sorted(activos, key=lambda g: orden[g["tipo"]]):
             if gesto["tipo"] == "secuencia" and self._secuencia_completa(gesto, ahora):
                 return self._disparar(gesto, ahora)
-            if gesto["tipo"] == "movimiento" and self._movimiento_hecho(gesto, lectura):
+            if gesto["tipo"] == "movimiento" and self._movimiento_hecho(gesto, lectura, poses):
                 return self._disparar(gesto, ahora)
             if gesto["tipo"] == "pose" and self._pose_mantenida(gesto, ahora, poses_en_secuencias):
                 return self._disparar(gesto, ahora)
@@ -205,9 +209,12 @@ class Detector:
         origen.tramos.clear()  # este origen ya se ha usado
         return True
 
-    def _movimiento_hecho(self, gesto, lectura):
+    def _movimiento_hecho(self, gesto, lectura, poses):
         if gesto["mano"] not in ("cualquiera", lectura["mano"]):
             return False
+        if gesto.get("personalizado"):
+            # Movimiento grabado por el usuario: su parecido viene ya calculado en `poses`
+            return poses.get(f"custom:{gesto['id']}", 0) >= umbral_pose(gesto["sensibilidad"])
         dx, dy = self.trayectoria.desplazamiento()
         return clasificar(dx, dy, umbral_movimiento(gesto["sensibilidad"])) == gesto["movimiento"]
 
