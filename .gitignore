@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# El modelo se descarga en la instalación (ver README)
+models/
+# Registro de ejecución
+*.log
+# Archivo de sistema de Windows
+desktop.ini

@@ -1,0 +1,23 @@
+{
+  "atajos": {
+    "activar_desactivar": "<ctrl>+<alt>+g",
+    "salir": "<ctrl>+<alt>+q"
+  },
+
+  "camara": 0,
+  "vista_previa": true,
+  "sonidos": true,
+  "confianza_minima": 0.6,
+
+  "tiempos": {
+    "tiempo_estable": 0.1,
+    "tiempo_max_cambio": 1.0,
+    "pausa_tras_accion": 1.0,
+    "tiempo_sin_mano": 0.3
+  },
+
+  "secuencias": [
+    { "desde": "Open_Palm", "hasta": "Closed_Fist", "accion": "minimizar_ventanas" },
+    { "desde": "Closed_Fist", "hasta": "Open_Palm", "accion": "restaurar_ventanas" }
+  ]
+}

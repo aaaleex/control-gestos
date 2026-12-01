@@ -1,0 +1,120 @@
+"""Cámara + MediaPipe Gesture Recognizer (API Tasks).
+
+Todo se procesa en memoria: los fotogramas no se guardan ni se envían a ningún sitio.
+"""
+import os
+import threading
+import time
+from pathlib import Path
+
+# Silencia los mensajes internos de MediaPipe (hay que hacerlo antes de importarlo)
+os.environ.setdefault("GLOG_minloglevel", "2")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+import cv2
+import mediapipe as mp
+from mediapipe.tasks.python import BaseOptions, vision
+
+# Ruta del modelo relativa a este archivo, para que funcione en cualquier PC
+RUTA_MODELO = Path(__file__).parent / "models" / "gesture_recognizer.task"
+
+
+class Reconocedor:
+    """Carga el modelo una vez y abre/cierra la cámara cuando se le pide.
+
+    La cámara se lee en un hilo aparte: mientras el modelo analiza un fotograma,
+    el hilo ya está capturando el siguiente. Así siempre se analiza la imagen
+    más reciente y el reconocimiento va más fluido.
+    """
+
+    def __init__(self, indice_camara=0, confianza_minima=0.6):
+        self.indice_camara = indice_camara
+        self.confianza_minima = confianza_minima
+        self.inicio = time.monotonic()
+        self.ultima_marca_ms = -1
+
+        opciones = vision.GestureRecognizerOptions(
+            base_options=BaseOptions(model_asset_path=str(RUTA_MODELO)),
+            running_mode=vision.RunningMode.VIDEO,
+            num_hands=1,
+            min_hand_detection_confidence=confianza_minima,
+            min_hand_presence_confidence=confianza_minima,
+            min_tracking_confidence=confianza_minima,
+        )
+        self.modelo = vision.GestureRecognizer.create_from_options(opciones)
+
+        self.camara = None
+        self.hilo = None
+        self.ultimo_fotograma = None
+        self.hay_nuevo = threading.Event()
+        self.capturando = False
+
+    # ---------- Cámara ----------
+
+    def abrir_camara(self):
+        # CAP_DSHOW abre la webcam mucho más rápido que el backend por defecto en Windows
+        self.camara = cv2.VideoCapture(self.indice_camara, cv2.CAP_DSHOW)
+        if not self.camara.isOpened():
+            self.camara = None
+            raise RuntimeError(f"No se pudo abrir la cámara {self.indice_camara}")
+        self.camara.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # no acumular fotogramas viejos
+
+        self.capturando = True
+        self.hilo = threading.Thread(target=self._bucle_captura, daemon=True)
+        self.hilo.start()
+
+    def _bucle_captura(self):
+        while self.capturando:
+            ok, fotograma = self.camara.read()
+            if not ok:
+                time.sleep(0.01)
+                continue
+            self.ultimo_fotograma = fotograma
+            self.hay_nuevo.set()
+
+    def cerrar_camara(self):
+        """Libera la cámara (se apaga la luz)."""
+        self.capturando = False
+        if self.hilo is not None:
+            self.hilo.join(timeout=2)
+            self.hilo = None
+        if self.camara is not None:
+            self.camara.release()
+            self.camara = None
+        self.ultimo_fotograma = None
+        self.hay_nuevo.clear()
+
+    # ---------- Reconocimiento ----------
+
+    def leer(self):
+        """Espera al siguiente fotograma y devuelve (fotograma, gesto, confianza, puntos_mano).
+
+        - gesto: nombre del modelo ("Open_Palm", "Closed_Fist"...), "None" si hay
+          mano pero no se reconoce el gesto, o None si no hay mano.
+        - puntos_mano: lista de 21 puntos normalizados (x, y entre 0 y 1) o None.
+        """
+        if not self.hay_nuevo.wait(timeout=2):
+            return None, None, 0.0, None  # la cámara ha dejado de enviar imagen
+        self.hay_nuevo.clear()
+        fotograma = cv2.flip(self.ultimo_fotograma, 1)  # efecto espejo, más natural
+
+        rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
+        imagen = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        # El modo VIDEO necesita marcas de tiempo estrictamente crecientes (ms)
+        marca_ms = max(int((time.monotonic() - self.inicio) * 1000), self.ultima_marca_ms + 1)
+        self.ultima_marca_ms = marca_ms
+        resultado = self.modelo.recognize_for_video(imagen, marca_ms)
+
+        if not resultado.hand_landmarks:
+            return fotograma, None, 0.0, None
+
+        puntos = [(p.x, p.y) for p in resultado.hand_landmarks[0]]
+        mejor = resultado.gestures[0][0]
+        gesto, confianza = mejor.category_name, mejor.score
+        if confianza < self.confianza_minima:
+            gesto = "None"
+        return fotograma, gesto, confianza, puntos
+
+    def cerrar(self):
+        self.cerrar_camara()
+        self.modelo.close()
