@@ -1,4 +1,4 @@
-"""Asistente para crear (o regrabar) un gesto personalizado, en cuatro pasos:
+﻿"""Asistente para crear (o regrabar) un gesto personalizado, en cuatro pasos:
 
   1. Datos:  nombre, tipo (pose, movimiento o secuencia de dos poses) y mano.
   2. Grabar: varias muestras con cuenta atrás (las secuencias se saltan este paso).
@@ -23,6 +23,7 @@ from motor import personalizados as pers
 from motor.camara_hilo import CONEXIONES
 from motor.caracteristicas import etiqueta_principal
 from motor.detector import umbral_pose
+from interfaz.panel_cristal import PanelCristal
 from interfaz.controles import Deslizador
 from interfaz.editor_accion import EditorAccion
 from interfaz.pagina_gestos import MANOS
@@ -71,7 +72,7 @@ def dibujar_muestra(muestra, tipo, color, color_borde=None, lado=92):
 
 
 def tarjeta():
-    marco = QFrame(objectName="tarjeta")
+    marco = PanelCristal(objectName="tarjeta")
     capa = QVBoxLayout(marco)
     capa.setContentsMargins(20, 18, 20, 18)
     capa.setSpacing(10)

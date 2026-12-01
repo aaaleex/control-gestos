@@ -25,6 +25,7 @@ from interfaz.bandeja import Bandeja, crear_icono
 from interfaz.estilos import colores, hoja_de_estilos
 from interfaz.flotantes import AvisoFlotante, VistaFlotante
 from interfaz.modo_pantalla import ModoPantalla
+from interfaz.panel_cristal import actualizar_paneles
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 
@@ -290,6 +291,7 @@ class Aplicacion(QObject):
         self.app.setProperty("tema", interfaz["tema"])  # lo consultan los diálogos
         self.app.setProperty("color_apagado", colores(interfaz["tema"])["apagado"])  # interruptores
         self.app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
+        actualizar_paneles()  # paneles de cristal: reflejos, bordes de luz y sombras
         self.ventana.aplicar_tema()
         activo = self.hilo.esta_activo()
         self.inicio.mostrar_activo(activo)

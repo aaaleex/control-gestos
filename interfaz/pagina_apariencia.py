@@ -1,9 +1,10 @@
-"""Página Apariencia: tema, color, cámara y esqueleto, vista flotante y aviso flotante."""
+﻿"""Página Apariencia: tema, color, cámara y esqueleto, vista flotante y aviso flotante."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFormLayout, QFrame,
                                QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
+from interfaz.panel_cristal import PanelCristal
 from interfaz.controles import Deslizador
 from interfaz.estilos import NOMBRES_TEMAS
 from interfaz.flotantes import POSICIONES
@@ -14,7 +15,7 @@ COLORES = {"Azul": "#0a84ff", "Verde": "#34c759", "Índigo": "#5e5ce6", "Morado"
 
 
 def seccion(titulo, descripcion=None):
-    marco = QFrame(objectName="tarjeta")
+    marco = PanelCristal(objectName="tarjeta")
     capa = QVBoxLayout(marco)
     capa.setContentsMargins(20, 16, 20, 16)
     capa.setSpacing(10)

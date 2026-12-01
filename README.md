@@ -189,15 +189,19 @@ o con `Ctrl+Alt+M`, que también sirve para salir en cualquier momento.
 
 | Gesto | Qué hace |
 |---|---|
-| Mover la mano | Mueve el puntero (el punto entre el pulgar y el índice) |
-| 👌 Pulgar + índice | Clic. Mantén pellizcado y mueve para **arrastrar** (p. ej. una ventana por su barra) |
+| Mover la mano | Mueve el puntero. Sigue al **nudillo del índice**, que no se mueve al pellizcar |
+| 👌 Pulgar + índice | Clic. El aro del puntero se va cerrando al juntar los dedos y se congela justo antes, para que el clic no se desvíe. Mantén pellizcado y mueve para **arrastrar** (p. ej. una ventana por su barra). Dos pellizcos rápidos = doble clic |
 | Pulgar + corazón | Clic derecho |
-| Pulgar + anular y subir/bajar la mano | Scroll |
+| ✌ Índice y corazón estirados | Scroll tipo joystick: sube o baja la mano desde donde empezaste (más lejos = más rápido) |
+| ✊ Puño | Pausa: el puntero se queda quieto; abre la mano para seguir |
 
-La parte de la imagen que ves es justo la que usa el puntero: tu dedo en pantalla está donde está
-el puntero. Ajustes: cuánto se ve tu imagen, suavizado del puntero (más = más estable, menos =
-más rápido) y margen (más = llegas a las esquinas moviendo menos la mano). Mientras está activo,
-los gestos normales no ejecutan acciones.
+Detalles tomados de otros proyectos de "ratón con la mano" que funcionan bien: filtro 1€ (muy
+suave con la mano quieta y sin retraso al moverla rápido), pellizco con histéresis y tiempos
+mínimos (no hay clics por un fotograma suelto), zona muerta al pulsar (un clic no se convierte en
+un pequeño arrastre), puntero quieto un instante tras soltar (doble clic) y medio segundo de
+margen si se pierde la mano (no se suelta un arrastre). La zona de la cámara que se usa está algo
+desplazada hacia arriba para que la muñeca no se salga al apuntar abajo, y es la misma que ves en
+pantalla. Mientras está activo, los gestos normales no ejecutan acciones.
 
 ### Apariencia
 
@@ -260,6 +264,7 @@ interfaz/
   editor_accion.py      editor y selector de acciones (con buscador), captura de teclas, lista de juegos
   cristal.py            efecto cristal de Windows 11 para el tema Liquid Glass
   estilos_cristal.py    tema Liquid Glass (claro y oscuro)
+  panel_cristal.py      paneles de cristal pintados a mano: reflejo, borde de luz y sombra
   flotantes.py          aviso flotante y vista flotante de la cámara
   bandeja.py            icono de la bandeja del sistema
   controles.py          interruptor, deslizador y captura de atajos
@@ -271,10 +276,13 @@ tests/                  pruebas sin cámara (manos sintéticas): detector, carac
 
 - La cámara y el reconocimiento van en su propio hilo; las acciones se ejecutan en el de la
   interfaz. Desactivado, el hilo de cámara duerme esperando un aviso: sin cámara y sin consumo.
-- Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano):
-  un dedo está estirado si está **recto** (ángulo pequeño en su articulación) y su punta se aleja de
-  la muñeca. No depende de dónde esté la mano, de lo lejos que esté ni de si está girada. Si el
-  modelo duda pero hay 5 dedos estirados, cuenta como palma; con 0, puño.
+- Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano).
+  Como en el reconocedor de Google, el estado de cada dedo sale de **sumar los ángulos de sus tres
+  articulaciones**: estirado, cerrado o *a medias* (que no cuenta ni como una cosa ni como otra, y
+  evita confusiones). No depende de dónde esté la mano, de lo lejos que esté ni de si está girada.
+- Con esos estados, la **geometría confirma o corrige al modelo**: palma, puño, pulgar arriba/abajo
+  (según hacia dónde apunte), victoria, índice arriba e *I love you* se reconocen aunque el modelo
+  dude. El pellizco exige que el índice no esté cerrado (un puño ya no se toma por pellizco).
 - Las puntuaciones de cada pose se **suavizan** entre fotogramas y tienen **histéresis** (una pose
   que ya se mantiene aguanta un poco por debajo del umbral): menos parpadeos y gestos perdidos.
 - Los gestos personalizados se comparan con tus muestras: los puntos normalizados (muñeca en el

@@ -1,32 +1,53 @@
 """Modo pantalla (experimental): la mano mueve el puntero y pellizcar hace clic.
 
-- Puntero: el punto medio entre las puntas del pulgar y el índice (no salta al pellizcar,
-  porque los dos dedos se acercan a ese punto). La zona central de la cámara (sin un
-  margen en los bordes) se estira a toda la pantalla: así se llega a las esquinas sin
-  sacar la mano de la imagen.
-- Pellizco pulgar + índice: pulsar el botón izquierdo; abrir los dedos: soltarlo.
-  Pellizcar y mover = arrastrar (p. ej. una ventana cogida por su barra de título).
-- Pellizco pulgar + corazón: clic derecho.
-- Pellizco pulgar + anular y mover la mano arriba/abajo: scroll.
+Basado en lo que mejor funciona en otros proyectos de "ratón con la mano"
+(gesture-mouse, tractus-manus, airmouse, hand-gesture-control...):
+
+- El puntero sigue al NUDILLO del índice, no a las puntas de los dedos: al pellizcar, las
+  puntas se mueven y el clic "se desviaría"; el nudillo apenas se mueve.
+- Solo se usa una zona de la cámara (sin un margen en los bordes y algo desplazada hacia
+  arriba, para que la muñeca no se salga al apuntar abajo), estirada a toda la pantalla.
+- Filtro 1€ en coordenadas de la cámara: muy suave con la mano casi quieta (precisión) y
+  sin retraso al moverla rápido.
+- Pellizco pulgar + índice, con histéresis y tiempos: se pulsa si dura ≥ 80 ms por debajo
+  de un umbral y se suelta tras ≥ 60 ms por encima de otro mayor.
+- Al ir juntando los dedos, el puntero se CONGELA un poco antes del clic (no se desvía), y
+  tras pulsar no se arrastra hasta que la mano se mueve más de unos píxeles (los clics no
+  se convierten en pequeños arrastres). Tras soltar sigue quieto un momento (doble clic).
+- Pulgar + corazón: clic derecho.
+- Índice y corazón estirados (los demás cerrados): scroll tipo "joystick": cuanto más
+  subes o bajas la mano desde donde empezaste, más rápido.
+- Puño mantenido: pausa (el puntero se queda quieto; abre la mano para seguir).
+- Si la mano se pierde un instante (< 0,3 s) no pasa nada: no se suelta un arrastre.
 
 No sabe nada de Qt ni del ratón: recibe lecturas de la mano y devuelve "eventos"
 que la interfaz convierte en movimientos y clics. Así se puede probar sin cámara.
 """
 import math
 
-from motor.caracteristicas import tamano_mano
+from motor.caracteristicas import estado_dedos, tamano_mano
 
-PELLIZCO_CERRAR = 0.32   # distancia entre puntas (en tamaños de mano) para "pulsar"
-PELLIZCO_ABRIR = 0.48    # y para "soltar" (más grande: histéresis, así no parpadea)
-FOTOGRAMAS_CONFIRMAR = 2  # el pellizco tiene que verse en 2 fotogramas seguidos
-CONGELAR = 0.15          # segundos con el puntero quieto al pellizcar (el clic no se desvía)
+# Pellizco (distancia entre puntas, en tamaños de mano)
+PULSAR = 0.28            # por debajo: pulsar
+SOLTAR = 0.42            # por encima: soltar (más grande: histéresis, no parpadea)
+CONGELAR_ANTES = 0.38    # por debajo (sin pulsar todavía): el puntero se congela, va a hacer clic
+TIEMPO_PULSAR = 0.08     # segundos que tiene que durar el pellizco
+TIEMPO_SOLTAR = 0.06
+ZONA_MUERTA_ARRASTRE = 14   # píxeles que hay que mover la mano pulsada para empezar a arrastrar
+QUIETO_TRAS_SOLTAR = 0.25   # segundos con el puntero quieto tras un clic (permite doble clic)
 ESPERA_CLIC_DERECHO = 0.6
-PASO_SCROLL = 0.035      # recorrido de la mano (fracción de la imagen) por cada "muesca" de scroll
+GRACIA_SIN_MANO = 0.3       # segundos sin mano que se toleran
+TIEMPO_POSE = 0.12          # el gesto de scroll / pausa tiene que mantenerse esto
+TIEMPO_PAUSA = 0.35
+ZONA_MUERTA_SCROLL = 0.03   # (fracción de la imagen) movimiento que no hace scroll
+VELOCIDAD_SCROLL = 70       # muescas por segundo por cada unidad (imagen) de desplazamiento
+
+ANCLA = 5  # nudillo (base) del índice
 
 
 class FiltroUnEuro:
     """Filtro "One Euro": suaviza mucho cuando la mano va despacio (precisión) y poco
-    cuando va rápido (sin retraso). Casiez et al., 2012."""
+    cuando va rápido (sin retraso). Casiez, Roussel y Vogel, CHI 2012."""
 
     def __init__(self, corte_minimo=1.0, beta=0.01, corte_derivada=1.0):
         self.corte_minimo, self.beta, self.corte_derivada = corte_minimo, beta, corte_derivada
@@ -58,17 +79,29 @@ class FiltroUnEuro:
 
 
 def filtros_para(suavizado):
-    """suavizado 0 (rápido, tembloroso) - 1 (muy suave)."""
-    corte = 0.4 + (1 - suavizado) * 3.0
-    beta = 0.002 + (1 - suavizado) * 0.02
+    """suavizado 0 (rápido, tembloroso) - 1 (muy suave). Coordenadas de la cámara (0-1).
+
+    Ajuste según el procedimiento de Casiez: el corte mínimo quita el temblor con la mano
+    quieta y beta quita el retraso al moverla rápido."""
+    corte = 0.3 + 1.8 * (1 - suavizado)   # Hz (suavizado 0,5 -> 1,2 Hz)
+    beta = 2.0 + 6.0 * (1 - suavizado)    # suavizado 0,5 -> 5
     return FiltroUnEuro(corte, beta), FiltroUnEuro(corte, beta)
+
+
+def zona_util(margen):
+    """Rectángulo (x0, y0, x1, y1) de la cámara que se estira a toda la pantalla. Un poco
+    desplazado hacia arriba: abajo hace falta sitio para la muñeca y el brazo."""
+    x0, x1 = margen, 1 - margen
+    y0 = margen * 0.6
+    y1 = max(y0 + 0.25, 1 - margen * 1.7)
+    return x0, y0, x1, y1
 
 
 def a_pantalla(x, y, ancho, alto, margen):
     """Coordenadas de la cámara (0-1, ya en espejo) -> píxeles de pantalla."""
-    util = max(0.05, 1 - 2 * margen)
-    u = min(1.0, max(0.0, (x - margen) / util))
-    v = min(1.0, max(0.0, (y - margen) / util))
+    x0, y0, x1, y1 = zona_util(margen)
+    u = min(1.0, max(0.0, (x - x0) / (x1 - x0)))
+    v = min(1.0, max(0.0, (y - y0) / (y1 - y0)))
     return u * (ancho - 1), v * (alto - 1)
 
 
@@ -80,95 +113,152 @@ class ControlPuntero:
     def __init__(self, ancho, alto, opciones):
         self.ancho, self.alto = ancho, alto
         self.opciones = opciones  # config["modo_pantalla"] (se lee cada vez: cambios al momento)
-        self.filtro_x, self.filtro_y = filtros_para(opciones["suavizado"])
         self.suavizado_actual = opciones["suavizado"]
+        self.filtro_x, self.filtro_y = filtros_para(self.suavizado_actual)
+        self.posicion = (ancho / 2, alto / 2)
+        self.estado = "sin_mano"   # para la interfaz: moviendo, apuntando, pulsado, arrastrando, scroll, pausa
+        self.cercania = 0.0        # 0-1: cuánto falta para el clic (para dibujar el aro)
+        self._reiniciar_estado()
+        self.ultima_mano = None
+
+    def _reiniciar_estado(self):
         self.pulsado = False
-        self.cuenta_pellizco = 0
-        self.cuenta_abierto = 0
-        self.congelado_hasta = 0.0
+        self.arrastrando = False
+        self.desde_pellizco = None   # desde cuándo están los dedos juntos
+        self.desde_abierto = None
+        self.punto_pulsado = None    # posición de la mano al pulsar (zona muerta de arrastre)
+        self.quieto_hasta = 0.0
         self.ultimo_clic_derecho = -10.0
         self.derecho_hecho = False
-        self.scroll_y = None
-        self.posicion = (ancho / 2, alto / 2)
+        self.desde_pose = {}         # pose -> desde cuándo se mantiene
+        self.scroll_origen = None
+        self.scroll_resto = 0.0
+        self.ultimo_tiempo = None
 
     def reiniciar(self):
-        """La mano ha desaparecido: soltar lo que estuviera pulsado y empezar de cero."""
+        """Fuera del modo o sin mano demasiado tiempo: soltar lo pulsado y empezar de cero."""
         eventos = [("soltar",)] if self.pulsado else []
-        self.pulsado = False
-        self.cuenta_pellizco = self.cuenta_abierto = 0
-        self.scroll_y = None
-        self.derecho_hecho = False
+        self._reiniciar_estado()
         self.filtro_x.reiniciar()
         self.filtro_y.reiniciar()
+        self.estado = "sin_mano"
+        self.cercania = 0.0
         return eventos
+
+    # ---------- Utilidades ----------
+
+    def _mantenida(self, pose, activa, ahora, tiempo):
+        """¿La pose lleva al menos `tiempo` segundos seguidos?"""
+        if not activa:
+            self.desde_pose.pop(pose, None)
+            return False
+        self.desde_pose.setdefault(pose, ahora)
+        return ahora - self.desde_pose[pose] >= tiempo
+
+    # ---------- Cada fotograma ----------
 
     def actualizar(self, lectura, ahora):
         """Devuelve una lista de eventos: ("mover", x, y), ("pulsar",), ("soltar",),
         ("clic_derecho",), ("scroll", muescas)."""
         if lectura is None:
-            return self.reiniciar()
+            # Un instante sin mano se tolera (no se suelta un arrastre por un fotograma malo)
+            if self.ultima_mano is None or ahora - self.ultima_mano > GRACIA_SIN_MANO:
+                return self.reiniciar() if self.estado != "sin_mano" or self.pulsado else []
+            return []
+        self.ultima_mano = ahora
+        dt = ahora - self.ultimo_tiempo if self.ultimo_tiempo is not None else 0.033
+        self.ultimo_tiempo = ahora
         if self.opciones["suavizado"] != self.suavizado_actual:  # cambiado en la interfaz
             self.suavizado_actual = self.opciones["suavizado"]
             self.filtro_x, self.filtro_y = filtros_para(self.suavizado_actual)
 
         puntos, mundo = lectura["puntos"], lectura["mundo"]
+        dedos = estado_dedos(mundo)
         eventos = []
+
+        # Posición del puntero (filtrada) a partir del nudillo del índice
+        fx = self.filtro_x.filtrar(puntos[ANCLA][0], ahora)
+        fy = self.filtro_y.filtrar(puntos[ANCLA][1], ahora)
+        destino = a_pantalla(fx, fy, self.ancho, self.alto, self.opciones["margen"])
 
         # ¿Con qué dedo pellizca el pulgar? El más cercano (las puntas del índice y el corazón
         # están juntas: al tocar una con el pulgar, la otra también queda cerca)
         d_indice = distancia_puntas(mundo, 4, 8)
         d_corazon = distancia_puntas(mundo, 4, 12)
-        d_anular = distancia_puntas(mundo, 4, 16)
-        mas_cercano = min((d_indice, "indice"), (d_corazon, "corazon"), (d_anular, "anular"))[1]
+        cercano = "indice" if d_indice <= d_corazon else "corazon"
+        self.cercania = max(0.0, min(1.0, (SOLTAR - d_indice) / (SOLTAR - PULSAR))) if cercano == "indice" else 0.0
 
-        # --- Pellizco principal (pulgar + índice) con histéresis y confirmación ---
-        if not self.pulsado:
-            pellizca = d_indice < PELLIZCO_CERRAR and mas_cercano == "indice"
-            self.cuenta_pellizco = self.cuenta_pellizco + 1 if pellizca else 0
-            if self.cuenta_pellizco >= FOTOGRAMAS_CONFIRMAR:
-                self.pulsado = True
-                self.cuenta_abierto = 0
-                self.congelado_hasta = ahora + CONGELAR
-                eventos.append(("pulsar",))
-        else:
-            self.cuenta_abierto = self.cuenta_abierto + 1 if d_indice > PELLIZCO_ABRIR else 0
-            if self.cuenta_abierto >= FOTOGRAMAS_CONFIRMAR:
-                self.pulsado = False
-                self.cuenta_pellizco = 0
-                eventos.append(("soltar",))
+        # --- Pausa: puño mantenido ---
+        puno = all(dedos[d] == "cerrado" for d in ("indice", "corazon", "anular", "menique")) \
+            and dedos["pulgar"] != "estirado"
+        if not self.pulsado and self._mantenida("puno", puno, ahora, TIEMPO_PAUSA):
+            self.estado = "pausa"
+            self.scroll_origen = None
+            return eventos
+        if puno and not self.pulsado:
+            return eventos  # cerrando la mano: no mover mientras tanto
 
-        # --- Clic derecho (pulgar + corazón), si el índice no está pellizcando ---
+        # --- Scroll: índice y corazón estirados, anular y meñique cerrados ---
+        pose_scroll = (self.opciones.get("scroll", True) and not self.pulsado
+                       and dedos["indice"] == "estirado" and dedos["corazon"] == "estirado"
+                       and dedos["anular"] == "cerrado" and dedos["menique"] == "cerrado")
+        if self._mantenida("scroll", pose_scroll, ahora, TIEMPO_POSE):
+            self.estado = "scroll"
+            if self.scroll_origen is None:
+                self.scroll_origen, self.scroll_resto = fy, 0.0
+            desplazamiento = self.scroll_origen - fy  # mano hacia arriba = scroll hacia arriba
+            if abs(desplazamiento) > ZONA_MUERTA_SCROLL:
+                velocidad = (abs(desplazamiento) - ZONA_MUERTA_SCROLL) * VELOCIDAD_SCROLL
+                self.scroll_resto += math.copysign(velocidad * dt, desplazamiento)
+                muescas = int(self.scroll_resto)
+                if muescas:
+                    eventos.append(("scroll", muescas))
+                    self.scroll_resto -= muescas
+            return eventos  # el puntero no se mueve mientras haces scroll
+        self.scroll_origen = None
+
+        # --- Clic derecho: pulgar + corazón (toque) ---
         if self.opciones.get("clic_derecho", True) and not self.pulsado:
-            if d_corazon < PELLIZCO_CERRAR and mas_cercano == "corazon":
+            if d_corazon < PULSAR and cercano == "corazon":
                 if not self.derecho_hecho and ahora - self.ultimo_clic_derecho > ESPERA_CLIC_DERECHO:
                     eventos.append(("clic_derecho",))
                     self.ultimo_clic_derecho = ahora
                     self.derecho_hecho = True
-            elif d_corazon > PELLIZCO_ABRIR:
+                    self.quieto_hasta = ahora + QUIETO_TRAS_SOLTAR
+            elif d_corazon > SOLTAR:
                 self.derecho_hecho = False
 
-        # --- Scroll (pulgar + anular y mover la mano) ---
-        haciendo_scroll = False
-        if self.opciones.get("scroll", True) and not self.pulsado:
-            if d_anular < PELLIZCO_CERRAR and mas_cercano == "anular":
-                haciendo_scroll = True
-                y = puntos[0][1]
-                if self.scroll_y is None:
-                    self.scroll_y = y
-                muescas = int((self.scroll_y - y) / PASO_SCROLL)  # mano hacia arriba = scroll arriba
-                if muescas:
-                    eventos.append(("scroll", muescas))
-                    self.scroll_y -= muescas * PASO_SCROLL
-            else:
-                self.scroll_y = None
+        # --- Clic izquierdo y arrastre: pulgar + índice ---
+        if not self.pulsado:
+            pellizco = d_indice < PULSAR and cercano == "indice"
+            self.desde_pellizco = (self.desde_pellizco or ahora) if pellizco else None
+            if self.desde_pellizco is not None and ahora - self.desde_pellizco >= TIEMPO_PULSAR:
+                self.pulsado, self.arrastrando = True, False
+                self.desde_abierto = None
+                self.punto_pulsado = destino
+                eventos.append(("pulsar",))
+        else:
+            abierto = d_indice > SOLTAR
+            self.desde_abierto = (self.desde_abierto or ahora) if abierto else None
+            if self.desde_abierto is not None and ahora - self.desde_abierto >= TIEMPO_SOLTAR:
+                self.pulsado = self.arrastrando = False
+                self.desde_pellizco = None
+                self.quieto_hasta = ahora + QUIETO_TRAS_SOLTAR
+                eventos.append(("soltar",))
 
-        # --- Puntero ---
-        if not haciendo_scroll:
-            x = (puntos[4][0] + puntos[8][0]) / 2
-            y = (puntos[4][1] + puntos[8][1]) / 2
-            px, py = a_pantalla(x, y, self.ancho, self.alto, self.opciones["margen"])
-            px, py = self.filtro_x.filtrar(px, ahora), self.filtro_y.filtrar(py, ahora)
-            if ahora >= self.congelado_hasta:
-                self.posicion = (px, py)
-                eventos.insert(0, ("mover", round(px), round(py)))
+        # --- ¿Se mueve el puntero? ---
+        if self.pulsado:
+            if not self.arrastrando:
+                px, py = self.punto_pulsado
+                if math.hypot(destino[0] - px, destino[1] - py) > ZONA_MUERTA_ARRASTRE:
+                    self.arrastrando = True
+            mover = self.arrastrando
+            self.estado = "arrastrando" if self.arrastrando else "pulsado"
+        else:
+            a_punto_de_clic = d_indice < CONGELAR_ANTES and cercano == "indice"
+            mover = ahora >= self.quieto_hasta and not a_punto_de_clic
+            self.estado = "apuntando" if a_punto_de_clic else "moviendo"
+        if mover:
+            self.posicion = destino
+            eventos.insert(0, ("mover", round(destino[0]), round(destino[1])))
         return eventos

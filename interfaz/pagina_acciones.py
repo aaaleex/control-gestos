@@ -1,4 +1,4 @@
-"""Página Acciones: crea tus propias acciones con varios pasos seguidos.
+﻿"""Página Acciones: crea tus propias acciones con varios pasos seguidos.
 
 Ejemplo: «Modo música» = abrir Spotify → esperar 3 s → reproducir/pausar.
 Luego se asignan a cualquier gesto (aparecen arriba del todo en «Cambiar…» como ★).
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidg
 
 import acciones
 from config import nuevo_id_accion
+from interfaz.panel_cristal import PanelCristal
 from interfaz.editor_accion import EditorAccion
 
 # Ideas para empezar (se crean con un clic y luego se cambian a tu gusto)
@@ -83,7 +84,7 @@ class PaginaAcciones(QWidget):
     # ---------- Panel ----------
 
     def _crear_panel(self):
-        panel = QFrame(objectName="tarjeta")
+        panel = PanelCristal(objectName="tarjeta")
         capa = QVBoxLayout(panel)
         capa.setContentsMargins(20, 18, 20, 18)
         capa.setSpacing(10)

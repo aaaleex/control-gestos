@@ -47,6 +47,9 @@ def hoja_de_estilos(tema, color):
         font-family: "Segoe UI"; font-size: 10pt;
     }}
 
+    #barra_lateral {{ background: {c['panel']}; border: 1px solid {c['borde']}; border-radius: 16px; }}
+    #barra_lateral QLabel, #barra_lateral QListWidget {{ background: transparent; }}
+
     /* Menú lateral */
     #menu {{ background: {c['panel']}; border: none; border-right: 1px solid {c['borde']};
              padding: 8px; outline: none; }}
@@ -78,6 +81,7 @@ def hoja_de_estilos(tema, color):
     QPushButton:hover {{ border-color: {color}; }}
     #boton_principal {{ background: {color}; color: #0b0d10; border: none;
                         font-size: 11pt; font-weight: 700; padding: 12px; }}
+    #boton_principal {{ min-height: 22px; }}
     #boton_principal:hover {{ background: {color}; border: 2px solid {c['texto']}; }}
     #boton_principal[activo="true"] {{ background: {c['panel2']}; color: {c['texto']};
                                        border: 1px solid {c['borde']}; }}

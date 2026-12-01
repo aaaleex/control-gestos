@@ -1,4 +1,4 @@
-"""Página Inicio: activar/desactivar, cámara, gesto detectado e historial de acciones."""
+﻿"""Página Inicio: activar/desactivar, cámara, gesto detectado e historial de acciones."""
 import time
 from html import escape
 
@@ -9,15 +9,18 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QProgre
 import acciones
 from atajos import legible
 from config import nombre_gesto
+from interfaz.panel_cristal import PanelCristal
 from interfaz.vista_camara import VistaCamara
 
 MAX_HISTORIAL = 200
 MAX_ACTIVOS = 8
 
 
-def tarjeta(titulo=None):
-    """Marco con bordes redondeados y, opcionalmente, un título pequeño."""
-    marco = QFrame(objectName="tarjeta")
+def tarjeta(titulo=None, sombra=True):
+    """Marco con bordes redondeados y, opcionalmente, un título pequeño.
+    sombra=False para tarjetas que cambian muchas veces por segundo (la sombra se
+    recalcula en cada cambio y gastaría CPU)."""
+    marco = PanelCristal(objectName="tarjeta", sombra=sombra)
     capa = QVBoxLayout(marco)
     capa.setContentsMargins(18, 16, 18, 16)
     capa.setSpacing(8)
@@ -59,16 +62,18 @@ class PaginaInicio(QWidget):
         fila_estado.addWidget(self.punto)
         fila_estado.addWidget(self.texto_estado)
         fila_estado.addStretch()
-        c.addLayout(fila_estado)
+        # El botón en la misma línea que el estado (como un interruptor de iOS): ocupa menos alto
         self.boton = QPushButton("Activar", objectName="boton_principal", cursor=Qt.PointingHandCursor)
+        self.boton.setMinimumWidth(150)
         self.boton.clicked.connect(self.pedir_alternar)
-        c.addWidget(self.boton)
+        fila_estado.addWidget(self.boton)
+        c.addLayout(fila_estado)
         atajo = legible(config["atajos"]["activar_desactivar"])
         self.ayuda_atajo = QLabel(f"Atajo global: {atajo}", objectName="secundario")
         c.addWidget(self.ayuda_atajo)
         derecha.addWidget(marco)
 
-        marco, c = tarjeta("Gesto detectado")
+        marco, c = tarjeta("Gesto detectado", sombra=False)  # se actualiza 30 veces por segundo
         self.gesto = QLabel("—", objectName="gesto_grande")
         self.mano = QLabel("Sin mano", objectName="secundario")
         self.confianza = QProgressBar(maximum=100, textVisible=False)

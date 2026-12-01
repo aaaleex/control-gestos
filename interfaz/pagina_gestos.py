@@ -1,4 +1,4 @@
-"""Página Gestos: lista con buscador y, a la derecha, los ajustes del gesto elegido.
+﻿"""Página Gestos: lista con buscador y, a la derecha, los ajustes del gesto elegido.
 
 Todo cambio se aplica al momento (el detector lee la misma configuración) y se
 avisa con la señal `cambiado` para que la aplicación lo guarde en disco.
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, Q
 import acciones
 import intercambio
 from config import nombre_gesto, nuevo_id, registrar_nombres
+from interfaz.panel_cristal import PanelCristal
 from interfaz.controles import Deslizador, Interruptor
 from interfaz.editor_accion import EditorAccion
 from motor.movimiento import DIRECCIONES
@@ -133,7 +134,7 @@ class PaginaGestos(QWidget):
     # ---------- Panel de detalle ----------
 
     def _crear_panel(self):
-        panel = QFrame(objectName="tarjeta")
+        panel = PanelCristal(objectName="tarjeta")
         capa = QVBoxLayout(panel)
         capa.setContentsMargins(20, 18, 20, 18)
         capa.setSpacing(10)

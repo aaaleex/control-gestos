@@ -14,6 +14,7 @@ from interfaz.pagina_ajustes import PaginaAjustes
 from interfaz.pagina_apariencia import PaginaApariencia
 from interfaz.pagina_gestos import PaginaGestos
 from interfaz.pagina_inicio import PaginaInicio
+from interfaz.panel_cristal import PanelCristal
 
 # Entradas del menú: (glifo de la fuente de iconos de Windows, texto)
 MENU = [
@@ -65,11 +66,13 @@ class VentanaPrincipal(QMainWindow):
         self.raiz = central
         self.setCentralWidget(central)
         capa = QHBoxLayout(central)
-        capa.setContentsMargins(0, 0, 0, 0)
+        capa.setContentsMargins(12, 12, 0, 12)
         capa.setSpacing(0)
 
-        # --- Menú lateral ---
-        lateral = QVBoxLayout()
+        # --- Menú lateral: una barra de cristal que flota sobre el fondo (como en iPadOS) ---
+        barra = PanelCristal(objectName="barra_lateral", radio=28)
+        lateral = QVBoxLayout(barra)
+        lateral.setContentsMargins(6, 6, 6, 10)
         lateral.setSpacing(0)
         lateral.addWidget(QLabel("✋  control-gestos", objectName="logo"))
         self.menu = QListWidget(objectName="menu")
@@ -85,7 +88,7 @@ class VentanaPrincipal(QMainWindow):
         self.boton_salir.clicked.connect(self.pedir_salir)
         lateral.addWidget(self.boton_salir)
         lateral.addWidget(QLabel("Versión 2.0", objectName="pie_menu"))
-        capa.addLayout(lateral)
+        capa.addWidget(barra)
 
         # --- Páginas ---
         self.paginas = QStackedWidget()

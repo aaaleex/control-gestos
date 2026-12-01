@@ -1,4 +1,4 @@
-"""Tema Liquid Glass, inspirado en el cristal de iOS: paneles de cristal esmerilado con brillo
+﻿"""Tema Liquid Glass, inspirado en el cristal de iOS: paneles de cristal esmerilado con brillo
 en los bordes, formas de píldora y mucho aire. Variante clara (la principal) y oscura.
 
 Va encima del cristal desenfocado de Windows 11 (ver cristal.py); si no lo hay, el fondo
@@ -16,7 +16,7 @@ PALETAS = {
     "claro": {
         "texto": "#1d1d1f", "secundario": "rgba(60, 60, 67, 0.62)", "tenue": "rgba(60, 60, 67, 0.38)",
         # Velo sobre el cristal de Windows (el acrílico claro sale grisáceo sin él)
-        "velo1": "rgba(255, 255, 255, 0.80)", "velo2": "rgba(248, 249, 253, 0.70)", "velo3": "rgba(238, 242, 250, 0.74)",
+        "velo1": "rgba(255, 255, 255, 0.62)", "velo2": "rgba(246, 248, 253, 0.50)", "velo3": "rgba(236, 240, 250, 0.58)",
         "sin1": "#f7f8fc", "sin2": "#eef1f8", "sin3": "#e4e9f4",
         # Paneles de cristal
         "panel1": "rgba(255, 255, 255, 0.82)", "panel2": "rgba(255, 255, 255, 0.58)",
@@ -72,37 +72,39 @@ def hoja_cristal(color, claro=True):
     QToolTip {{ padding: 6px 9px; border-radius: 8px; }}
 
     /* Menú lateral */
-    #logo {{ font-size: 14pt; font-weight: 700; padding: 22px 16px 14px 24px; }}
+    #logo {{ font-family: "Segoe UI Variable Display", "Segoe UI"; font-size: 14pt; font-weight: 700;
+             padding: 20px 14px 12px 18px; }}
     #menu {{ border: none; padding: 6px 10px; outline: none; }}
-    #menu::item {{ padding: 11px 14px; border-radius: 14px; margin: 2px 0; color: {p['texto']}; }}
+    #menu::item {{ padding: 10px 14px; border-radius: 19px; margin: 2px 0; color: {p['texto']}; }}
     #menu::item:hover {{ background: {p['hover']}; }}
-    #menu::item:selected {{ background: {_rgba(color, 0.16)}; color: {color}; font-weight: 600; }}
+    #menu::item:selected {{ background: {_rgba(color, 0.14)}; color: {color}; font-weight: 600;
+        border: 1px solid {_rgba(color, 0.10)}; }}
     #pie_menu {{ color: {p['tenue']}; font-size: 9pt; padding: 12px 24px; }}
-    #boton_salir_menu {{ margin: 0 12px 4px 12px; padding: 10px; text-align: left; border-radius: 14px; }}
+    #boton_salir_menu {{ margin: 0 8px 4px 8px; padding: 10px 14px; text-align: left; border-radius: 19px; }}
     #boton_salir_menu:hover {{ color: #ff3b30; }}
 
     /* Tarjetas de cristal: brillo blanco arriba y a los lados, un poco de sombra abajo */
-    #tarjeta {{ border-radius: 24px;
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {p['panel1']}, stop:1 {p['panel2']});
-        border: 1px solid {p['lado']}; border-top-color: {p['brillo']}; border-bottom-color: {p['sombra']}; }}
+    /* Las tarjetas y la barra lateral las pinta PanelCristal (reflejo, borde de luz, sombra) */
+    #tarjeta, #barra_lateral {{ background: transparent; border: none; }}
     #titulo_tarjeta {{ color: {p['secundario']}; font-size: 9pt; font-weight: 600; }}
-    #titulo_pagina {{ font-size: 22pt; font-weight: 700; }}
+    #titulo_pagina {{ font-family: "Segoe UI Variable Display", "Segoe UI"; font-size: 26pt; font-weight: 700; }}
     #secundario {{ color: {p['secundario']}; }}
     #gesto_grande {{ font-size: 21pt; font-weight: 700; }}
     #estado_texto {{ font-size: 15pt; font-weight: 700; }}
     #camara {{ background: {p['camara']}; border-radius: 24px; color: {p['texto_camara']}; font-size: 12pt; }}
 
     /* Botones: píldoras de cristal; el principal, de color */
-    QPushButton {{ border-radius: 16px; padding: 9px 18px; font-weight: 500;
+    QPushButton {{ border-radius: 19px; padding: 9px 20px; font-weight: 500;
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {p['boton1']}, stop:1 {p['boton2']});
         border: 1px solid {p['lado']}; border-top-color: {p['brillo']}; border-bottom-color: {p['sombra']}; }}
     QPushButton:hover {{ background: {p['boton_hover']}; }}
     QPushButton:pressed {{ background: {p['relleno_foco']}; }}
     QPushButton:disabled {{ color: {p['tenue']}; }}
-    #boton_principal {{ color: {texto_boton}; font-size: 11pt; font-weight: 600; padding: 12px; border-radius: 18px;
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {acento_claro}, stop:1 {color});
+    #boton_principal {{ color: {texto_boton}; font-size: 11pt; font-weight: 600; padding: 12px; border-radius: 23px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {acento_claro}, stop:0.5 {color}, stop:1 {acento.darker(108).name()});
         border: 1px solid {_rgba(color, 0.6)}; border-top-color: rgba(255,255,255,0.55); }}
     #boton_principal:hover {{ background: {acento_claro}; }}
+    #boton_principal {{ min-height: 22px; }}
     #boton_principal:disabled {{ background: {p['relleno']}; color: {p['tenue']}; border-color: transparent; }}
     #boton_principal[activo="true"] {{ color: {p['texto']};
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {p['boton1']}, stop:1 {p['boton2']});
@@ -113,7 +115,7 @@ def hoja_cristal(color, claro=True):
 
     /* Campos: relleno gris suave, sin borde (como en iOS) */
     QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {p['relleno']}; border: 1px solid transparent;
-        border-radius: 12px; padding: 7px 12px; min-height: 20px; selection-background-color: {_rgba(color, 0.35)}; }}
+        border-radius: 18px; padding: 7px 14px; min-height: 20px; selection-background-color: {_rgba(color, 0.35)}; }}
     QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
         background: {p['relleno_foco']}; border-color: {_rgba(color, 0.7)}; }}
     QComboBox::drop-down {{ border: none; width: 24px; }}
