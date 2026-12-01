@@ -1,0 +1,71 @@
+"""Hoja de estilos de la interfaz (tema oscuro o claro + color principal)."""
+
+TEMAS = {
+    "oscuro": {
+        "fondo": "#14161b", "panel": "#1d2027", "panel2": "#252932", "borde": "#2e333d",
+        "texto": "#e8eaed", "secundario": "#9aa0aa", "camara": "#0d0f12",
+    },
+    "claro": {
+        "fondo": "#f3f4f6", "panel": "#ffffff", "panel2": "#eef0f3", "borde": "#dfe2e7",
+        "texto": "#1f2328", "secundario": "#5f6873", "camara": "#e6e8ec",
+    },
+}
+
+
+def colores(tema):
+    return TEMAS.get(tema, TEMAS["oscuro"])
+
+
+def hoja_de_estilos(tema, color):
+    c = colores(tema)
+    return f"""
+    QWidget {{
+        background: {c['fondo']}; color: {c['texto']};
+        font-family: "Segoe UI"; font-size: 10pt;
+    }}
+
+    /* Menú lateral */
+    #menu {{ background: {c['panel']}; border: none; border-right: 1px solid {c['borde']};
+             padding: 8px; outline: none; }}
+    #menu::item {{ padding: 10px 14px; border-radius: 8px; margin: 2px 0; }}
+    #menu::item:hover {{ background: {c['panel2']}; }}
+    #menu::item:selected {{ background: {c['panel2']}; color: {color}; font-weight: 600; }}
+    #logo {{ background: {c['panel']}; font-size: 13pt; font-weight: 700; padding: 18px 16px 10px 22px; }}
+    #pie_menu {{ background: {c['panel']}; color: {c['secundario']}; font-size: 9pt; padding: 12px 22px; }}
+
+    /* Tarjetas */
+    #tarjeta {{ background: {c['panel']}; border: 1px solid {c['borde']}; border-radius: 12px; }}
+    #tarjeta QLabel {{ background: transparent; }}
+    #titulo_tarjeta {{ color: {c['secundario']}; font-size: 9pt; font-weight: 600;
+                      text-transform: uppercase; letter-spacing: 1px; }}
+    #titulo_pagina {{ font-size: 18pt; font-weight: 700; }}
+    #secundario {{ color: {c['secundario']}; }}
+    #gesto_grande {{ font-size: 20pt; font-weight: 700; }}
+    #estado_texto {{ font-size: 14pt; font-weight: 700; }}
+
+    #camara {{ background: {c['camara']}; border-radius: 12px; color: {c['secundario']};
+               font-size: 12pt; }}
+
+    /* Botones */
+    QPushButton {{ background: {c['panel2']}; border: 1px solid {c['borde']};
+                   border-radius: 8px; padding: 8px 16px; }}
+    QPushButton:hover {{ border-color: {color}; }}
+    #boton_principal {{ background: {color}; color: #0b0d10; border: none;
+                        font-size: 11pt; font-weight: 700; padding: 12px; }}
+    #boton_principal:hover {{ background: {color}; border: 2px solid {c['texto']}; }}
+    #boton_principal[activo="true"] {{ background: {c['panel2']}; color: {c['texto']};
+                                       border: 1px solid {c['borde']}; }}
+
+    /* Barra de confianza */
+    QProgressBar {{ background: {c['panel2']}; border: none; border-radius: 4px;
+                    height: 8px; text-align: center; color: transparent; }}
+    QProgressBar::chunk {{ background: {color}; border-radius: 4px; }}
+
+    /* Historial */
+    QListWidget#historial {{ background: {c['panel']}; border: none; outline: none; }}
+    QListWidget#historial::item {{ padding: 6px 4px; border-bottom: 1px solid {c['borde']}; }}
+
+    QScrollBar:vertical {{ background: transparent; width: 8px; }}
+    QScrollBar::handle:vertical {{ background: {c['borde']}; border-radius: 4px; min-height: 24px; }}
+    QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+    """

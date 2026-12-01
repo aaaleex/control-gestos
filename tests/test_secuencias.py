@@ -1,4 +1,4 @@
-"""Pruebas de la lógica de secuencias. No necesitan cámara.
+﻿"""Pruebas de la lógica de secuencias. No necesitan cámara.
 
 Ejecutar con:  .venv\\Scripts\\python.exe -m pytest
 """
@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from secuencias import DetectorSecuencias
+from motor.secuencias import DetectorSecuencias
 
 PALMA, PUNO, NADA = "Open_Palm", "Closed_Fist", "None"
 SECUENCIAS = {(PALMA, PUNO): "minimizar", (PUNO, PALMA): "restaurar"}

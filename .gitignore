@@ -8,3 +8,5 @@ models/
 *.log
 # Archivo de sistema de Windows
 desktop.ini
+# Configuración y gestos del usuario (se crean al arrancar)
+datos/

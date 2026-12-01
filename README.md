@@ -1,21 +1,26 @@
 ﻿# control-gestos ✋
 
 Programa para Windows que reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
-Se queda en segundo plano y solo usa la cámara cuando tú lo activas con un atajo de teclado.
+Tiene una ventana para ver lo que detecta, vive en la bandeja del sistema y solo usa la cámara
+cuando tú lo activas.
+
+> **Versión 2 en desarrollo.** Ya funciona la interfaz base (Inicio + bandeja) con palma ↔ puño.
+> Los gestos nuevos, el creador de gestos personalizados, la apariencia y los ajustes llegan en
+> las siguientes fases.
 
 | Gesto | Acción |
 |---|---|
 | ✋ Palma abierta → ✊ puño | Minimiza todas las ventanas |
 | ✊ Puño → ✋ palma abierta | Vuelve a mostrar las ventanas (solo si las minimizó el programa) |
 
-| Atajo | Qué hace |
+| Atajo / control | Qué hace |
 |---|---|
-| `Ctrl+Alt+G` | Activa / desactiva el reconocimiento |
-| `Ctrl+Alt+Q` | Cierra el programa |
-| `Esc` (en la vista previa) | Desactiva el reconocimiento |
+| `Ctrl+Alt+G` o el botón **Activar** | Activa / desactiva el reconocimiento |
+| `Ctrl+Alt+Q` o **Salir** en la bandeja | Cierra el programa |
+| La ✕ de la ventana | La esconde en la bandeja (el programa sigue funcionando) |
 
 **Privacidad:** todo se procesa en local y en memoria. No se guarda ni se envía ninguna imagen.
-Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el programa no consume CPU.
+Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el consumo de CPU es prácticamente nulo.
 
 ---
 
@@ -27,7 +32,7 @@ Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el 
 
 ## Instalación paso a paso
 
-Abre **PowerShell** en la carpeta del proyecto y ejecuta:
+Abre **PowerShell** y ejecuta:
 
 **1. Descarga el proyecto**
 
@@ -74,100 +79,61 @@ Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recogn
 
 ## Uso
 
-- **Doble clic en `iniciar.bat`**: arranca el programa en segundo plano, sin ventana.
+- **Doble clic en `iniciar.bat`**: abre la ventana, sin consola.
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
 
-Al arrancar no pasa nada visible: el programa espera. Pulsa `Ctrl+Alt+G`: se encenderá
-la cámara y aparecerá la vista previa. Para que un gesto cuente:
+Pulsa **Activar** (o `Ctrl+Alt+G`): se enciende la cámara y en **Inicio** verás la imagen con el
+esqueleto de la mano, el gesto detectado, si es la mano izquierda o derecha y la confianza.
+Para que un gesto cuente:
 
-1. Muestra la **palma abierta** un instante (en la vista previa aparecerá *Pose confirmada: Palma abierta*).
+1. Muestra la **palma abierta** un instante (aparece *Pose confirmada: Palma abierta*).
 2. Cierra el **puño** en menos de 1 segundo → las ventanas se minimizan.
 3. Espera un momento, abre la **palma** → las ventanas vuelven.
 
-Pulsa `Ctrl+Alt+G` otra vez para apagar la cámara, y `Ctrl+Alt+Q` para cerrar el programa.
-Los mensajes de la última ejecución quedan en `control-gestos.log`.
+Cada acción queda apuntada en el **historial**. El icono de la bandeja se pone de color cuando está
+activo y gris cuando no; con clic izquierdo abre la ventana y con clic derecho tiene un menú rápido.
+Si ejecutas `iniciar.bat` estando ya abierto, simplemente se muestra la ventana.
 
-**Arrancar con Windows (opcional):** pulsa `Win+R`, escribe `shell:startup` y crea ahí un acceso directo a `iniciar.bat`.
-
-### La vista previa
-
-- Arriba: el gesto que ve ahora mismo con su confianza (punto verde = gesto reconocido,
-  amarillo = mano sin gesto claro, gris = sin mano) y la última pose confirmada.
-- Abajo: aviso en verde cuando se ejecuta una acción, y los atajos.
+Los mensajes de la última ejecución quedan en `datos\control-gestos.log`.
 
 ---
 
-## Configuración (`config.json`)
+## Configuración
 
-```jsonc
-{
-  "atajos": {
-    "activar_desactivar": "<ctrl>+<alt>+g",   // también <shift>, <cmd> (tecla Windows), <f1>...
-    "salir": "<ctrl>+<alt>+q"
-  },
-  "camara": 0,               // 0 = primera webcam, 1 = segunda...
-  "vista_previa": true,      // false = sin ventana (solo la luz de la cámara)
-  "confianza_minima": 0.6,   // 0–1: más alto = menos falsos positivos, pero más exigente
+Se guarda en `datos\config.json` (se crea al arrancar y no se sube a git). Hasta que lleguen las
+páginas de Apariencia y Ajustes, se puede editar a mano con el programa cerrado:
 
-  "tiempos": {                    // en segundos
-    "tiempo_estable": 0.1,        // cuánto hay que mantener una pose para que cuente
-    "tiempo_max_cambio": 1.0,     // tiempo máximo para pasar de una pose a la otra
-    "pausa_tras_accion": 1.0,     // pausa sin disparos tras ejecutar una acción
-    "tiempo_sin_mano": 0.3        // si la mano desaparece más que esto, se reinicia la secuencia
-  },
+| Sección | Qué contiene |
+|---|---|
+| `atajos` | `activar_desactivar` y `salir`, p. ej. `"<ctrl>+<alt>+g"` (también `<shift>`, `<cmd>`, `<f1>`...) |
+| `camara` | `indice` (0 = primera webcam) y `fps` |
+| `deteccion` | `confianza_minima`, `tiempo_estable`, `tiempo_max_cambio`, `pausa_tras_accion`, `tiempo_sin_mano` |
+| `interfaz` | `tema`, `color`, `mostrar_camara`, `esqueleto`, `iniciar_minimizado` |
+| `gestos` | lista de gestos: tipo, poses, mano, si está activo y la acción |
 
-  "secuencias": [
-    { "desde": "Open_Palm", "hasta": "Closed_Fist", "accion": "minimizar_ventanas" },
-    { "desde": "Closed_Fist", "hasta": "Open_Palm", "accion": "restaurar_ventanas" }
-  ]
-}
-```
-
-> `config.json` es JSON normal: no admite los comentarios `//` que aparecen arriba.
-
-Si los gestos se disparan sin querer, sube `tiempo_estable` (p. ej. a `0.2`) o `confianza_minima`.
-Si te cuesta que se disparen, bájalos o sube `tiempo_max_cambio`.
-
-### Añadir un gesto nuevo
-
-Añade una línea en `"secuencias"` usando los nombres de gesto del modelo:
-
-`Open_Palm`, `Closed_Fist`, `Pointing_Up`, `Thumb_Up`, `Thumb_Down`, `Victory`, `ILoveYou`
-
-```json
-{ "desde": "Thumb_Up", "hasta": "Thumb_Down", "accion": "minimizar_ventanas" }
-```
-
-### Añadir una acción nueva
-
-En `acciones.py`, escribe una función sin argumentos que devuelva un texto corto (lo que se muestra
-en la vista previa) y regístrala en `ACCIONES`:
-
-```python
-def bloquear_pc():
-    ctypes.windll.user32.LockWorkStation()
-    return "PC bloqueado"
-
-ACCIONES = {
-    ...
-    "bloquear_pc": bloquear_pc,
-}
-```
-
-Después úsala en `config.json` con `"accion": "bloquear_pc"`.
+**Desde la versión 1:** al arrancar por primera vez, el `config.json` antiguo se convierte al formato
+nuevo conservando tus atajos, cámara, tiempos y secuencias, y se guarda una copia intacta en
+`datos\config_v1_copia_seguridad.json`.
 
 ---
 
 ## Cómo funciona
 
 ```
-main.py          bucle principal: atajos, activar/desactivar, une todas las piezas
-atajos.py        atajos globales de teclado (pynput)
-reconocedor.py   cámara (en un hilo aparte) + MediaPipe Gesture Recognizer (API Tasks)
-secuencias.py    detecta transiciones entre poses (palma → puño...). Sin cámara: se puede probar
-acciones.py      lo que se ejecuta en el PC (minimizar / restaurar ventanas...)
-vista_previa.py  ventana con la mano, el gesto y los avisos
-tests/           pruebas de secuencias y atajos (no necesitan cámara)
+main.py                 arranca la app: ventana, bandeja, atajos e hilo de cámara
+config.py               valores por defecto, carga/guardado y migración desde la v1
+acciones.py             lo que se ejecuta en el PC (minimizar / restaurar ventanas...)
+atajos.py               atajos globales de teclado (pynput)
+motor/
+  camara_hilo.py        hilo aparte con la cámara y el reconocimiento (la interfaz no se bloquea)
+  reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
+  secuencias.py         detecta transiciones entre poses (palma → puño...). Sin cámara: se puede probar
+interfaz/
+  ventana.py            ventana principal con menú lateral
+  pagina_inicio.py      estado, cámara, gesto detectado e historial
+  bandeja.py            icono de la bandeja del sistema
+  estilos.py            tema oscuro/claro y color principal
+tests/                  pruebas de secuencias, atajos y configuración (no necesitan cámara)
 ```
 
 - Los gestos son **transiciones**: cada pose debe mantenerse `tiempo_estable` segundos y el cambio
@@ -175,19 +141,19 @@ tests/           pruebas de secuencias y atajos (no necesitan cámara)
   otra pose distinta rompe la secuencia.
 - Minimizar/restaurar usa `MinimizeAll` y `UndoMinimizeALL` de `Shell.Application` (no `Win+D`,
   que alterna y se puede desincronizar).
-- Desactivado, el hilo principal queda bloqueado esperando un atajo: sin cámara y sin consumo de CPU.
+- La cámara y el reconocimiento van en su propio hilo. Las acciones se ejecutan en el hilo de la
+  interfaz. Desactivado, el hilo de cámara duerme esperando un aviso: sin cámara y sin consumo.
 - Solo puede haber una copia del programa abierta a la vez.
 
 ## Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
-| "No se pudo abrir la cámara" en el log | Otra aplicación la está usando, o prueba `"camara": 1` |
-| La imagen es de otra cámara | Cambia `"camara"` en `config.json` |
-| "control-gestos ya se está ejecutando" | Ya hay una copia en segundo plano: usa `Ctrl+Alt+Q` para cerrarla |
-| El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en `config.json` |
-| Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `control-gestos.log` |
+| Aviso "No se pudo abrir la cámara" | Otra aplicación la está usando, o prueba otro `indice` en `camara` |
+| El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en `datos\config.json` |
+| No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^) |
+| Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `datos\control-gestos.log` |
 
 ## Tecnología
 
-Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · pynput · pywin32 · Pillow
+Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · pynput · pywin32

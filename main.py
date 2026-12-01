@@ -1,44 +1,33 @@
 """control-gestos: reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
 
-Funcionamiento:
-- Arranca DESACTIVADO, en segundo plano, sin usar la cámara.
-- Atajo de activar/desactivar (por defecto Ctrl+Alt+G): enciende o apaga el reconocimiento.
-- Atajo de salir (por defecto Ctrl+Alt+Q): cierra el programa.
-- Con la vista previa abierta, Esc o cerrar la ventana también desactivan.
+- Ventana con interfaz gráfica (PySide6) y un icono en la bandeja del sistema.
+- Arranca DESACTIVADO: la cámara solo se enciende al activarlo.
+- Atajos globales (por defecto): Ctrl+Alt+G activa/desactiva, Ctrl+Alt+Q cierra.
+- Cerrar la ventana la deja en la bandeja; "Salir" en la bandeja cierra el programa.
 """
-import ctypes
-import json
 import logging
 import sys
-import threading
-import time
-from pathlib import Path
 
-import win32api
-import win32event
-import winerror
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtWidgets import QApplication
+
 import acciones
-import reconocedor
-import vista_previa
+import config as configuracion
 from atajos import Atajos
-from secuencias import DetectorSecuencias
+from interfaz.bandeja import Bandeja
+from interfaz.estilos import hoja_de_estilos
+from interfaz.ventana import VentanaPrincipal
+from motor.camara_hilo import HiloCamara
 
-CARPETA = Path(__file__).parent
-RUTA_CONFIG = CARPETA / "config.json"
-RUTA_LOG = CARPETA / "control-gestos.log"
-TECLA_ESC = 27
-SEGUNDOS_AVISO = 1.5  # tiempo que se muestra en pantalla la acción disparada
+NOMBRE_INSTANCIA = "control-gestos-instancia-unica"
+RUTA_LOG = configuracion.CARPETA_DATOS / "control-gestos.log"
 
 log = logging.getLogger("control-gestos")
 
-# Estado compartido entre el hilo de los atajos (pynput) y el hilo principal
-estado = {"activo": False, "salir": False}
-hay_cambio = threading.Event()  # el hilo principal duerme esperando esto
-
-
-# ---------- Utilidades ----------
 
 def configurar_log():
+    configuracion.CARPETA_DATOS.mkdir(exist_ok=True)
     manejadores = [logging.FileHandler(RUTA_LOG, mode="w", encoding="utf-8")]
     if sys.stderr is not None:  # con pythonw.exe no hay consola
         manejadores.append(logging.StreamHandler())
@@ -46,128 +35,131 @@ def configurar_log():
                         format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
 
 
-def cargar_config():
-    with open(RUTA_CONFIG, encoding="utf-8") as f:
-        return json.load(f)
+def avisar_a_instancia_abierta():
+    """Si ya hay una copia abierta, le pide que muestre su ventana y devuelve True."""
+    socket = QLocalSocket()
+    socket.connectToServer(NOMBRE_INSTANCIA)
+    if socket.waitForConnected(300):
+        socket.write(b"mostrar")
+        socket.waitForBytesWritten(300)
+        socket.disconnectFromServer()
+        return True
+    return False
 
 
-def crear_detector(config):
-    # Convierte la lista de config.json en {(desde, hasta): accion}
-    secuencias = {(s["desde"], s["hasta"]): s["accion"] for s in config["secuencias"]}
-    return DetectorSecuencias(secuencias, **config["tiempos"])
+class Aplicacion(QObject):
+    # Los atajos llegan desde el hilo de pynput; con señales pasan al hilo de la interfaz
+    atajo_alternar = Signal()
+    atajo_salir = Signal()
 
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+        self.config = configuracion.cargar()
+        interfaz = self.config["interfaz"]
+        app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
 
-def atajo_legible(atajo):
-    """'<ctrl>+<alt>+g' -> 'Ctrl+Alt+G'"""
-    return "+".join(parte.strip("<>").capitalize() for parte in atajo.split("+"))
+        self.ventana = VentanaPrincipal(self.config)
+        self.inicio = self.ventana.inicio
+        self.bandeja = Bandeja(self.config)
+        self.hilo = HiloCamara(self.config)
+        self.aviso_bandeja_mostrado = False
 
+        # Hilo de cámara -> interfaz
+        self.hilo.fotograma.connect(self.inicio.mostrar_fotograma)
+        self.hilo.deteccion.connect(self.inicio.mostrar_deteccion)
+        self.hilo.gesto_disparado.connect(self.ejecutar_gesto)
+        self.hilo.camara_encendida.connect(self.al_cambiar_estado)
+        self.hilo.error.connect(self.al_error)
 
-def mostrar_mensaje(texto):
-    """Ventana de aviso de Windows (sirve aunque no haya consola)."""
-    ctypes.windll.user32.MessageBoxW(None, texto, "control-gestos", 0x40)
+        # Botones y menús -> acciones
+        self.inicio.pedir_alternar.connect(self.alternar)
+        self.bandeja.pedir_alternar.connect(self.alternar)
+        self.bandeja.pedir_mostrar.connect(self.ventana.mostrar)
+        self.bandeja.pedir_salir.connect(self.salir)
+        self.ventana.cerrada_a_bandeja.connect(self.al_cerrar_ventana)
 
+        # Atajos globales de teclado
+        self.atajo_alternar.connect(self.alternar)
+        self.atajo_salir.connect(self.salir)
+        atajos = self.config["atajos"]
+        self.atajos = Atajos({
+            atajos["activar_desactivar"]: self.atajo_alternar.emit,
+            atajos["salir"]: self.atajo_salir.emit,
+        })
 
-# ---------- Atajos globales (se ejecutan en el hilo de pynput) ----------
+        # Segunda instancia -> mostrar esta ventana
+        QLocalServer.removeServer(NOMBRE_INSTANCIA)  # por si quedó uno colgado
+        self.servidor = QLocalServer()
+        self.servidor.newConnection.connect(self._otra_instancia)
+        self.servidor.listen(NOMBRE_INSTANCIA)
 
-def alternar_activo():
-    estado["activo"] = not estado["activo"]
-    hay_cambio.set()
+    def iniciar(self):
+        self.hilo.start()
+        self.atajos.iniciar()
+        self.bandeja.show()
+        if not self.config["interfaz"]["iniciar_minimizado"]:
+            self.ventana.mostrar()
+        log.info("control-gestos iniciado (desactivado)")
 
+    # ---- Estado ----
 
-def pedir_salida():
-    estado["salir"] = True
-    hay_cambio.set()
+    def alternar(self):
+        self.hilo.activar(not self.hilo.esta_activo())
 
+    def al_cambiar_estado(self, activo):
+        self.inicio.mostrar_activo(activo)
+        self.bandeja.mostrar_activo(activo)
+        log.info("Reconocimiento %s", "ACTIVADO" if activo else "DESACTIVADO (cámara liberada)")
 
-def seguir_reconociendo():
-    return estado["activo"] and not estado["salir"]
+    def al_error(self, mensaje):
+        log.error(mensaje)
+        self.bandeja.showMessage("control-gestos", mensaje, Bandeja.Warning, 4000)
 
+    # ---- Gestos ----
 
-# ---------- Reconocimiento ----------
+    def ejecutar_gesto(self, gesto_id):
+        gesto = configuracion.buscar_gesto(self.config, gesto_id)
+        if gesto is None or not gesto["activo"]:
+            return
+        resultado = acciones.ejecutar(gesto["accion"])
+        texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
+        self.inicio.anadir_historial(gesto["nombre"], texto)
+        log.info("%s -> %s", gesto["nombre"], texto)
 
-def sesion_de_reconocimiento(rec, detector, config):
-    """Abre la cámara y reconoce gestos hasta que se desactive o se salga."""
-    try:
-        rec.abrir_camara()
-    except RuntimeError as error:
-        log.error(error)
-        estado["activo"] = False
-        return
+    # ---- Ventana, instancias y salida ----
 
-    log.info("Reconocimiento ACTIVADO")
-    detector.reiniciar()
-    atajos = config["atajos"]
-    pie = (f"{atajo_legible(atajos['activar_desactivar'])} o Esc: desactivar   ·   "
-           f"{atajo_legible(atajos['salir'])}: salir")
-    aviso, aviso_hasta = None, 0.0
+    def al_cerrar_ventana(self):
+        if not self.aviso_bandeja_mostrado:
+            self.bandeja.showMessage("control-gestos",
+                                     "Sigue funcionando en la bandeja del sistema.",
+                                     Bandeja.Information, 3000)
+            self.aviso_bandeja_mostrado = True
 
-    try:
-        while seguir_reconociendo():
-            fotograma, gesto, confianza, puntos = rec.leer()
-            if fotograma is None:
-                log.error("La cámara ha dejado de enviar imagen")
-                break
+    def _otra_instancia(self):
+        conexion = self.servidor.nextPendingConnection()
+        conexion.readyRead.connect(lambda: (conexion.readAll(), self.ventana.mostrar()))
 
-            ahora = time.monotonic()
-            accion = detector.actualizar(gesto, ahora)
-            if accion:
-                resultado = acciones.ejecutar(accion)
-                aviso = resultado or f"{accion} (sin efecto)"
-                aviso_hasta = ahora + SEGUNDOS_AVISO
-                log.info("Acción: %s", aviso)
+    def salir(self):
+        log.info("Cerrando control-gestos")
+        self.atajos.detener()
+        self.hilo.detener()  # libera la cámara y el modelo
+        self.bandeja.hide()
+        self.app.quit()
 
-            if config["vista_previa"]:
-                vista_previa.dibujar(fotograma, gesto, confianza, puntos,
-                                     detector.pose_anterior,
-                                     aviso if ahora < aviso_hasta else None, pie)
-                if vista_previa.tecla_pulsada() == TECLA_ESC or vista_previa.ventana_cerrada():
-                    break
-    finally:
-        rec.cerrar_camara()
-        vista_previa.cerrar()
-        estado["activo"] = False
-        log.info("Reconocimiento DESACTIVADO (cámara liberada)")
-
-
-# ---------- Programa principal ----------
 
 def main():
-    # Evita tener dos copias abiertas a la vez (se pelearían por los atajos y la cámara).
-    # Se comprueba antes de abrir el log para no borrar el de la copia que ya funciona.
-    candado = win32event.CreateMutex(None, False, "control-gestos-instancia-unica")
-    if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:
-        mostrar_mensaje("control-gestos ya se está ejecutando.")
-        return
+    app = QApplication(sys.argv)
+    app.setApplicationName("control-gestos")
+    app.setQuitOnLastWindowClosed(False)  # cerrar la ventana no cierra el programa
+
+    if avisar_a_instancia_abierta():
+        return  # ya estaba abierto: se ha mostrado su ventana
 
     configurar_log()
-
-    config = cargar_config()
-    detector = crear_detector(config)
-    rec = reconocedor.Reconocedor(config["camara"], config["confianza_minima"])
-
-    atajos = config["atajos"]
-    escuchador = Atajos({
-        atajos["activar_desactivar"]: alternar_activo,
-        atajos["salir"]: pedir_salida,
-    })
-    escuchador.iniciar()
-    log.info("control-gestos en segundo plano. %s: activar/desactivar · %s: salir",
-             atajo_legible(atajos["activar_desactivar"]), atajo_legible(atajos["salir"]))
-
-    try:
-        while not estado["salir"]:
-            # Sin cámara y bloqueado aquí: el consumo de CPU es prácticamente nulo
-            hay_cambio.wait()
-            hay_cambio.clear()
-            if seguir_reconociendo():
-                sesion_de_reconocimiento(rec, detector, config)
-    except KeyboardInterrupt:
-        pass  # Ctrl+C en la consola
-    finally:
-        escuchador.detener()
-        rec.cerrar()
-        del candado
-        log.info("control-gestos cerrado")
+    aplicacion = Aplicacion(app)
+    aplicacion.iniciar()
+    app.exec()
 
 
 if __name__ == "__main__":

@@ -1,9 +1,12 @@
 """Acciones que se pueden ejecutar en el PC.
 
+En la configuración, cada gesto tiene una acción como {"tipo": "minimizar_ventanas"}
+(en la fase 2 algunas llevarán parámetros, p. ej. {"tipo": "abrir_web", "url": ...}).
+
 Para añadir una acción nueva:
-  1. Escribe una función sin argumentos que devuelva un texto corto de lo que hizo
-     (o None si no hizo nada).
-  2. Añádela al diccionario ACCIONES con el nombre que usarás en config.json.
+  1. Escribe una función que reciba el diccionario de la acción y devuelva un
+     texto corto de lo que hizo (o None si no hizo nada).
+  2. Añádela a ACCIONES con su nombre visible.
 """
 import win32com.client
 
@@ -16,14 +19,14 @@ def _shell():
     return win32com.client.Dispatch("Shell.Application")
 
 
-def minimizar_ventanas():
+def minimizar_ventanas(accion):
     global _ventanas_minimizadas
     _shell().MinimizeAll()
     _ventanas_minimizadas = True
     return "Ventanas minimizadas"
 
 
-def restaurar_ventanas():
+def restaurar_ventanas(accion):
     global _ventanas_minimizadas
     if not _ventanas_minimizadas:
         return None  # no habíamos minimizado nada: no tocamos las ventanas
@@ -32,16 +35,25 @@ def restaurar_ventanas():
     return "Ventanas restauradas"
 
 
+def ninguna(accion):
+    return None
+
+
+# nombre interno -> (nombre visible, función)
 ACCIONES = {
-    "minimizar_ventanas": minimizar_ventanas,
-    "restaurar_ventanas": restaurar_ventanas,
+    "ninguna": ("Ninguna", ninguna),
+    "minimizar_ventanas": ("Minimizar ventanas", minimizar_ventanas),
+    "restaurar_ventanas": ("Restaurar ventanas", restaurar_ventanas),
 }
 
 
-def ejecutar(nombre):
-    """Ejecuta la acción por su nombre. Devuelve el texto de resultado o None."""
-    funcion = ACCIONES.get(nombre)
-    if funcion is None:
-        print(f"Acción desconocida en config.json: {nombre}")
-        return None
-    return funcion()
+def nombre_accion(accion):
+    return ACCIONES.get(accion["tipo"], (accion["tipo"], None))[0]
+
+
+def ejecutar(accion):
+    """Ejecuta la acción. Devuelve el texto de resultado o None si no hizo nada."""
+    entrada = ACCIONES.get(accion["tipo"])
+    if entrada is None:
+        return f"Acción desconocida: {accion['tipo']}"
+    return entrada[1](accion)

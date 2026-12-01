@@ -20,6 +20,11 @@ def _codigo_tecla(nombre):
     return Key[nombre].value.vk
 
 
+def legible(atajo):
+    """'<ctrl>+<alt>+g' -> 'Ctrl+Alt+G'"""
+    return "+".join(parte.strip().strip("<>").capitalize() for parte in atajo.split("+"))
+
+
 def interpretar(texto):
     """'<ctrl>+<alt>+g' -> ({Key.ctrl, Key.alt}, 71)"""
     modificadores, codigo = set(), None
