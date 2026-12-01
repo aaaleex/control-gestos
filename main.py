@@ -7,12 +7,14 @@
 """
 import ctypes
 import logging
+import os
 import sys
+import threading
 import traceback
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QLocalServer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog
 
 import acciones
 import config as configuracion
@@ -311,6 +313,16 @@ class Aplicacion(QObject):
         self.bandeja.hide()
         self.vista.hide()
         self.aviso.hide()
+        # Un diálogo abierto (elegir juego, examinar, una pregunta...) tiene su propio bucle
+        # de espera y retendría el cierre: se cierran primero
+        for ventana in QApplication.topLevelWidgets():
+            if isinstance(ventana, QDialog) and ventana.isVisible():
+                ventana.reject()
+        # Seguro: si aun así algo retuviera el cierre, el proceso termina igualmente
+        # (la cámara ya está liberada y la configuración guardada)
+        vigilante = threading.Timer(4.0, os._exit, args=(0,))
+        vigilante.daemon = True
+        vigilante.start()
         self.ventana.close()
         self.app.quit()
 
