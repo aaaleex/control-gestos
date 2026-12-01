@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem
                                QStackedWidget, QVBoxLayout, QWidget)
 
 from interfaz.estilos import colores
+from interfaz.pagina_gestos import PaginaGestos
 from interfaz.pagina_inicio import PaginaInicio
 
 # Entradas del menú: (glifo de la fuente de iconos de Windows, texto)
@@ -79,7 +80,8 @@ class VentanaPrincipal(QMainWindow):
         self.paginas = QStackedWidget()
         self.inicio = PaginaInicio(config)
         self.paginas.addWidget(self.inicio)
-        self.paginas.addWidget(pagina_pendiente("Gestos", 2))
+        self.gestos = PaginaGestos(config)
+        self.paginas.addWidget(self.gestos)
         self.paginas.addWidget(pagina_pendiente("Crear gesto", 3))
         self.paginas.addWidget(pagina_pendiente("Apariencia", 4))
         self.paginas.addWidget(pagina_pendiente("Ajustes", 4))

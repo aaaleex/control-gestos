@@ -93,16 +93,19 @@ class Reconocedor:
     # ---------- Reconocimiento ----------
 
     def leer(self):
-        """Espera al siguiente fotograma y devuelve
-        (fotograma, gesto, confianza, puntos_mano, mano).
+        """Espera al siguiente fotograma y devuelve (fotograma, lectura).
 
-        - gesto: nombre del modelo ("Open_Palm", "Closed_Fist"...), "None" si hay
-          mano pero no se reconoce el gesto, o None si no hay mano.
-        - puntos_mano: lista de 21 puntos normalizados (x, y entre 0 y 1) o None.
-        - mano: "izquierda", "derecha" o None.
+        fotograma es None si la cámara ha dejado de enviar imagen.
+        lectura es None si no hay mano; si la hay, es un diccionario con:
+          - etiqueta, confianza: gesto del modelo ("Open_Palm", "None"...) y su puntuación
+          - puntos: 21 puntos (x, y) normalizados entre 0 y 1, para dibujar y para el movimiento
+          - mundo: 21 puntos (x, y, z) en metros centrados en la mano; no dependen
+                   de dónde esté la mano en la imagen ni de lo lejos que esté
+          - mano: "izquierda" o "derecha"
+          - aspecto: ancho / alto de la imagen
         """
         if not self.hay_nuevo.wait(timeout=2):
-            return None, None, 0.0, None, None  # la cámara ha dejado de enviar imagen
+            return None, None
         self.hay_nuevo.clear()
         fotograma = cv2.flip(self.ultimo_fotograma, 1)  # efecto espejo, más natural
 
@@ -114,15 +117,19 @@ class Reconocedor:
         resultado = self.modelo.recognize_for_video(imagen, marca_ms)
 
         if not resultado.hand_landmarks:
-            return fotograma, None, 0.0, None, None
+            return fotograma, None
 
-        puntos = [(p.x, p.y) for p in resultado.hand_landmarks[0]]
         mejor = resultado.gestures[0][0]
-        gesto, confianza = mejor.category_name, mejor.score
-        if confianza < self.confianza_minima:
-            gesto = "None"
-        mano = MANOS.get(resultado.handedness[0][0].category_name)
-        return fotograma, gesto, confianza, puntos, mano
+        alto, ancho = fotograma.shape[:2]
+        lectura = {
+            "etiqueta": mejor.category_name,
+            "confianza": mejor.score,
+            "puntos": [(p.x, p.y) for p in resultado.hand_landmarks[0]],
+            "mundo": [(p.x, p.y, p.z) for p in resultado.hand_world_landmarks[0]],
+            "mano": MANOS.get(resultado.handedness[0][0].category_name),
+            "aspecto": ancho / alto,
+        }
+        return fotograma, lectura
 
     def cerrar(self):
         self.cerrar_camara()

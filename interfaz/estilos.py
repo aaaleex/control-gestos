@@ -65,7 +65,40 @@ def hoja_de_estilos(tema, color):
     QListWidget#historial {{ background: {c['panel']}; border: none; outline: none; }}
     QListWidget#historial::item {{ padding: 6px 4px; border-bottom: 1px solid {c['borde']}; }}
 
+    /* Campos */
+    QLineEdit, QComboBox {{ background: {c['panel2']}; border: 1px solid {c['borde']};
+                            border-radius: 8px; padding: 6px 10px; min-height: 20px; }}
+    QLineEdit:focus, QComboBox:focus {{ border-color: {color}; }}
+    QComboBox::drop-down {{ border: none; width: 22px; }}
+    QComboBox QAbstractItemView {{ background: {c['panel']}; border: 1px solid {c['borde']};
+                                   selection-background-color: {c['panel2']};
+                                   selection-color: {color}; outline: none; }}
+    QFormLayout QLabel, QFrame#tarjeta QLabel {{ background: transparent; }}
+    QCheckBox {{ background: transparent; spacing: 8px; }}
+    QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 4px;
+                            border: 1px solid {c['borde']}; background: {c['panel2']}; }}
+    QCheckBox::indicator:checked {{ background: {color}; border-color: {color}; }}
+
+    QSlider {{ background: transparent; }}
+    QSlider::groove:horizontal {{ height: 4px; background: {c['panel2']}; border-radius: 2px; }}
+    QSlider::sub-page:horizontal {{ background: {color}; border-radius: 2px; }}
+    QSlider::handle:horizontal {{ background: {c['texto']}; width: 14px; height: 14px;
+                                  margin: -5px 0; border-radius: 7px; }}
+
+    /* Lista de gestos */
+    QListWidget#lista_gestos {{ background: {c['panel']}; border: 1px solid {c['borde']};
+                                border-radius: 12px; padding: 6px; outline: none; }}
+    QListWidget#lista_gestos::item {{ border-radius: 8px; margin: 1px 0; }}
+    QListWidget#lista_gestos::item:hover {{ background: {c['panel2']}; }}
+    QListWidget#lista_gestos::item:selected {{ background: {c['panel2']};
+                                               border-left: 3px solid {color}; }}
+    QListWidget#lista_gestos QWidget {{ background: transparent; }}
+    #nombre_fila {{ font-weight: 600; }}
+    #aviso {{ background: {c['panel2']}; border-radius: 8px; padding: 8px 10px;
+              color: #f0b35a; }}
+
     QScrollBar:vertical {{ background: transparent; width: 8px; }}
     QScrollBar::handle:vertical {{ background: {c['borde']}; border-radius: 4px; min-height: 24px; }}
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+    QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
     """

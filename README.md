@@ -4,14 +4,29 @@ Programa para Windows que reconoce gestos de la mano con la webcam y ejecuta acc
 Tiene una ventana para ver lo que detecta, vive en la bandeja del sistema y solo usa la cámara
 cuando tú lo activas.
 
-> **Versión 2 en desarrollo.** Ya funciona la interfaz base (Inicio + bandeja) con palma ↔ puño.
-> Los gestos nuevos, el creador de gestos personalizados, la apariencia y los ajustes llegan en
-> las siguientes fases.
+> **Versión 2 en desarrollo.** Ya funcionan la interfaz base (Inicio + bandeja), el catálogo de
+> gestos y acciones y la página Gestos. El creador de gestos personalizados, la apariencia, los
+> ajustes y exportar/importar llegan en las siguientes fases.
 
-| Gesto | Acción |
+Viene con palma ↔ puño activado; el resto de gestos están **desactivados** hasta que los
+actives en la página **Gestos** (así no se disparan cosas sin querer):
+
+| Tipo | Gestos incluidos |
 |---|---|
-| ✋ Palma abierta → ✊ puño | Minimiza todas las ventanas |
-| ✊ Puño → ✋ palma abierta | Vuelve a mostrar las ventanas (solo si las minimizó el programa) |
+| **Secuencia** (dos poses seguidas) | Palma → puño (minimizar ventanas) · Puño → palma (restaurar) |
+| **Pose mantenida** | Pulgar arriba/abajo, victoria, índice arriba, *I love you*, pellizco, OK, 1–5 dedos levantados |
+| **Movimiento** | Deslizar a la izquierda, derecha, arriba o abajo |
+
+Cada gesto se puede limitar a la **mano izquierda o derecha**, y tiene su propia **acción**,
+**sensibilidad**, **tiempo mantenido** y **pausa**. Los cambios se aplican al momento.
+
+**Acciones disponibles:** minimizar/restaurar ventanas, cambiar de ventana (Alt+Tab), cerrar
+ventana (Alt+F4), subir/bajar volumen, silenciar, reproducir/pausar, canción siguiente/anterior,
+captura de pantalla (se guarda en *Imágenes\control-gestos*), scroll arriba/abajo, pulsar un atajo
+de teclado, abrir un programa, una carpeta o una web, bloquear el equipo y desactivar el reconocimiento.
+
+**Acciones delicadas** (cerrar ventana, bloquear el equipo): hay que mantener el gesto 1 s más de
+lo normal, y no se pueden asignar a un gesto de movimiento.
 
 | Atajo / control | Qué hace |
 |---|---|
@@ -83,12 +98,27 @@ Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recogn
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
 
 Pulsa **Activar** (o `Ctrl+Alt+G`): se enciende la cámara y en **Inicio** verás la imagen con el
-esqueleto de la mano, el gesto detectado, si es la mano izquierda o derecha y la confianza.
-Para que un gesto cuente:
+esqueleto de la mano, el gesto detectado, si es la mano izquierda o derecha, la confianza y los
+dedos levantados. Para que palma → puño cuente:
 
-1. Muestra la **palma abierta** un instante (aparece *Pose confirmada: Palma abierta*).
+1. Muestra la **palma abierta** un instante.
 2. Cierra el **puño** en menos de 1 segundo → las ventanas se minimizan.
 3. Espera un momento, abre la **palma** → las ventanas vuelven.
+
+En **Gestos** puedes buscar, activar cada gesto con su interruptor y ajustarlo:
+
+- **Sensibilidad:** más alta = acepta gestos menos claros (y también más falsos positivos).
+- **Tiempo mantenido:** cuánto hay que mantener la pose (en una secuencia, cada una de las dos).
+- **Pausa después:** tiempo sin disparar nada tras este gesto.
+- **Repetir** (poses): la acción se repite mientras mantienes la pose; útil para el volumen.
+- **Probar la acción ahora:** ejecuta la acción sin hacer el gesto.
+
+Reglas para que los gestos no choquen entre sí:
+
+- Se dispara un gesto cada vez, con prioridad secuencia > movimiento > pose.
+- Si una pose forma parte de una secuencia activa (p. ej. la palma), como pose suelta hay que
+  mantenerla al menos 1 s, para dar tiempo a la secuencia.
+- Después de un gesto, la pose que estabas haciendo no vuelve a contar hasta que la sueltes.
 
 Cada acción queda apuntada en el **historial**. El icono de la bandeja se pone de color cuando está
 activo y gris cuando no; con clic izquierdo abre la ventana y con clic derecho tiene un menú rápido.
@@ -107,9 +137,9 @@ páginas de Apariencia y Ajustes, se puede editar a mano con el programa cerrado
 |---|---|
 | `atajos` | `activar_desactivar` y `salir`, p. ej. `"<ctrl>+<alt>+g"` (también `<shift>`, `<cmd>`, `<f1>`...) |
 | `camara` | `indice` (0 = primera webcam) y `fps` |
-| `deteccion` | `confianza_minima`, `tiempo_estable`, `tiempo_max_cambio`, `pausa_tras_accion`, `tiempo_sin_mano` |
+| `deteccion` | `confianza_minima` (detectar la mano), `tiempo_estable`, `tiempo_max_cambio`, `tiempo_sin_mano`, `extra_delicadas` |
 | `interfaz` | `tema`, `color`, `mostrar_camara`, `esqueleto`, `iniciar_minimizado` |
-| `gestos` | lista de gestos: tipo, poses, mano, si está activo y la acción |
+| `gestos` | lista de gestos: tipo, poses o dirección, mano, si está activo, acción, sensibilidad, tiempos (mejor desde la página Gestos) |
 
 **Desde la versión 1:** al arrancar por primera vez, el `config.json` antiguo se convierte al formato
 nuevo conservando tus atajos, cámara, tiempos y secuencias, y se guarda una copia intacta en
@@ -127,18 +157,28 @@ atajos.py               atajos globales de teclado (pynput)
 motor/
   camara_hilo.py        hilo aparte con la cámara y el reconocimiento (la interfaz no se bloquea)
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
-  secuencias.py         detecta transiciones entre poses (palma → puño...). Sin cámara: se puede probar
+  caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
+  movimiento.py         deslizar a izquierda, derecha, arriba o abajo
+  detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
 interfaz/
   ventana.py            ventana principal con menú lateral
   pagina_inicio.py      estado, cámara, gesto detectado e historial
+  pagina_gestos.py      lista de gestos con buscador y sus ajustes
+  controles.py          interruptor y deslizador
   bandeja.py            icono de la bandeja del sistema
   estilos.py            tema oscuro/claro y color principal
-tests/                  pruebas de secuencias, atajos y configuración (no necesitan cámara)
+tests/                  pruebas del detector, características, acciones, atajos y configuración
+                        (no necesitan cámara: usan manos sintéticas)
 ```
 
-- Los gestos son **transiciones**: cada pose debe mantenerse `tiempo_estable` segundos y el cambio
-  completarse en `tiempo_max_cambio`. Fotogramas sueltos sin gesto claro entre medias se toleran;
-  otra pose distinta rompe la secuencia.
+- Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano)
+  y comparan distancias con el tamaño de la propia mano: no dependen de dónde esté la mano en la
+  imagen ni de lo lejos que esté. Si el modelo duda pero hay 5 dedos estirados, cuenta como palma
+  abierta; con 0, como puño.
+- Los deslizamientos miden cuánto se mueve el centro de la palma en medio segundo, en "tamaños de
+  mano", y tienen que ser claramente horizontales o verticales.
+- En una secuencia, fotogramas sueltos sin gesto claro entre las dos poses se toleran; otra pose
+  distinta mantenida rompe la secuencia.
 - Minimizar/restaurar usa `MinimizeAll` y `UndoMinimizeALL` de `Shell.Application` (no `Win+D`,
   que alterna y se puede desincronizar).
 - La cámara y el reconocimiento van en su propio hilo. Las acciones se ejecutan en el hilo de la
@@ -150,6 +190,9 @@ tests/                  pruebas de secuencias, atajos y configuración (no neces
 | Problema | Solución |
 |---|---|
 | Aviso "No se pudo abrir la cámara" | Otra aplicación la está usando, o prueba otro `indice` en `camara` |
+| Aviso "La cámara envía imagen negra" | Está tapada o desactivada (muchos portátiles tienen una tecla o tapa de cámara) |
+| Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, o mira en Inicio qué detecta y con qué confianza |
+| Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido |
 | El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en `datos\config.json` |
 | No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^) |
 | Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `datos\control-gestos.log` |

@@ -13,8 +13,10 @@ import cv2
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
+import acciones
+from motor.caracteristicas import analizar, etiqueta_principal, num_dedos
+from motor.detector import Detector
 from motor.reconocedor import Reconocedor
-from motor.secuencias import DetectorSecuencias
 
 # Pares de puntos de la mano que se unen con líneas (modelo de 21 puntos de MediaPipe)
 CONEXIONES = [
@@ -43,25 +45,14 @@ def color_hex_a_bgr(color):
 
 
 def crear_detector(config):
-    """Detector de secuencias con los gestos activos de tipo secuencia."""
-    secuencias = {
-        (g["desde"], g["hasta"]): g["id"]
-        for g in config["gestos"]
-        if g["activo"] and g["tipo"] == "secuencia"
-    }
-    d = config["deteccion"]
-    return DetectorSecuencias(
-        secuencias,
-        tiempo_estable=d["tiempo_estable"],
-        tiempo_max_cambio=d["tiempo_max_cambio"],
-        pausa_tras_accion=d["pausa_tras_accion"],
-        tiempo_sin_mano=d["tiempo_sin_mano"],
-    )
+    # El detector guarda referencias a la lista de gestos: los cambios de la interfaz
+    # (activar un gesto, cambiar su sensibilidad...) se aplican al momento
+    return Detector(config["gestos"], config["deteccion"], acciones.DELICADAS)
 
 
 class HiloCamara(QThread):
     fotograma = Signal(QImage)
-    deteccion = Signal(dict)          # gesto, confianza, mano, pose confirmada, fps
+    deteccion = Signal(dict)          # etiqueta, confianza, mano, dedos, fps
     gesto_disparado = Signal(str)     # id del gesto que se ha completado
     camara_encendida = Signal(bool)   # estado real de la cámara
     error = Signal(str)
@@ -120,17 +111,18 @@ class HiloCamara(QThread):
         interfaz = self.config["interfaz"]
         color = color_hex_a_bgr(interfaz["color"])
         fotogramas, inicio_fps, fps = 0, time.monotonic(), 0.0
+        negro_desde, aviso_negro = None, False
 
         try:
             while self._activo and not self._salir:
-                fotograma, gesto, confianza, puntos, mano = reconocedor.leer()
+                fotograma, lectura = reconocedor.leer()
                 if fotograma is None:
                     self.error.emit("La cámara ha dejado de enviar imagen")
                     break
 
                 ahora = time.monotonic()
-                gesto_id = detector.actualizar(gesto, ahora)
-                if gesto_id:
+                poses = analizar(lectura) if lectura else {}
+                for gesto_id in detector.actualizar(lectura, poses, ahora):
                     self.gesto_disparado.emit(gesto_id)
 
                 # Fotogramas por segundo, recalculados cada segundo
@@ -139,14 +131,28 @@ class HiloCamara(QThread):
                     fps = fotogramas / (ahora - inicio_fps)
                     fotogramas, inicio_fps = 0, ahora
 
+                # Imagen totalmente negra durante 3 s: cámara tapada o desactivada
+                if fotograma[::16, ::16].mean() < 3:
+                    negro_desde = negro_desde or ahora
+                    if ahora - negro_desde > 3 and not aviso_negro:
+                        self.error.emit("La cámara envía imagen negra: ¿está tapada o "
+                                        "desactivada con la tecla de cámara del portátil?")
+                        aviso_negro = True
+                else:
+                    negro_desde, aviso_negro = None, False
+
+                etiqueta = etiqueta_principal(poses) if lectura else None
                 self.deteccion.emit({
-                    "gesto": gesto, "confianza": confianza, "mano": mano,
-                    "pose_confirmada": detector.pose_anterior, "fps": fps,
+                    "etiqueta": etiqueta,
+                    "confianza": poses.get(etiqueta, 0.0) if lectura else 0.0,
+                    "mano": lectura["mano"] if lectura else None,
+                    "dedos": num_dedos(poses) if lectura else None,
+                    "fps": fps,
                 })
 
                 if interfaz["mostrar_camara"]:
-                    if interfaz["esqueleto"] and puntos:
-                        dibujar_mano(fotograma, puntos, color)
+                    if interfaz["esqueleto"] and lectura:
+                        dibujar_mano(fotograma, lectura["puntos"], color)
                     rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
                     alto, ancho = rgb.shape[:2]
                     # .copy(): la imagen debe tener sus propios datos al cruzar de hilo

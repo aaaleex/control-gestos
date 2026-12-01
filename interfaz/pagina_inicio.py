@@ -73,7 +73,7 @@ class PaginaInicio(QWidget):
         self.mano = QLabel("Sin mano", objectName="secundario")
         self.confianza = QProgressBar(maximum=100, textVisible=False)
         self.texto_confianza = QLabel("Confianza: —", objectName="secundario")
-        self.pose = QLabel("Pose confirmada: —", objectName="secundario")
+        self.pose = QLabel("Dedos levantados: —", objectName="secundario")
         self.fps = QLabel("", objectName="secundario")
         for w in (self.gesto, self.mano, self.confianza, self.texto_confianza, self.pose, self.fps):
             c.addWidget(w)
@@ -102,8 +102,8 @@ class PaginaInicio(QWidget):
             self.ultima_imagen = None
             self.camara.setPixmap(QPixmap())
             self.camara.setText("Cámara apagada")
-            self.mostrar_deteccion({"gesto": None, "confianza": 0, "mano": None,
-                                    "pose_confirmada": None, "fps": 0})
+            self.mostrar_deteccion({"etiqueta": None, "confianza": 0, "mano": None,
+                                    "dedos": None, "fps": 0})
             self.fps.setText("")
 
     def mostrar_fotograma(self, imagen):
@@ -120,18 +120,18 @@ class PaginaInicio(QWidget):
         self._ajustar_imagen()
 
     def mostrar_deteccion(self, datos):
-        gesto = datos["gesto"]
-        if gesto is None:
+        etiqueta = datos["etiqueta"]
+        if etiqueta is None:
             self.gesto.setText("—")
             self.mano.setText("Sin mano")
         else:
-            self.gesto.setText(nombre_gesto(gesto))
+            self.gesto.setText(nombre_gesto(etiqueta))
             self.mano.setText(f"Mano {datos['mano']}" if datos["mano"] else "Mano")
-        porcentaje = int(datos["confianza"] * 100) if gesto not in (None, "None") else 0
+        porcentaje = int(datos["confianza"] * 100) if etiqueta not in (None, "None") else 0
         self.confianza.setValue(porcentaje)
         self.texto_confianza.setText(f"Confianza: {porcentaje} %" if porcentaje else "Confianza: —")
-        pose = datos["pose_confirmada"]
-        self.pose.setText(f"Pose confirmada: {nombre_gesto(pose) if pose else '—'}")
+        dedos = datos["dedos"]
+        self.pose.setText(f"Dedos levantados: {'—' if dedos is None else dedos}")
         if datos["fps"]:
             self.fps.setText(f"{datos['fps']:.0f} fps")
 

@@ -4,4 +4,5 @@ mediapipe==1.2.3
 PySide6==6.12.1
 pynput==1.8.2
 pywin32==312
+pillow==13.0.0
 pytest==9.2.0

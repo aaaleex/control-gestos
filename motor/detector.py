@@ -1,0 +1,229 @@
+"""Decide qué gesto se ha hecho a partir de las poses de cada fotograma.
+
+No sabe nada de cámaras ni de relojes: recibe las poses y el instante actual,
+así que se puede probar sin cámara (ver tests/test_detector.py).
+
+Tipos de gesto:
+- pose:       una pose mantenida `tiempo_mantenido` segundos.
+- secuencia:  pose `desde` mantenida, y en menos de `tiempo_max_cambio` segundos,
+              pose `hasta` mantenida (como palma -> puño).
+- movimiento: deslizar la mano en una dirección.
+
+Reglas para evitar conflictos:
+- Se dispara como mucho un gesto por fotograma; prioridad: secuencia > movimiento > pose.
+- Una pose que forma parte de una secuencia activa exige mantenerse al menos
+  PRIORIDAD_SECUENCIA segundos, para que la secuencia tenga tiempo de completarse.
+- Tras un gesto hay una pausa (la del gesto) sin disparos, y la pose que se estaba
+  haciendo queda "gastada": hay que soltarla y volver a hacerla.
+- Las acciones delicadas exigen mantener la pose `extra_delicadas` segundos más.
+- Si la mano desaparece más de `tiempo_sin_mano` segundos, todo se reinicia.
+"""
+from collections import deque
+
+from motor.caracteristicas import etiqueta_principal
+from motor.movimiento import Trayectoria, clasificar, umbral_movimiento
+
+TOLERANCIA = 0.15           # huecos más cortos no rompen una pose mantenida (parpadeos)
+PRIORIDAD_SECUENCIA = 1.0   # segundos mínimos para una pose que forma parte de una secuencia
+MEMORIA = 3.0               # segundos de historial que se guardan
+
+
+def umbral_pose(sensibilidad):
+    """Puntuación mínima de la pose: más sensible = acepta poses menos claras."""
+    return round(1.0 - sensibilidad, 2)
+
+
+class Requisito:
+    """Seguimiento de una pose concreta (con su mano y umbral) a lo largo del tiempo."""
+
+    def __init__(self, pose, mano, umbral):
+        self.pose, self.mano, self.umbral = pose, mano, umbral
+        self.desde = None      # inicio de la vez actual (o última) que se mantiene
+        self.visto = None      # último instante en que se vio
+        self.tramos = deque()  # [inicio, fin] de las últimas veces que se mantuvo
+
+    def actualizar(self, presente, ahora):
+        if presente:
+            if self.visto is None or ahora - self.visto > TOLERANCIA:
+                self.desde = ahora
+                self.tramos.append([ahora, ahora])
+            self.visto = ahora
+            self.tramos[-1][1] = ahora
+        while self.tramos and ahora - self.tramos[0][1] > MEMORIA:
+            self.tramos.popleft()
+
+    def mantenida(self, ahora):
+        return self.visto is not None and ahora - self.visto <= TOLERANCIA
+
+    def duracion(self, ahora):
+        return self.visto - self.desde if self.mantenida(ahora) else 0.0
+
+
+def extra(gesto, deteccion, acciones_delicadas):
+    """Tiempo adicional que se exige si la acción es delicada."""
+    if gesto["accion"]["tipo"] in acciones_delicadas:
+        return deteccion.get("extra_delicadas", 1.0)
+    return 0.0
+
+
+class Detector:
+    def __init__(self, gestos, deteccion, acciones_delicadas=()):
+        # Se guardan referencias: si la interfaz cambia un gesto, se aplica al momento
+        self.gestos = gestos
+        self.deteccion = deteccion
+        self.acciones_delicadas = set(acciones_delicadas)
+        self.trayectoria = Trayectoria()
+        self.pausa_hasta = 0.0
+        self.fin_pausa = 0.0
+        self.reiniciar()
+
+    def reiniciar(self):
+        self.requisitos = {}
+        self.gastado = {}       # requisito -> inicio de la vez que ya disparó un gesto
+        self.etiquetas = deque()  # [etiqueta, inicio, fin]: para ver qué pasó entre dos poses
+        self.ultima_mano = None
+        self.ultimo_gesto = None
+        self.trayectoria.vaciar()
+
+    # ---------- Utilidades ----------
+
+    def _requisito(self, pose, mano, sensibilidad):
+        clave = (pose, mano, umbral_pose(sensibilidad))
+        if clave not in self.requisitos:
+            self.requisitos[clave] = Requisito(*clave)
+        return self.requisitos[clave]
+
+    def _requisitos_de(self, gesto):
+        mano, sens = gesto["mano"], gesto["sensibilidad"]
+        if gesto["tipo"] == "pose":
+            return [self._requisito(gesto["pose"], mano, sens)]
+        if gesto["tipo"] == "secuencia":
+            return [self._requisito(gesto["desde"], mano, sens),
+                    self._requisito(gesto["hasta"], mano, sens)]
+        return []
+
+    def _anotar_etiqueta(self, etiqueta, ahora):
+        if self.etiquetas and self.etiquetas[-1][0] == etiqueta:
+            self.etiquetas[-1][2] = ahora
+        else:
+            self.etiquetas.append([etiqueta, ahora, ahora])
+        while self.etiquetas and ahora - self.etiquetas[0][2] > MEMORIA:
+            self.etiquetas.popleft()
+
+    def _hubo_otra_pose(self, desde, hasta, permitidas):
+        """¿Se mantuvo otra pose con nombre entre `desde` y `hasta`? (rompe una secuencia)"""
+        estable = self.deteccion["tiempo_estable"]
+        for etiqueta, inicio, fin in self.etiquetas:
+            if etiqueta in permitidas or etiqueta == "None":
+                continue
+            if fin > desde and inicio < hasta and fin - inicio >= estable:
+                return True
+        return False
+
+    def _disparar(self, gesto, ahora):
+        self.pausa_hasta = self.fin_pausa = ahora + gesto["pausa"]
+        self.ultimo_gesto = gesto["id"]
+        # Las poses que se están haciendo quedan gastadas (hay que soltarlas y repetir)
+        for req in self.requisitos.values():
+            if req.mantenida(ahora):
+                self.gastado[id(req)] = req.desde
+        self.trayectoria.vaciar()
+        return [gesto["id"]]
+
+    # ---------- Cada fotograma ----------
+
+    def actualizar(self, lectura, poses, ahora):
+        """Procesa un fotograma. Devuelve la lista de ids de gestos disparados (0 o 1).
+
+        lectura: lo que devuelve el reconocedor (None si no hay mano).
+        poses:   {pose: puntuación} calculado con caracteristicas.analizar().
+        """
+        if lectura is None:
+            if self.ultima_mano is not None and ahora - self.ultima_mano > self.deteccion["tiempo_sin_mano"]:
+                self.reiniciar()
+            return []
+        self.ultima_mano = ahora
+        self.trayectoria.anadir(ahora, lectura["puntos"], lectura["aspecto"])
+        self._anotar_etiqueta(etiqueta_principal(poses), ahora)
+
+        activos = [g for g in list(self.gestos) if g["activo"]]
+        poses_en_secuencias = {p for g in activos if g["tipo"] == "secuencia"
+                               for p in (g["desde"], g["hasta"])}
+
+        # Actualizar el seguimiento de cada pose que interesa a algún gesto
+        actualizados = set()
+        for gesto in activos:
+            for req in self._requisitos_de(gesto):
+                if id(req) in actualizados:
+                    continue
+                actualizados.add(id(req))
+                mano_ok = req.mano == "cualquiera" or req.mano == lectura["mano"]
+                req.actualizar(mano_ok and poses.get(req.pose, 0) >= req.umbral, ahora)
+
+        if ahora < self.pausa_hasta:
+            # Durante la pausa solo se permite que un gesto "repetir" se repita
+            return self._repeticiones(activos, ahora)
+
+        orden = {"secuencia": 0, "movimiento": 1, "pose": 2}
+        for gesto in sorted(activos, key=lambda g: orden[g["tipo"]]):
+            if gesto["tipo"] == "secuencia" and self._secuencia_completa(gesto, ahora):
+                return self._disparar(gesto, ahora)
+            if gesto["tipo"] == "movimiento" and self._movimiento_hecho(gesto, lectura):
+                return self._disparar(gesto, ahora)
+            if gesto["tipo"] == "pose" and self._pose_mantenida(gesto, ahora, poses_en_secuencias):
+                return self._disparar(gesto, ahora)
+        return self._repeticiones(activos, ahora)
+
+    # ---------- Comprobación de cada tipo ----------
+
+    def _tiempo(self, gesto):
+        return gesto["tiempo_mantenido"] + extra(gesto, self.deteccion, self.acciones_delicadas)
+
+    def _vez_nueva(self, req, ahora):
+        """La pose se mantiene ahora, empezó después de la última pausa y no está gastada."""
+        return (req.mantenida(ahora) and req.desde >= self.fin_pausa
+                and self.gastado.get(id(req)) != req.desde)
+
+    def _secuencia_completa(self, gesto, ahora):
+        origen, destino = self._requisitos_de(gesto)
+        if not self._vez_nueva(destino, ahora) or origen.mantenida(ahora):
+            return False
+        if destino.duracion(ahora) < self._tiempo(gesto):
+            return False
+        # Última vez que el origen se mantuvo lo suficiente, antes de empezar el destino
+        tramo = None
+        for inicio, fin in reversed(origen.tramos):
+            if fin <= destino.desde + TOLERANCIA and fin - inicio >= gesto["tiempo_mantenido"]:
+                tramo = (inicio, fin)
+                break
+        if tramo is None or destino.desde - tramo[1] > self.deteccion["tiempo_max_cambio"]:
+            return False
+        permitidas = {gesto["desde"], gesto["hasta"]}
+        if not any(p.startswith("Dedos_") for p in permitidas):
+            if self._hubo_otra_pose(tramo[1], destino.desde, permitidas):
+                return False
+        origen.tramos.clear()  # este origen ya se ha usado
+        return True
+
+    def _movimiento_hecho(self, gesto, lectura):
+        if gesto["mano"] not in ("cualquiera", lectura["mano"]):
+            return False
+        dx, dy = self.trayectoria.desplazamiento()
+        return clasificar(dx, dy, umbral_movimiento(gesto["sensibilidad"])) == gesto["movimiento"]
+
+    def _pose_mantenida(self, gesto, ahora, poses_en_secuencias):
+        (req,) = self._requisitos_de(gesto)
+        tiempo = self._tiempo(gesto)
+        if gesto["pose"] in poses_en_secuencias:
+            tiempo = max(tiempo, PRIORIDAD_SECUENCIA)
+        return self._vez_nueva(req, ahora) and req.duracion(ahora) >= tiempo
+
+    def _repeticiones(self, activos, ahora):
+        """Un gesto de pose con "repetir" se vuelve a disparar cada `pausa` mientras se mantiene."""
+        for gesto in activos:
+            if gesto["tipo"] != "pose" or not gesto.get("repetir") or gesto["id"] != self.ultimo_gesto:
+                continue
+            (req,) = self._requisitos_de(gesto)
+            if req.mantenida(ahora) and self.gastado.get(id(req)) == req.desde and ahora >= self.pausa_hasta:
+                return self._disparar(gesto, ahora)
+        return []

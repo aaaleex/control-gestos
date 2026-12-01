@@ -30,12 +30,12 @@ def test_migracion_conserva_los_ajustes():
     assert c["camara"]["indice"] == 1
     assert c["interfaz"]["mostrar_camara"] is False
     assert c["deteccion"]["confianza_minima"] == 0.7
-    assert c["deteccion"]["pausa_tras_accion"] == 1.5
 
 
 def test_migracion_conserva_las_secuencias_activas():
     c = configuracion.migrar_v1(CONFIG_V1)
-    sec = [(g["desde"], g["hasta"], g["accion"]["tipo"], g["activo"]) for g in c["gestos"]]
+    sec = [(g["desde"], g["hasta"], g["accion"]["tipo"], g["activo"])
+           for g in c["gestos"] if g["tipo"] == "secuencia"]
     assert sec == [
         ("Open_Palm", "Closed_Fist", "minimizar_ventanas", True),
         ("Closed_Fist", "Open_Palm", "restaurar_ventanas", True),
@@ -51,10 +51,14 @@ def test_migracion_rellena_lo_que_no_existia_en_v1():
 
 
 def test_completar_no_pisa_lo_guardado():
-    c = configuracion.completar({"interfaz": {"tema": "claro"}, "gestos": []})
+    mio = {"id": "victoria", "nombre": "Mi victoria", "tipo": "pose", "pose": "Victory",
+           "activo": True, "accion": {"tipo": "silenciar"}}
+    c = configuracion.completar({"interfaz": {"tema": "claro"}, "gestos": [mio]})
     assert c["interfaz"]["tema"] == "claro"
     assert c["interfaz"]["esqueleto"] is True
-    assert c["gestos"] == []
+    victoria = configuracion.buscar_gesto(c, "victoria")
+    assert victoria["nombre"] == "Mi victoria" and victoria["accion"] == {"tipo": "silenciar"}
+    assert len(c["gestos"]) == len(configuracion.GESTOS_PREDEFINIDOS)
 
 
 def test_cargar_migra_y_hace_copia_de_seguridad(tmp_path, monkeypatch):
@@ -80,11 +84,37 @@ def test_cargar_sin_nada_crea_los_valores_por_defecto(tmp_path, monkeypatch):
     monkeypatch.setattr(configuracion, "RUTA_CONFIG", datos / "config.json")
     monkeypatch.setattr(configuracion, "RUTA_CONFIG_V1", tmp_path / "no_existe.json")
     c = configuracion.cargar()
-    assert [g["id"] for g in c["gestos"]] == ["palma_puno", "puno_palma"]
+    activos = [g["id"] for g in c["gestos"] if g["activo"]]
+    assert activos == ["open_palm__closed_fist", "closed_fist__open_palm"]
 
 
-def test_detector_solo_usa_gestos_activos():
+def test_migracion_no_duplica_palma_puno_y_anade_el_resto_desactivado():
     c = configuracion.migrar_v1(CONFIG_V1)
-    c["gestos"][1]["activo"] = False
+    ids = [g["id"] for g in c["gestos"]]
+    assert len(ids) == len(set(ids)) == len(configuracion.GESTOS_PREDEFINIDOS)
+    assert [g["id"] for g in c["gestos"] if g["activo"]] == ids[:2]
+    assert all(g["predefinido"] for g in c["gestos"])
+
+
+def test_migracion_pasa_los_tiempos_a_cada_gesto():
+    c = configuracion.migrar_v1(CONFIG_V1)
+    assert c["gestos"][0]["tiempo_mantenido"] == 0.1
+    assert c["gestos"][0]["pausa"] == 1.5
+    assert "pausa_tras_accion" not in c["deteccion"]
+
+
+def test_todos_los_gestos_predefinidos_son_validos():
+    import acciones
+    for g in configuracion.migrar_v1(CONFIG_V1)["gestos"]:
+        assert g["accion"]["tipo"] in acciones.ACCIONES
+        assert g["tipo"] in ("pose", "secuencia", "movimiento")
+        for pose in (g.get("pose"), g.get("desde"), g.get("hasta")):
+            assert pose is None or pose in configuracion.POSES
+        if g["tipo"] == "movimiento":  # un deslizamiento no puede tener una acción delicada
+            assert g["accion"]["tipo"] not in acciones.DELICADAS
+
+
+def test_detector_lee_los_gestos_de_la_configuracion():
+    c = configuracion.migrar_v1(CONFIG_V1)
     detector = crear_detector(c)
-    assert list(detector.secuencias) == [("Open_Palm", "Closed_Fist")]
+    assert detector.gestos is c["gestos"]  # misma lista: los cambios se aplican al momento

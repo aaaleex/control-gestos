@@ -8,7 +8,7 @@
 import logging
 import sys
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication
 
@@ -72,6 +72,13 @@ class Aplicacion(QObject):
         self.hilo.camara_encendida.connect(self.al_cambiar_estado)
         self.hilo.error.connect(self.al_error)
 
+        # Página Gestos: los cambios se aplican al momento y se guardan poco después
+        self.temporizador_guardar = QTimer(singleShot=True, interval=400)
+        self.temporizador_guardar.timeout.connect(lambda: configuracion.guardar(self.config))
+        self.ventana.gestos.cambiado.connect(self.temporizador_guardar.start)
+        self.ventana.gestos.probar_accion.connect(self.probar_accion)
+        acciones.al_desactivar = lambda: self.hilo.activar(False)
+
         # Botones y menús -> acciones
         self.inicio.pedir_alternar.connect(self.alternar)
         self.bandeja.pedir_alternar.connect(self.alternar)
@@ -127,6 +134,11 @@ class Aplicacion(QObject):
         self.inicio.anadir_historial(gesto["nombre"], texto)
         log.info("%s -> %s", gesto["nombre"], texto)
 
+    def probar_accion(self, accion):
+        # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
+        QTimer.singleShot(300, lambda: self.inicio.anadir_historial(
+            "Prueba", acciones.ejecutar(accion) or f"{acciones.nombre_accion(accion)} (sin efecto)"))
+
     # ---- Ventana, instancias y salida ----
 
     def al_cerrar_ventana(self):
@@ -142,6 +154,9 @@ class Aplicacion(QObject):
 
     def salir(self):
         log.info("Cerrando control-gestos")
+        if self.temporizador_guardar.isActive():
+            self.temporizador_guardar.stop()
+            configuracion.guardar(self.config)
         self.atajos.detener()
         self.hilo.detener()  # libera la cámara y el modelo
         self.bandeja.hide()
