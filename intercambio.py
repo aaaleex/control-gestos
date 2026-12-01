@@ -10,7 +10,7 @@ import copy
 import math
 
 import acciones
-from config import POSES, completar_gesto, nuevo_id
+from config import POSES, completar_gesto, nuevo_id, nuevo_id_accion
 
 FORMATO = "control-gestos"
 VERSION = 1
@@ -18,6 +18,7 @@ MAX_GESTOS = 200
 MAX_MUESTRAS = 30
 MAX_PUNTOS_TRAYECTORIA = 200
 MAX_TEXTO = 500
+MAX_PASOS = 50
 
 TIPOS = ("pose", "secuencia", "movimiento")
 MANOS = ("cualquiera", "izquierda", "derecha")
@@ -34,13 +35,16 @@ class ErrorImportar(Exception):
     pass
 
 
-def exportar(gestos):
-    """Datos para guardar en un .json con los gestos indicados (con sus muestras)."""
+def exportar(gestos, acciones_propias=()):
+    """Datos para guardar en un .json con los gestos indicados (con sus muestras) y las
+    acciones propias que usan."""
     campos = ("id", "nombre", "tipo", "pose", "desde", "hasta", "movimiento", "mano", "accion",
               "sensibilidad", "tiempo_mantenido", "pausa", "repetir", "personalizado",
               "muestras", "duracion")
+    usadas = {g["accion"].get("valor") for g in gestos if g["accion"]["tipo"] == "mi_accion"}
     return {"formato": FORMATO, "version": VERSION,
-            "gestos": [{c: copy.deepcopy(g[c]) for c in campos if c in g} for g in gestos]}
+            "gestos": [{c: copy.deepcopy(g[c]) for c in campos if c in g} for g in gestos],
+            "acciones_propias": [copy.deepcopy(a) for a in acciones_propias if a["id"] in usadas]}
 
 
 # ---------- Validación ----------
@@ -68,6 +72,31 @@ def _texto(valor, por_defecto=""):
     return valor[:MAX_TEXTO].strip() if isinstance(valor, str) else por_defecto
 
 
+def _limpiar_accion(accion, permitidas_especiales=()):
+    """Acción del archivo -> acción segura: solo tipos del catálogo, el valor como texto."""
+    accion = accion if isinstance(accion, dict) else {}
+    tipo = accion.get("tipo")
+    valido = tipo in acciones.ACCIONES and (tipo not in acciones.ESPECIALES or tipo in permitidas_especiales)
+    tipo = tipo if valido else "ninguna"
+    limpia = {"tipo": tipo}
+    if acciones.ACCIONES[tipo]["parametro"] and _texto(str(accion.get("valor", ""))):
+        limpia["valor"] = _texto(str(accion.get("valor")))
+        if _texto(accion.get("nombre")):
+            limpia["nombre"] = _texto(accion.get("nombre"))[:80]
+    return limpia
+
+
+def _limpiar_propia(propia):
+    """Acción propia del archivo -> segura (o None). Sus pasos no pueden ser otras acciones propias."""
+    if not isinstance(propia, dict) or not isinstance(propia.get("pasos"), list):
+        return None
+    nombre = _texto(propia.get("nombre"))[:40]
+    if not nombre or len(propia["pasos"]) > MAX_PASOS:
+        return None
+    pasos = [_limpiar_accion(p, permitidas_especiales={"esperar"}) for p in propia["pasos"]]
+    return {"id_original": _texto(propia.get("id")), "nombre": nombre, "pasos": pasos}
+
+
 def _limpiar(g):
     """Gesto del archivo -> gesto seguro (o None si no se puede usar)."""
     if not isinstance(g, dict) or g.get("tipo") not in TIPOS:
@@ -82,15 +111,8 @@ def _limpiar(g):
         if _numero(g.get(campo)):
             limpio[campo] = min(maximo, max(minimo, float(g[campo])))
 
-    # Acción: solo las del catálogo; el valor se guarda como texto
-    accion = g.get("accion") if isinstance(g.get("accion"), dict) else {}
-    tipo_accion = accion.get("tipo") if accion.get("tipo") in acciones.ACCIONES else "ninguna"
-    limpio["accion"] = {"tipo": tipo_accion}
-    if acciones.ACCIONES[tipo_accion]["parametro"] and _texto(accion.get("valor")):
-        limpio["accion"]["valor"] = _texto(accion.get("valor"))
-        if _texto(accion.get("nombre")):
-            limpio["accion"]["nombre"] = _texto(accion.get("nombre"))[:80]
-    if g["tipo"] == "movimiento" and tipo_accion in acciones.DELICADAS:
+    limpio["accion"] = _limpiar_accion(g.get("accion"), permitidas_especiales={"mi_accion"})
+    if g["tipo"] == "movimiento" and limpio["accion"]["tipo"] in acciones.DELICADAS:
         limpio["accion"] = {"tipo": "ninguna"}  # un movimiento no admite acciones delicadas
 
     if g.get("personalizado") is True and g["tipo"] in ("pose", "movimiento"):
@@ -123,6 +145,17 @@ def importar(datos, config):
     if len(lista) > MAX_GESTOS:
         raise ErrorImportar(f"El archivo tiene demasiados gestos (máximo {MAX_GESTOS}).")
 
+    # Primero las acciones propias que usan los gestos (con ids nuevos)
+    propias_nuevas = {}  # id del archivo -> acción propia añadida
+    propias = datos.get("acciones_propias", [])
+    for propia in (_limpiar_propia(p) for p in (propias if isinstance(propias, list) else [])[:MAX_GESTOS]):
+        if propia is None:
+            continue
+        original = propia.pop("id_original")
+        propia["id"] = nuevo_id_accion(config, propia["nombre"])
+        config.setdefault("acciones_propias", []).append(propia)
+        propias_nuevas[original] = propia
+
     limpios = [_limpiar(g) for g in lista]
     validos = [g for g in limpios if g is not None]
     descartados = len(lista) - len(validos)
@@ -151,7 +184,16 @@ def importar(datos, config):
                 continue
         g["activo"] = False  # todo lo importado llega desactivado
         g["predefinido"] = False
-        g["revisar"] = acciones.ACCIONES[g["accion"]["tipo"]]["revisar_al_importar"]
+        if g["accion"]["tipo"] == "mi_accion":
+            propia = propias_nuevas.get(g["accion"].get("valor"))
+            if propia is None:
+                g["accion"] = {"tipo": "ninguna"}  # usa una acción propia que no venía en el archivo
+                g["revisar"] = False
+            else:
+                g["accion"] = {"tipo": "mi_accion", "valor": propia["id"]}
+                g["revisar"] = any(acciones.ACCIONES[p["tipo"]]["revisar_al_importar"] for p in propia["pasos"])
+        else:
+            g["revisar"] = acciones.ACCIONES[g["accion"]["tipo"]]["revisar_al_importar"]
         completar_gesto(g)
         config["gestos"].append(g)
         importados.append(g)

@@ -1,4 +1,4 @@
-"""Accesos directos de Windows: escritorio, menú Inicio e iniciar con Windows.
+﻿"""Accesos directos de Windows: escritorio, menú Inicio e iniciar con Windows.
 
 - Escritorio y menú Inicio: "control-gestos" (abrir) y, en el menú Inicio, también
   "Cerrar control-gestos". Abrir estando ya abierto solo muestra la ventana.
@@ -50,7 +50,7 @@ def guardar_icono():
     """Crea datos/icono.ico (el mismo icono que la bandeja) para los accesos directos."""
     from interfaz.bandeja import crear_imagen  # necesita que ya exista la QApplication
     RUTA_ICONO.parent.mkdir(exist_ok=True)
-    crear_imagen("#3ddc84", 256).save(str(RUTA_ICONO), "ICO")
+    crear_imagen("#0a84ff", 256).save(str(RUTA_ICONO), "ICO")
 
 
 def _crear(ruta, script, descripcion):

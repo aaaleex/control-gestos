@@ -25,8 +25,8 @@ CONFIG_V1 = {
 
 def test_migracion_conserva_los_ajustes():
     c = configuracion.migrar_v1(CONFIG_V1)
-    assert c["version"] == 3
-    assert c["atajos"] == CONFIG_V1["atajos"]
+    assert c["version"] == 4
+    assert CONFIG_V1["atajos"].items() <= c["atajos"].items()  # los de la v1, sin cambios
     assert c["camara"]["indice"] == 1
     assert c["interfaz"]["mostrar_camara"] is False
     assert c["deteccion"]["confianza_minima"] == 0.7

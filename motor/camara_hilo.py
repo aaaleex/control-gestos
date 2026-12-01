@@ -18,6 +18,7 @@ from motor.caracteristicas import analizar, etiqueta_principal, num_dedos
 from motor import personalizados
 from motor.detector import Detector
 from motor.reconocedor import Reconocedor
+from motor.suavizado import Suavizador
 
 # Pares de puntos de la mano que se unen con líneas (modelo de 21 puntos de MediaPipe)
 CONEXIONES = [
@@ -48,7 +49,7 @@ def color_hex_a_bgr(color):
 def crear_detector(config):
     # El detector guarda referencias a la lista de gestos: los cambios de la interfaz
     # (activar un gesto, cambiar su sensibilidad...) se aplican al momento
-    return Detector(config["gestos"], config["deteccion"], acciones.DELICADAS)
+    return Detector(config["gestos"], config["deteccion"], acciones.es_delicada)
 
 
 class HiloCamara(QThread):
@@ -66,6 +67,7 @@ class HiloCamara(QThread):
         self._salir = False
         self._reiniciar = False
         self._despertar = threading.Event()
+        self.forzar_imagen = False  # el modo pantalla necesita la imagen aunque Inicio no la muestre
 
     # ---- Llamadas desde la interfaz ----
 
@@ -123,6 +125,7 @@ class HiloCamara(QThread):
         self.camara_encendida.emit(True)
         detector = crear_detector(self.config)
         seguidor = personalizados.Seguidor()
+        suavizador = Suavizador()
         interfaz = self.config["interfaz"]
         fotogramas, inicio_fps, fps = 0, time.monotonic(), 0.0
         negro_desde, aviso_negro = None, False
@@ -143,8 +146,10 @@ class HiloCamara(QThread):
                     personales = [g for g in list(self.config["gestos"]) if g.get("personalizado")
                                   and (g["tipo"] == "pose" or g["activo"])]
                     poses.update(personalizados.puntuar(lectura, personales, seguidor, ahora))
+                    poses = suavizador.actualizar(poses)  # quita el "ruido" de cada fotograma
                 else:
                     seguidor.vaciar()
+                    suavizador.reiniciar()
                 for gesto_id in detector.actualizar(lectura, poses, ahora):
                     self.gesto_disparado.emit(gesto_id)
                 if detector.disparo_reciente:
@@ -176,8 +181,11 @@ class HiloCamara(QThread):
                     "fps": fps,
                 })
 
-                if interfaz["mostrar_camara"]:
-                    if interfaz["esqueleto"] and lectura:
+                if interfaz["mostrar_camara"] or self.forzar_imagen:
+                    # En el modo pantalla manda su propio ajuste de esqueleto
+                    esqueleto = (self.config["modo_pantalla"]["esqueleto"] if self.forzar_imagen
+                                 else interfaz["esqueleto"])
+                    if esqueleto and lectura:
                         # Se lee cada vez: un cambio de color en Apariencia se ve al momento
                         dibujar_mano(fotograma, lectura["puntos"], color_hex_a_bgr(interfaz["color"]))
                     rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)

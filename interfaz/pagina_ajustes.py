@@ -31,10 +31,12 @@ class PaginaAjustes(QWidget):
                                               "Haz clic en uno y pulsa la combinación nueva.")
         self.atajo_alternar = CapturaAtajo(config["atajos"]["activar_desactivar"])
         self.atajo_salir = CapturaAtajo(config["atajos"]["salir"])
+        self.atajo_modo = CapturaAtajo(config["atajos"]["modo_pantalla"])
         self.error_atajo = QLabel(objectName="aviso")
         self.error_atajo.hide()
         f.addRow("Activar / desactivar", self.atajo_alternar)
         f.addRow("Salir del programa", self.atajo_salir)
+        f.addRow("Modo pantalla", self.atajo_modo)
         f.addRow(self.error_atajo)
         capa.addWidget(marco)
 
@@ -108,7 +110,8 @@ class PaginaAjustes(QWidget):
         capa.addStretch()
 
         self.cargar()
-        for captura, clave in ((self.atajo_alternar, "activar_desactivar"), (self.atajo_salir, "salir")):
+        for captura, clave in ((self.atajo_alternar, "activar_desactivar"), (self.atajo_salir, "salir"),
+                               (self.atajo_modo, "modo_pantalla")):
             captura.capturando.connect(self.pausar_atajos)
             captura.capturado.connect(lambda texto, c=clave: self._poner_atajo(c, texto))
         self.boton_buscar.clicked.connect(self._buscar_camaras)
@@ -132,6 +135,7 @@ class PaginaAjustes(QWidget):
             w.blockSignals(True)
         self.atajo_alternar.poner(c["atajos"]["activar_desactivar"])
         self.atajo_salir.poner(c["atajos"]["salir"])
+        self.atajo_modo.poner(c["atajos"]["modo_pantalla"])
         self.camara.setCurrentIndex(max(0, self.camara.findData(c["camara"]["indice"])))
         self.fps.setCurrentIndex(max(0, self.fps.findData(c["camara"]["fps"])))
         d = c["deteccion"]
@@ -147,9 +151,9 @@ class PaginaAjustes(QWidget):
     # ---------- Cambios ----------
 
     def _poner_atajo(self, clave, texto):
-        otra = "salir" if clave == "activar_desactivar" else "activar_desactivar"
-        if texto == self.config["atajos"][otra]:
-            self.error_atajo.setText("Los dos atajos no pueden ser iguales.")
+        otros = [v for k, v in self.config["atajos"].items() if k != clave]
+        if texto in otros:
+            self.error_atajo.setText("Ese atajo ya se usa para otra cosa.")
             self.error_atajo.show()
             self.cargar()
             return

@@ -126,6 +126,22 @@ def test_un_circulo_no_avisa_de_deslizamiento():
     assert p.parecidos(nuevo, []) == []
 
 
+# ---------- Calidad de las muestras ----------
+
+def test_consistencia_detecta_la_muestra_rara():
+    buenas = [pose(("indice", "corazon"), escala=e) for e in (1.0, 0.9, 1.1)]
+    rara = pose(TODOS)
+    puntuaciones = p.consistencia(buenas + [rara], "pose")
+    assert min(puntuaciones) == puntuaciones[3] < 0.3
+    assert all(x > 0.9 for x in puntuaciones[:3])
+
+
+def test_sensibilidad_recomendada():
+    assert p.sensibilidad_recomendada([0.95, 0.9, 0.92]) == 0.2       # muestras muy parecidas: exigente
+    assert p.sensibilidad_recomendada([0.6, 0.7]) == 0.5               # muestras variadas: más sensible
+    assert p.sensibilidad_recomendada([0.95, 0.9], parecido_otros=0.85) == 0.1  # hay otro parecido
+
+
 # ---------- En directo, con el detector ----------
 
 def test_puntuar_en_directo_una_pose_personalizada():

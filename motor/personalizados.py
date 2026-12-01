@@ -205,6 +205,28 @@ def puntuar(lectura, gestos, seguidor, ahora):
     return resultado
 
 
+# ---------- Calidad de las muestras ----------
+
+def consistencia(muestras, tipo):
+    """Para cada muestra, cuánto se parece (0-1) a las demás. Una muestra con un valor
+    bajo es "rara" (mano mal colocada, otro gesto...) y conviene regrabarla."""
+    if len(muestras) < 2:
+        return [1.0] * len(muestras)
+    parecido = parecido_pose if tipo == "pose" else parecido_trayectoria
+    return [parecido(m, muestras[:i] + muestras[i + 1:]) for i, m in enumerate(muestras)]
+
+
+def sensibilidad_recomendada(puntuaciones, parecido_otros=0.0):
+    """Sensibilidad (0,1-0,9) para que se reconozcan todas tus muestras con margen, sin
+    llegar a confundirlo con el gesto más parecido."""
+    if not puntuaciones:
+        return 0.5
+    umbral = min(0.85, max(0.35, min(puntuaciones) - 0.10))
+    if parecido_otros > umbral - 0.05:
+        umbral = min(0.9, parecido_otros + 0.05)  # mejor exigente que confundirlo con otro
+    return round(min(0.9, max(0.1, 1 - umbral)), 2)
+
+
 # ---------- Avisos de parecido ----------
 
 def parecidos(nuevo, otros, etiquetas_muestras=(), nombres=None):

@@ -109,10 +109,22 @@ GESTOS_PREDEFINIDOS = [
 ]
 
 POR_DEFECTO = {
-    "version": 3,
+    "version": 4,
     "atajos": {
         "activar_desactivar": "<ctrl>+<alt>+g",
         "salir": "<ctrl>+<alt>+q",
+        "modo_pantalla": "<ctrl>+<alt>+m",   # entrar/salir del modo pantalla (experimental)
+    },
+    # Acciones creadas por el usuario: varios pasos seguidos (página Acciones)
+    "acciones_propias": [],
+    # Modo pantalla (experimental): la mano mueve el ratón y pellizcar hace clic
+    "modo_pantalla": {
+        "opacidad": 0.28,        # cuánto se ve tu imagen sobre la pantalla (0-1)
+        "suavizado": 0.5,        # 0 = puntero muy rápido pero tembloroso; 1 = muy suave
+        "margen": 0.18,          # parte del borde de la cámara que no se usa (llegar a las esquinas)
+        "esqueleto": True,
+        "clic_derecho": True,    # pulgar + corazón = clic derecho
+        "scroll": True,          # pellizco con pulgar + anular y mover = scroll
     },
     "camara": {"indice": 0, "fps": 30},
     "deteccion": {
@@ -124,7 +136,7 @@ POR_DEFECTO = {
     },
     "interfaz": {
         "tema": "cristal",              # "cristal" (Liquid Glass), "oscuro" o "claro"
-        "color": "#3ddc84",
+        "color": "#0a84ff",              # azul de iOS
         "mostrar_camara": True,         # imagen de la cámara en Inicio
         "esqueleto": True,              # dibujar los puntos y líneas de la mano
         "vista_flotante": False,        # mini vista de la cámara siempre encima
@@ -163,6 +175,11 @@ def completar(config):
     if config["version"] < 3:
         config["interfaz"]["tema"] = "cristal"
         config["version"] = 3
+    # Versión 4: Liquid Glass claro, al estilo de iOS; el verde de antes pasa al azul de iOS
+    if config["version"] < 4:
+        if config["interfaz"]["color"].lower() == "#3ddc84":
+            config["interfaz"]["color"] = "#0a84ff"
+        config["version"] = 4
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:
@@ -275,8 +292,8 @@ def restablecer(config):
     for g in propios:
         g["activo"] = False
     for clave, valor in defecto.items():
-        if clave == "gestos":
-            continue
+        if clave in ("gestos", "acciones_propias", "version"):
+            continue  # tus gestos y tus acciones propias se conservan
         if isinstance(valor, dict) and isinstance(config.get(clave), dict):
             config[clave].clear()
             config[clave].update(valor)
@@ -291,6 +308,16 @@ def nuevo_id(config, nombre):
     """Identificador único a partir del nombre: "Mi saludo" -> "mi_saludo" (o "mi_saludo_2")."""
     base = "".join(c if c.isalnum() else "_" for c in nombre.lower()).strip("_") or "gesto"
     ids = {g["id"] for g in config["gestos"]}
+    candidato, n = base, 2
+    while candidato in ids:
+        candidato, n = f"{base}_{n}", n + 1
+    return candidato
+
+
+def nuevo_id_accion(config, nombre):
+    """Identificador único para una acción propia."""
+    base = "".join(c if c.isalnum() else "_" for c in nombre.lower()).strip("_") or "accion"
+    ids = {a["id"] for a in config["acciones_propias"]}
     candidato, n = base, 2
     while candidato in ids:
         candidato, n = f"{base}_{n}", n + 1

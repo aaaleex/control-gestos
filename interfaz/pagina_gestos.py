@@ -340,7 +340,7 @@ class PaginaGestos(QWidget):
         if not ruta:
             return
         with open(ruta, "w", encoding="utf-8") as f:
-            json.dump(intercambio.exportar(propios), f, ensure_ascii=False)
+            json.dump(intercambio.exportar(propios, self.config["acciones_propias"]), f, ensure_ascii=False)
         QMessageBox.information(self, "Exportar", f"Exportados {len(propios)} gestos.")
 
     def _importar(self):
@@ -367,6 +367,14 @@ class PaginaGestos(QWidget):
         self.cambiado.emit()
         if importados:
             self.seleccionar(importados[0]["id"])
+
+    def refrescar_textos(self):
+        """Algo externo ha cambiado (p. ej. el nombre de una acción propia): repintar textos."""
+        for g in self.config["gestos"]:
+            if g["id"] in self.filas:
+                self.filas[g["id"]].refrescar(g)
+        if self.gesto:
+            self._cargar_panel()
 
     def recolorear(self):
         """El color principal ha cambiado: se repintan los interruptores."""

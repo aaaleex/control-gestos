@@ -8,8 +8,9 @@ from interfaz.controles import Deslizador
 from interfaz.estilos import NOMBRES_TEMAS
 from interfaz.flotantes import POSICIONES
 
-COLORES = {"Verde": "#3ddc84", "Azul": "#4c8dff", "Morado": "#a371f7",
-           "Naranja": "#ff9f43", "Rosa": "#ff6b9d", "Cian": "#22d3ee"}
+# Colores de sistema de iOS
+COLORES = {"Azul": "#0a84ff", "Verde": "#34c759", "Índigo": "#5e5ce6", "Morado": "#bf5af2",
+           "Rosa": "#ff375f", "Naranja": "#ff9f0a", "Cian": "#32ade6"}
 
 
 def seccion(titulo, descripcion=None):
@@ -125,7 +126,7 @@ class PaginaApariencia(QWidget):
         capa.addStretch()
 
         self.cargar()
-        self.tema.currentIndexChanged.connect(lambda: self._poner("tema", self.tema.currentData(), True))
+        self.tema.currentIndexChanged.connect(self._poner_tema)
         self.mostrar_camara.toggled.connect(lambda v: self._poner("mostrar_camara", v))
         self.esqueleto.toggled.connect(lambda v: self._poner("esqueleto", v))
         self.vista.toggled.connect(lambda v: self._poner("vista_flotante", v, True))
@@ -167,6 +168,10 @@ class PaginaApariencia(QWidget):
         self._poner("color", color, True)
         self._marcar_color()
 
+    def _poner_tema(self):
+        self._poner("tema", self.tema.currentData(), True)
+        self._marcar_color()  # el borde del color elegido depende de si el tema es claro
+
     def _elegir_color(self):
         color = QColorDialog.getColor(QColor(self.interfaz["color"]), self, "Color principal")
         if color.isValid():
@@ -175,7 +180,8 @@ class PaginaApariencia(QWidget):
     def _marcar_color(self):
         for boton, color in self.muestras_color:
             elegido = color.lower() == self.interfaz["color"].lower()
-            borde = "3px solid #ffffff" if elegido else "none"
+            claro = self.interfaz["tema"] in ("cristal", "claro")
+            borde = f"3px solid {'#1d1d1f' if claro else '#ffffff'}" if elegido else "none"
             boton.setStyleSheet(f"background: {color}; border: {borde}; border-radius: 15px; "
                                 "padding: 0; min-width: 30px; max-width: 30px; "
                                 "min-height: 30px; max-height: 30px;")

@@ -88,6 +88,41 @@ def test_valores_fuera_de_rango_se_ajustan():
     assert g["tiempo_mantenido"] == configuracion.TIEMPO_POR_TIPO["pose"]
 
 
+def test_exportar_e_importar_un_gesto_con_accion_propia():
+    propia = {"id": "musica", "nombre": "Modo música",
+              "pasos": [{"tipo": "abrir_web", "valor": "open.spotify.com"}, {"tipo": "esperar", "valor": "3"},
+                        {"tipo": "reproducir_pausar"}]}
+    g = gesto("v", "pose", nombre="Victoria música", pose="Victory", accion={"tipo": "mi_accion", "valor": "musica"})
+    otra = {"id": "sin_usar", "nombre": "No usada", "pasos": []}
+    datos = json.loads(json.dumps(exportar([g], [propia, otra])))
+    assert [a["id"] for a in datos["acciones_propias"]] == ["musica"]  # solo las que se usan
+
+    destino = config_nueva()
+    destino["acciones_propias"] = [{"id": "musica", "nombre": "Ya existía", "pasos": []}]
+    (importado,), _ = importar(datos, destino)
+    nueva = destino["acciones_propias"][-1]
+    assert nueva["nombre"] == "Modo música" and nueva["id"] != "musica"  # no pisa la que ya había
+    assert importado["accion"] == {"tipo": "mi_accion", "valor": nueva["id"]}
+    assert importado["revisar"] is True  # uno de sus pasos abre una web
+
+
+def test_pasos_peligrosos_o_raros_de_una_accion_propia_importada():
+    datos = {"formato": "control-gestos", "gestos": [], "acciones_propias": [
+        {"id": "x", "nombre": "X", "pasos": [{"tipo": "borrar_disco"}, {"tipo": "mi_accion", "valor": "x"},
+                                            {"tipo": "esperar", "valor": "1"}]}]}
+    destino = config_nueva()
+    importar(datos, destino)
+    pasos = destino["acciones_propias"][0]["pasos"]
+    assert [p["tipo"] for p in pasos] == ["ninguna", "ninguna", "esperar"]
+
+
+def test_gesto_con_accion_propia_que_no_viene_en_el_archivo():
+    datos = {"formato": "control-gestos", "gestos": [
+        {"nombre": "X", "tipo": "pose", "pose": "Victory", "accion": {"tipo": "mi_accion", "valor": "no_esta"}}]}
+    (g,), _ = importar(datos, config_nueva())
+    assert g["accion"] == {"tipo": "ninguna"}
+
+
 def test_movimiento_importado_no_puede_tener_accion_delicada():
     datos = {"formato": "control-gestos", "gestos": [
         {"nombre": "X", "tipo": "movimiento", "movimiento": "derecha", "accion": {"tipo": "bloquear_equipo"}}]}

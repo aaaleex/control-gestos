@@ -1,4 +1,4 @@
-"""Editor de la acción de un gesto (se usa en la página Gestos y en el asistente).
+﻿"""Editor de la acción de un gesto (se usa en la página Gestos y en el asistente).
 
 - Desplegable con todas las acciones, agrupadas por categorías.
 - Según la acción, pide su valor de la forma más cómoda:
@@ -9,10 +9,9 @@
     numero   -> casilla numérica
 """
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QStandardItem
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QPushButton, QSpinBox, QVBoxLayout, QWidget)
+                               QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                               QListWidgetItem, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 import acciones
 import programas
@@ -123,7 +122,7 @@ class SelectorProgramas(QDialog):
         super().showEvent(evento)
         # Barra de título oscura si el tema no es el claro
         tema = QApplication.instance().property("tema")
-        cristal.aplicar(self, False, oscuro=tema != "claro")
+        cristal.aplicar(self, False, oscuro=tema not in ("claro", "cristal"))
 
     def _filtrar(self, texto):
         for i in range(self.lista.count()):
@@ -137,21 +136,145 @@ class SelectorProgramas(QDialog):
             self.accept()
 
 
+class FilaAccion(QWidget):
+    """Una fila del selector: nombre en negrita y descripción debajo."""
+
+    def __init__(self, titulo, descripcion):
+        super().__init__()
+        capa = QVBoxLayout(self)
+        capa.setContentsMargins(10, 6, 10, 6)
+        capa.setSpacing(1)
+        capa.addWidget(QLabel(titulo, objectName="nombre_fila"))
+        if descripcion:
+            capa.addWidget(QLabel(descripcion, objectName="secundario"))
+
+
+class SelectorAccion(QDialog):
+    """Elegir una acción: buscador, acciones agrupadas con su descripción y tus acciones propias.
+
+    contexto "gesto": lo que hace un gesto (incluye tus acciones propias).
+    contexto "paso":  un paso dentro de una acción propia (incluye «Esperar»).
+    """
+
+    def __init__(self, padre=None, contexto="gesto", permitir_delicadas=True):
+        super().__init__(padre)
+        self.setWindowTitle("Elegir acción")
+        self.resize(560, 640)
+        self.elegida = None
+        capa = QVBoxLayout(self)
+        self.buscador = QLineEdit(placeholderText="🔍  Buscar: volumen, pestaña, abrir, teclas…",
+                                  clearButtonEnabled=True)
+        self.lista = QListWidget(objectName="lista_acciones")
+        capa.addWidget(self.buscador)
+        capa.addWidget(self.lista, stretch=1)
+        botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        botones.button(QDialogButtonBox.Ok).setText("Elegir")
+        botones.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        botones.accepted.connect(self._aceptar)
+        botones.rejected.connect(self.reject)
+        capa.addWidget(botones)
+
+        if contexto == "gesto" and acciones.acciones_propias:
+            self._grupo("★ Mis acciones")
+            for propia in acciones.acciones_propias:
+                pasos = len(propia["pasos"])
+                delicada = acciones.es_delicada({"tipo": "mi_accion", "valor": propia["id"]})
+                if delicada and not permitir_delicadas:
+                    continue
+                self._opcion({"tipo": "mi_accion", "valor": propia["id"]},
+                             f"★ {propia['nombre']}" + ("  ⚠" if delicada else ""),
+                             f"{pasos} paso{'s' if pasos != 1 else ''}: " +
+                             " → ".join(acciones.nombre_accion(p) for p in propia["pasos"][:4]))
+        if contexto == "paso":
+            self._grupo("Pasos")
+            self._opcion({"tipo": "esperar", "valor": "1"}, "Esperar", "Pausa entre dos pasos.")
+        for grupo in acciones.GRUPOS:
+            opciones = [(t, d) for t, d in acciones.ACCIONES.items() if d["grupo"] == grupo
+                        and t not in acciones.ESPECIALES and (permitir_delicadas or not d["delicada"])]
+            if not opciones:
+                continue
+            self._grupo(grupo)
+            for tipo, datos in opciones:
+                marca = "  ⚠" if datos["delicada"] else ""
+                self._opcion({"tipo": tipo}, datos["nombre"] + marca, datos["descripcion"])
+
+        self.buscador.textChanged.connect(self._filtrar)
+        self.lista.itemDoubleClicked.connect(lambda _: self._aceptar())
+        self.buscador.setFocus()
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        tema = QApplication.instance().property("tema")
+        cristal.aplicar(self, False, oscuro=tema not in ("claro", "cristal"))
+
+    def _grupo(self, nombre):
+        item = QListWidgetItem()
+        item.setFlags(Qt.NoItemFlags)  # los títulos no se pueden elegir
+        etiqueta = QLabel(nombre.upper(), objectName="grupo_selector")
+        item.setSizeHint(etiqueta.sizeHint())
+        self.lista.addItem(item)
+        self.lista.setItemWidget(item, etiqueta)
+
+    def _opcion(self, accion, titulo, descripcion):
+        item = QListWidgetItem()
+        item.setData(Qt.UserRole, accion)
+        item.setData(Qt.UserRole + 1, f"{titulo} {descripcion}".lower())
+        fila = FilaAccion(titulo, descripcion)
+        item.setSizeHint(fila.sizeHint())
+        self.lista.addItem(item)
+        self.lista.setItemWidget(item, fila)
+
+    def _filtrar(self, texto):
+        texto = texto.lower().strip()
+        # Muestra las opciones que coinciden y los títulos de grupo que tienen alguna
+        titulo, visibles = None, 0
+        for i in range(self.lista.count()):
+            item = self.lista.item(i)
+            if item.data(Qt.UserRole) is None:
+                if titulo is not None:
+                    titulo.setHidden(visibles == 0)
+                titulo, visibles = item, 0
+                continue
+            coincide = not texto or all(p in item.data(Qt.UserRole + 1) for p in texto.split())
+            item.setHidden(not coincide)
+            visibles += coincide
+        if titulo is not None:
+            titulo.setHidden(visibles == 0)
+        # Con un solo resultado, queda seleccionado (Intro lo elige)
+        primero = next((self.lista.item(i) for i in range(self.lista.count())
+                        if not self.lista.item(i).isHidden() and self.lista.item(i).data(Qt.UserRole)), None)
+        if primero:
+            self.lista.setCurrentItem(primero)
+
+    def _aceptar(self):
+        item = self.lista.currentItem()
+        if item and item.data(Qt.UserRole):
+            self.elegida = dict(item.data(Qt.UserRole))
+            self.accept()
+
+
 class EditorAccion(QWidget):
     cambiado = Signal(dict)        # la acción nueva: {"tipo": ..., "valor": ..., "nombre": ...}
     pausar_atajos = Signal(bool)   # mientras se capturan teclas
 
-    def __init__(self, permitir_delicadas=True):
+    def __init__(self, permitir_delicadas=True, contexto="gesto"):
         super().__init__()
         self.permitir_delicadas = permitir_delicadas
+        self.contexto = contexto
         self.accion = {"tipo": "ninguna"}
         capa = QVBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
         capa.setSpacing(8)
 
-        self.combo = QComboBox()
-        self.combo.setMaxVisibleItems(18)
-        capa.addWidget(self.combo)
+        fila_actual = QHBoxLayout()
+        self.actual = QLabel(objectName="accion_actual", wordWrap=True)
+        self.grupo = QLabel(objectName="chip")
+        self.boton_cambiar = QPushButton("Cambiar…")
+        self.boton_cambiar.setCursor(Qt.PointingHandCursor)
+        fila_actual.addWidget(self.actual, stretch=1)
+        fila_actual.addWidget(self.grupo)
+        fila_actual.addWidget(self.boton_cambiar)
+        capa.addLayout(fila_actual)
         self.descripcion = QLabel(objectName="secundario", wordWrap=True)
         capa.addWidget(self.descripcion)
 
@@ -160,52 +283,33 @@ class EditorAccion(QWidget):
         fila = QHBoxLayout(self.fila_valor)
         fila.setContentsMargins(0, 0, 0, 0)
         self.valor = QLineEdit()
-        self.numero = QSpinBox(minimum=1, maximum=50, value=3)
+        self.numero = QSpinBox(minimum=1, maximum=50, value=3, suffix=" líneas")
+        self.segundos = QDoubleSpinBox(minimum=0.1, maximum=30.0, value=1.0, singleStep=0.5,
+                                       decimals=1, suffix=" s")
         self.captura = CapturaTeclas()
         self.boton_lista = QPushButton("🎮  Elegir de la lista…")
         self.boton_examinar = QPushButton("Examinar…")
-        for w in (self.valor, self.numero, self.captura, self.boton_lista, self.boton_examinar):
+        for w in (self.valor, self.numero, self.segundos, self.captura, self.boton_lista, self.boton_examinar):
             fila.addWidget(w)
         fila.setStretch(0, 1)
         capa.addWidget(self.fila_valor)
         self.vista_previa = QLabel(objectName="vista_previa_valor", wordWrap=True)
         capa.addWidget(self.vista_previa)
 
-        self._rellenar_combo()
-        self.combo.currentIndexChanged.connect(self._al_cambiar_tipo)
+        self.boton_cambiar.clicked.connect(self._elegir_accion)
         self.valor.textEdited.connect(lambda t: self._poner_valor(t.strip()))
         self.numero.valueChanged.connect(lambda n: self._poner_valor(str(n)))
+        self.segundos.valueChanged.connect(lambda n: self._poner_valor(f"{n:g}"))
         self.captura.capturado.connect(self._al_capturar)
         self.captura.capturando.connect(self.pausar_atajos)
         self.boton_lista.clicked.connect(self._elegir_de_lista)
         self.boton_examinar.clicked.connect(self._examinar)
-
-    def _rellenar_combo(self):
-        """Acciones agrupadas: cada grupo con un título que no se puede elegir."""
-        self.combo.blockSignals(True)
-        self.combo.clear()
-        modelo = self.combo.model()
-        for grupo in acciones.GRUPOS:
-            if grupo != "General":
-                titulo = QStandardItem(f"— {grupo} —")
-                titulo.setEnabled(False)
-                modelo.appendRow(titulo)
-            for tipo, datos in acciones.ACCIONES.items():
-                if datos["grupo"] != grupo or (datos["delicada"] and not self.permitir_delicadas):
-                    continue
-                marca = "  ⚠" if datos["delicada"] else ""
-                self.combo.addItem(f"   {datos['nombre']}{marca}", tipo)
-        self.combo.blockSignals(False)
+        self._mostrar_campos()
 
     def poner(self, accion, permitir_delicadas=True):
         """Carga una acción sin avisar de cambios."""
-        if permitir_delicadas != self.permitir_delicadas:
-            self.permitir_delicadas = permitir_delicadas
-            self._rellenar_combo()
+        self.permitir_delicadas = permitir_delicadas
         self.accion = dict(accion)
-        self.combo.blockSignals(True)
-        self.combo.setCurrentIndex(max(0, self.combo.findData(accion["tipo"])))
-        self.combo.blockSignals(False)
         self._mostrar_campos()
 
     # ---------- Interno ----------
@@ -213,16 +317,39 @@ class EditorAccion(QWidget):
     def _datos(self):
         return acciones.ACCIONES.get(self.accion["tipo"], acciones.ACCIONES["ninguna"])
 
+    def _elegir_accion(self):
+        dialogo = SelectorAccion(self, self.contexto, self.permitir_delicadas)
+        if dialogo.exec() and dialogo.elegida:
+            self.accion = dialogo.elegida
+            parametro = self._datos()["parametro"]
+            if parametro and parametro["tipo"] == "numero":
+                self.accion["valor"] = "3"
+            self._mostrar_campos()
+            self.cambiado.emit(dict(self.accion))
+            if parametro and parametro["tipo"] == "teclas":
+                self.captura.setFocus()  # listo para pulsar las teclas
+            elif parametro and parametro["tipo"] in ("texto", "web", "comando", "programa", "carpeta"):
+                self.valor.setFocus()
+
     def _mostrar_campos(self):
         datos = self._datos()
         parametro = datos["parametro"]
         tipo = parametro["tipo"] if parametro else None
-        extra = "  Es una acción delicada: hay que mantener el gesto más tiempo." if datos["delicada"] else ""
+        self.actual.setText(acciones.nombre_accion({"tipo": self.accion["tipo"],
+                                                    "valor": self.accion.get("valor")})
+                            if tipo in ("mi_accion", "segundos") else datos["nombre"])
+        self.grupo.setText(datos["grupo"] if self.accion["tipo"] != "ninguna" else "")
+        self.grupo.setVisible(self.accion["tipo"] != "ninguna")
+        delicada = acciones.es_delicada(self.accion)
+        extra = "  ⚠ Delicada: hay que mantener el gesto más tiempo." if delicada else ""
         self.descripcion.setText(datos["descripcion"] + extra)
         self.descripcion.setVisible(bool(datos["descripcion"] or extra))
-        self.fila_valor.setVisible(tipo is not None)
-        self.valor.setVisible(tipo not in (None, "numero"))
+
+        con_valor = tipo not in (None, "mi_accion")
+        self.fila_valor.setVisible(con_valor)
+        self.valor.setVisible(tipo in ("teclas", "texto", "programa", "carpeta", "web", "comando"))
         self.numero.setVisible(tipo == "numero")
+        self.segundos.setVisible(tipo == "segundos")
         self.captura.setVisible(tipo == "teclas")
         self.boton_lista.setVisible(tipo == "programa")
         self.boton_examinar.setVisible(tipo in ("programa", "carpeta"))
@@ -231,12 +358,16 @@ class EditorAccion(QWidget):
                     "web": "p. ej. youtube.com", "comando": "p. ej. notepad.exe"}
         self.valor.setPlaceholderText(ejemplos.get(tipo, ""))
         valor = str(self.accion.get("valor", ""))
+        for control in (self.numero, self.segundos):
+            control.blockSignals(True)
         if tipo == "numero":
-            self.numero.blockSignals(True)
             self.numero.setValue(int(valor) if valor.isdigit() else 3)
-            self.numero.blockSignals(False)
+        elif tipo == "segundos":
+            self.segundos.setValue(acciones._segundos(valor, 1.0))
         else:
             self.valor.setText(valor)
+        for control in (self.numero, self.segundos):
+            control.blockSignals(False)
         self._actualizar_vista_previa()
 
     def _actualizar_vista_previa(self):
@@ -254,18 +385,13 @@ class EditorAccion(QWidget):
         self.vista_previa.setText(texto)
         self.vista_previa.setVisible(bool(texto))
 
-    def _al_cambiar_tipo(self):
-        self.accion = {"tipo": self.combo.currentData()}
-        if self._datos()["parametro"] and self._datos()["parametro"]["tipo"] == "numero":
-            self.accion["valor"] = "3"
-        self._mostrar_campos()
-        self.cambiado.emit(dict(self.accion))
-
     def _poner_valor(self, valor, nombre=None):
         self.accion["valor"] = valor
         self.accion.pop("nombre", None)
         if nombre:
             self.accion["nombre"] = nombre
+        if self._datos()["parametro"]["tipo"] == "segundos":
+            self.actual.setText(acciones.nombre_accion(self.accion))
         self._actualizar_vista_previa()
         self.cambiado.emit(dict(self.accion))
 

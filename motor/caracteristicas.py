@@ -18,7 +18,8 @@ CORAZON_BASE = 9
 DEDOS_LARGOS = {"indice": (5, 8), "corazon": (9, 12), "anular": (13, 16), "menique": (17, 20)}
 
 # Umbrales (proporciones del tamaño de la mano), ajustados a mano
-ESTIRADO = 1.45         # punta a más de 1,45 veces la distancia muñeca-base => dedo estirado
+ANGULO_RECTO = 50       # grados: un dedo más doblado que esto en su articulación no está estirado
+ESTIRADO = 1.3          # y su punta debe estar a más de 1,3 veces la distancia muñeca-base
 PULGAR_ESTIRADO = 0.55  # punta del pulgar lejos de la base del índice => pulgar estirado
 PELLIZCO_MAX = 0.5      # punta pulgar - punta índice; a esta distancia la puntuación llega a 0
 
@@ -32,14 +33,35 @@ def tamano_mano(mundo):
     return distancia(mundo[MUNECA], mundo[CORAZON_BASE]) or 1e-6
 
 
+def angulo(a, b, c):
+    """Ángulo (grados) entre los segmentos a->b y b->c: 0 = en línea recta."""
+    v1 = [b[i] - a[i] for i in range(3)]
+    v2 = [c[i] - b[i] for i in range(3)]
+    n1, n2 = math.hypot(*v1), math.hypot(*v2)
+    if n1 == 0 or n2 == 0:
+        return 0.0
+    coseno = sum(x * y for x, y in zip(v1, v2)) / (n1 * n2)
+    return math.degrees(math.acos(max(-1.0, min(1.0, coseno))))
+
+
 def dedos_estirados(mundo):
-    """Devuelve el conjunto de dedos estirados: {"pulgar", "indice", ...}."""
+    """Devuelve el conjunto de dedos estirados: {"pulgar", "indice", ...}.
+
+    Un dedo largo está estirado si está recto (poco ángulo entre la base, la articulación
+    media y la punta) y además su punta se aleja de la muñeca. El ángulo no depende de
+    cómo esté girada la mano, así que funciona también con la mano inclinada o de lado.
+    """
     escala = tamano_mano(mundo)
     estirados = set()
     for nombre, (base, punta) in DEDOS_LARGOS.items():
-        if distancia(mundo[MUNECA], mundo[punta]) > ESTIRADO * distancia(mundo[MUNECA], mundo[base]):
+        recto = angulo(mundo[base], mundo[base + 1], mundo[punta]) < ANGULO_RECTO
+        lejos = distancia(mundo[MUNECA], mundo[punta]) > ESTIRADO * distancia(mundo[MUNECA], mundo[base])
+        if recto and lejos:
             estirados.add(nombre)
-    if distancia(mundo[PULGAR_PUNTA], mundo[INDICE_BASE]) > PULGAR_ESTIRADO * escala:
+    # Pulgar: su punta lejos de la base del índice y más lejos que su articulación
+    punta_lejos = distancia(mundo[PULGAR_PUNTA], mundo[INDICE_BASE]) > PULGAR_ESTIRADO * escala
+    hacia_fuera = distancia(mundo[PULGAR_PUNTA], mundo[INDICE_BASE]) > distancia(mundo[PULGAR_IP], mundo[INDICE_BASE])
+    if punta_lejos and hacia_fuera:
         estirados.add("pulgar")
     return estirados
 
@@ -58,8 +80,10 @@ def analizar(lectura):
     """
     mundo = lectura["mundo"]
     poses = {}
-    if lectura["etiqueta"] != "None":
-        poses[lectura["etiqueta"]] = lectura["confianza"]
+    gestos_modelo = lectura.get("gestos") or {lectura["etiqueta"]: lectura["confianza"]}
+    for gesto, puntuacion in gestos_modelo.items():
+        if gesto != "None":
+            poses[gesto] = puntuacion
 
     estirados = dedos_estirados(mundo)
     poses[f"Dedos_{len(estirados)}"] = 1.0

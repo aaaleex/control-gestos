@@ -1,4 +1,4 @@
-"""Cámara + MediaPipe Gesture Recognizer (API Tasks).
+﻿"""Cámara + MediaPipe Gesture Recognizer (API Tasks).
 
 Todo se procesa en memoria: los fotogramas no se guardan ni se envían a ningún sitio.
 """
@@ -14,6 +14,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import cv2
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
+from mediapipe.tasks.python.components.processors import ClassifierOptions
 
 # Ruta del modelo relativa a este archivo, para que funcione en cualquier PC
 RUTA_MODELO = Path(__file__).parent.parent / "models" / "gesture_recognizer.task"
@@ -44,7 +45,12 @@ class Reconocedor:
             num_hands=1,
             min_hand_detection_confidence=confianza_minima,
             min_hand_presence_confidence=confianza_minima,
-            min_tracking_confidence=confianza_minima,
+            # El seguimiento de una mano ya encontrada puede ser algo más permisivo:
+            # así no se "pierde" la mano en mitad de un gesto
+            min_tracking_confidence=max(0.3, confianza_minima - 0.2),
+            # Todas las puntuaciones, no solo la mejor: si el modelo duda entre
+            # "sin gesto" y "palma", la palma sigue contando
+            canned_gesture_classifier_options=ClassifierOptions(max_results=8, score_threshold=0.0),
         )
         self.modelo = vision.GestureRecognizer.create_from_options(opciones)
 
@@ -119,11 +125,13 @@ class Reconocedor:
         if not resultado.hand_landmarks:
             return fotograma, None
 
-        mejor = resultado.gestures[0][0]
+        categorias = resultado.gestures[0]
+        mejor = categorias[0]
         alto, ancho = fotograma.shape[:2]
         lectura = {
             "etiqueta": mejor.category_name,
             "confianza": mejor.score,
+            "gestos": {c.category_name: c.score for c in categorias},  # todas las puntuaciones
             "puntos": [(p.x, p.y) for p in resultado.hand_landmarks[0]],
             "mundo": [(p.x, p.y, p.z) for p in resultado.hand_world_landmarks[0]],
             "mano": MANOS.get(resultado.handedness[0][0].category_name),

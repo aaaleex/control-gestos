@@ -26,6 +26,7 @@ from motor.movimiento import Trayectoria, clasificar, umbral_movimiento
 TOLERANCIA = 0.15           # huecos más cortos no rompen una pose mantenida (parpadeos)
 PRIORIDAD_SECUENCIA = 1.0   # segundos mínimos para una pose que forma parte de una secuencia
 MEMORIA = 3.0               # segundos de historial que se guardan
+HISTERESIS = 0.12           # margen por debajo del umbral para seguir contando una pose ya hecha
 
 
 def umbral_pose(sensibilidad):
@@ -60,10 +61,15 @@ class Requisito:
 
 
 def extra(gesto, deteccion, acciones_delicadas):
-    """Tiempo adicional que se exige si la acción es delicada."""
-    if gesto["accion"]["tipo"] in acciones_delicadas:
-        return deteccion.get("extra_delicadas", 1.0)
-    return 0.0
+    """Tiempo adicional que se exige si la acción es delicada.
+
+    acciones_delicadas: conjunto de tipos de acción, o una función accion -> bool
+    (las acciones propias son delicadas si alguno de sus pasos lo es)."""
+    if callable(acciones_delicadas):
+        delicada = acciones_delicadas(gesto["accion"])
+    else:
+        delicada = gesto["accion"]["tipo"] in acciones_delicadas
+    return deteccion.get("extra_delicadas", 1.0) if delicada else 0.0
 
 
 class Detector:
@@ -71,7 +77,8 @@ class Detector:
         # Se guardan referencias: si la interfaz cambia un gesto, se aplica al momento
         self.gestos = gestos
         self.deteccion = deteccion
-        self.acciones_delicadas = set(acciones_delicadas)
+        self.acciones_delicadas = (acciones_delicadas if callable(acciones_delicadas)
+                                   else set(acciones_delicadas))
         self.trayectoria = Trayectoria()
         self.pausa_hasta = 0.0
         self.fin_pausa = 0.0
@@ -160,7 +167,11 @@ class Detector:
                     continue
                 actualizados.add(id(req))
                 mano_ok = req.mano == "cualquiera" or req.mano == lectura["mano"]
-                req.actualizar(mano_ok and poses.get(req.pose, 0) >= req.umbral, ahora)
+                puntuacion = poses.get(req.pose, 0)
+                # Histéresis: una pose que ya se está manteniendo aguanta un poco por debajo del
+                # umbral, para que no "parpadee" al rozarlo
+                umbral = req.umbral - HISTERESIS if req.mantenida(ahora) else req.umbral
+                req.actualizar(mano_ok and puntuacion >= umbral, ahora)
 
         self.disparo_reciente = False
         if ahora < self.pausa_hasta:

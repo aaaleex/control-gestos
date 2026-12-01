@@ -11,7 +11,8 @@ Solo se guardan coordenadas de la mano, nunca imágenes.
 import copy
 import time
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QProgressBar, QPushButton, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxL
 import acciones
 import config as configuracion
 from motor import personalizados as pers
+from motor.camara_hilo import CONEXIONES
 from motor.caracteristicas import etiqueta_principal
 from motor.detector import umbral_pose
 from interfaz.controles import Deslizador
@@ -34,6 +36,38 @@ MUESTRAS_RECOMENDADAS = 5
 MUESTRAS_MINIMAS = 3
 SEGUNDOS_POSE = 0.6        # cuánto se graba de cada muestra de pose
 SEGUNDOS_MOVIMIENTO = 2.5  # tiempo para hacer el movimiento
+
+
+def dibujar_muestra(muestra, tipo, color, color_borde=None, lado=92):
+    """Miniatura de una muestra a partir de sus coordenadas (no hay imágenes guardadas):
+    el esqueleto de la mano en las poses y la trayectoria en los movimientos."""
+    imagen = QPixmap(lado, lado)
+    imagen.fill(Qt.transparent)
+    p = QPainter(imagen)
+    p.setRenderHint(QPainter.Antialiasing)
+    if color_borde:
+        p.setPen(QPen(QColor(color_borde), 5))
+        p.drawRoundedRect(3, 3, lado - 6, lado - 6, 16, 16)
+    puntos = [(x, y) for x, y, *_ in muestra]
+    xs, ys = [x for x, _ in puntos], [y for _, y in puntos]
+    escala = (lado * 0.72) / max(max(xs) - min(xs), max(ys) - min(ys), 1e-6)
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+
+    def a_pixel(x, y):
+        return QPointF(lado / 2 + (x - cx) * escala, lado / 2 + (y - cy) * escala)
+
+    if tipo == "pose":
+        p.setPen(QPen(QColor(color), 3, Qt.SolidLine, Qt.RoundCap))
+        for a, b in CONEXIONES:
+            p.drawLine(a_pixel(*puntos[a]), a_pixel(*puntos[b]))
+    else:
+        p.setPen(QPen(QColor(color), 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        for a, b in zip(puntos, puntos[1:]):
+            p.drawLine(a_pixel(*a), a_pixel(*b))
+        p.setBrush(QColor(color))
+        p.drawEllipse(a_pixel(*puntos[-1]), 5, 5)  # dónde termina el movimiento
+    p.end()
+    return QIcon(imagen)
 
 
 def tarjeta():
@@ -142,21 +176,30 @@ class AsistenteGesto(QWidget):
         self.camara_grabar = VistaCamara("Encendiendo la cámara…")
         capa.addWidget(self.camara_grabar, stretch=3)
         marco, c = tarjeta()
+        self.indicador_mano = QLabel(objectName="indicador_mano")
         self.instrucciones = QLabel(wordWrap=True)
         self.contador = QLabel(objectName="gesto_grande")
         self.puntos_muestras = QLabel(objectName="puntos_muestras")
+        # Miniaturas de las muestras (clic = borrar esa muestra)
+        self.caja_miniaturas = QWidget()
+        self.fila_miniaturas = QHBoxLayout(self.caja_miniaturas)
+        self.fila_miniaturas.setContentsMargins(0, 0, 0, 0)
+        self.fila_miniaturas.setSpacing(6)
+        self.calidad = QLabel(objectName="secundario", wordWrap=True)
         self.estado_grabacion = QLabel(objectName="secundario", wordWrap=True)
-        self.boton_grabar = QPushButton("Grabar muestra", objectName="boton_principal")
-        self.boton_repetir = QPushButton("Repetir la última")
+        self.boton_auto = QPushButton(f"Grabar las {MUESTRAS_RECOMENDADAS} seguidas", objectName="boton_principal")
+        self.boton_grabar = QPushButton("Grabar una muestra")
         self.boton_borrar = QPushButton("Borrar todas")
-        for w in (self.instrucciones, self.contador, self.puntos_muestras, self.estado_grabacion):
+        for w in (self.indicador_mano, self.instrucciones, self.contador, self.puntos_muestras,
+                  self.caja_miniaturas, self.calidad, self.estado_grabacion):
             c.addWidget(w)
         c.addStretch()
-        for w in (self.boton_grabar, self.boton_repetir, self.boton_borrar):
+        for w in (self.boton_auto, self.boton_grabar, self.boton_borrar):
             c.addWidget(w)
         capa.addWidget(marco, stretch=2)
-        self.boton_grabar.clicked.connect(self._empezar_cuenta_atras)
-        self.boton_repetir.clicked.connect(self._repetir_ultima)
+        self.automatico = False
+        self.boton_auto.clicked.connect(self._grabar_seguidas)
+        self.boton_grabar.clicked.connect(lambda: self._empezar_cuenta_atras(3))
         self.boton_borrar.clicked.connect(self._borrar_muestras)
         return contenedor
 
@@ -211,6 +254,7 @@ class AsistenteGesto(QWidget):
     def nuevo(self):
         """Prepara el asistente para crear un gesto desde cero."""
         self.editando = None
+        self.recomendada = None
         self.accion_elegida = {"tipo": "ninguna"}
         self.activar.setChecked(False)
         self.titulo.setText("Crear gesto")
@@ -240,6 +284,7 @@ class AsistenteGesto(QWidget):
         """La página deja de verse: se para la grabación y se apaga la cámara."""
         self.temporizador.stop()
         self.grabando = None
+        self.automatico = False
         self.pedir_camara.emit(False)
 
     def al_entrar(self):
@@ -260,6 +305,7 @@ class AsistenteGesto(QWidget):
     def _ir(self, paso):
         self.temporizador.stop()
         self.grabando = None
+        self.automatico = False
         self.paginas.setCurrentIndex(paso)
         for i, etiqueta in enumerate(self.etiquetas_pasos):
             etiqueta.setProperty("actual", i == paso)
@@ -308,9 +354,13 @@ class AsistenteGesto(QWidget):
         else:
             self.boton_siguiente.setEnabled(True)
         n = len(self.muestras)
-        self.boton_grabar.setEnabled(not self.grabando and not self.temporizador.isActive())
-        self.boton_repetir.setEnabled(n > 0 and not self.grabando)
-        self.boton_borrar.setEnabled(n > 0 and not self.grabando)
+        libre = not self.grabando and not self.temporizador.isActive() and not self.automatico
+        self.boton_grabar.setEnabled(libre)
+        self.boton_auto.setEnabled(libre or self.automatico)
+        self.boton_auto.setText("Parar" if self.automatico else
+                                (f"Grabar las {MUESTRAS_RECOMENDADAS} seguidas" if n == 0 else
+                                 f"Grabar {max(1, MUESTRAS_RECOMENDADAS - n)} más seguidas"))
+        self.boton_borrar.setEnabled(n > 0 and libre)
 
     # ---------- Paso 1: datos ----------
 
@@ -351,13 +401,87 @@ class AsistenteGesto(QWidget):
         # Mismo carácter para hechas y pendientes (solo cambia el color), así miden lo mismo
         hechas = "●" * n
         pendientes = "●" * max(0, MUESTRAS_RECOMENDADAS - n)
-        self.puntos_muestras.setText(f"{hechas}<span style='color:#5b616b'>{pendientes}</span>")
+        self.puntos_muestras.setText(f"{hechas}<span style='color:#aeaeb2'>{pendientes}</span>")
+        self.puntos_muestras.setVisible(n == 0)
+        self._mostrar_miniaturas()
         self._actualizar_botones()
 
-    def _empezar_cuenta_atras(self):
-        self.cuenta = 3
-        self.camara_grabar.superponer("3")
-        self.estado_grabacion.setText("Prepárate…")
+    def _mostrar_miniaturas(self):
+        """Una miniatura por muestra (el esqueleto o la trayectoria). Clic = borrarla.
+        La muestra que menos se parece a las demás se marca si es muy distinta."""
+        while self.fila_miniaturas.count():
+            elemento = self.fila_miniaturas.takeAt(0)
+            if elemento.widget():
+                elemento.widget().deleteLater()
+        tipo = self._tipo()
+        puntuaciones = pers.consistencia(self.muestras, tipo) if tipo != "secuencia" else []
+        rara = None
+        if len(self.muestras) >= 3 and min(puntuaciones) < 0.5:
+            rara = puntuaciones.index(min(puntuaciones))
+        for i, muestra in enumerate(self.muestras):
+            boton = QPushButton(objectName="miniatura", cursor=Qt.PointingHandCursor)
+            boton.setIcon(dibujar_muestra(muestra, tipo, self.config["interfaz"]["color"],
+                                          "#ff3b30" if i == rara else None))
+            boton.setIconSize(QSize(46, 46))
+            boton.setFixedSize(54, 54)
+            boton.setToolTip(f"Muestra {i + 1} · parecido con las demás: {puntuaciones[i]:.0%}\n"
+                             "Clic para borrarla")
+            boton.clicked.connect(lambda _=False, n=i: self._borrar_muestra(n))
+            self.fila_miniaturas.addWidget(boton)
+        self.fila_miniaturas.addStretch()
+        self.caja_miniaturas.setVisible(bool(self.muestras))
+
+        if len(self.muestras) < 2:
+            self.calidad.setText("")
+        elif rara is not None:
+            self.calidad.setText(f"⚠ La muestra {rara + 1} es muy distinta de las demás "
+                                 f"({puntuaciones[rara]:.0%}). Haz clic en ella para borrarla y regrábala.")
+        else:
+            self.calidad.setText(f"✔ Muestras coherentes (parecido medio {sum(puntuaciones) / len(puntuaciones):.0%}).")
+
+    def _borrar_muestra(self, indice):
+        if self.grabando or self.automatico:
+            return
+        del self.muestras[indice]
+        if self._tipo() == "pose" and indice < len(self.etiquetas):
+            del self.etiquetas[indice]
+        if self._tipo() == "movimiento" and indice < len(self.duraciones):
+            del self.duraciones[indice]
+        self.estado_grabacion.setText(f"Muestra {indice + 1} borrada.")
+        self._mostrar_progreso()
+
+    def _grabar_seguidas(self):
+        """Graba las muestras que faltan una detrás de otra, sin tener que pulsar cada vez."""
+        if self.automatico:
+            self.automatico = False
+            self.temporizador.stop()
+            self.camara_grabar.superponer("")
+            self.estado_grabacion.setText("Parado.")
+            self._actualizar_botones()
+            return
+        self.automatico = True
+        self._empezar_cuenta_atras(3)
+
+    def _siguiente_automatica(self):
+        """Tras una muestra en modo seguido: pausa breve para recolocar la mano, y otra."""
+        if not self.automatico:
+            return
+        if len(self.muestras) >= MUESTRAS_RECOMENDADAS:
+            self.automatico = False
+            self.estado_grabacion.setText("✔ Listo. Pulsa «Siguiente» para probarlo.")
+            self._actualizar_botones()
+            return
+        consejo = "Mueve un poco la mano (más cerca, más lejos, algo girada)" if self._tipo() == "pose" \
+            else "Vuelve a la posición de inicio"
+        self.estado_grabacion.setText(f"✔ Muestra grabada. {consejo}…")
+        self._actualizar_botones()
+        QTimer.singleShot(900, lambda: self.automatico and self._empezar_cuenta_atras(2))
+
+    def _empezar_cuenta_atras(self, segundos=3):
+        self.cuenta = segundos
+        self.camara_grabar.superponer(str(segundos))
+        if not self.automatico:
+            self.estado_grabacion.setText("Prepárate…")
         self.temporizador.start()
         self._actualizar_botones()
 
@@ -401,6 +525,7 @@ class AsistenteGesto(QWidget):
             self.etiquetas.append(max(set(etiquetas), key=etiquetas.count))
             self.estado_grabacion.setText("✔ Muestra grabada.")
         self._mostrar_progreso()
+        self._siguiente_automatica()
 
     def _terminar_movimiento(self, ahora):
         self.grabando = None
@@ -417,19 +542,11 @@ class AsistenteGesto(QWidget):
             self.estado_grabacion.setText("✔ Muestra grabada.")
         self.seguidor.vaciar()
         self._mostrar_progreso()
-
-    def _repetir_ultima(self):
-        if self.muestras:
-            self.muestras.pop()
-            if self.etiquetas and self._tipo() == "pose":
-                self.etiquetas.pop()
-            if self.duraciones and self._tipo() == "movimiento":
-                self.duraciones.pop()
-        self.estado_grabacion.setText("Última muestra borrada.")
-        self._mostrar_progreso()
+        self._siguiente_automatica()
 
     def _borrar_muestras(self):
         self.muestras, self.etiquetas, self.duraciones = [], [], []
+        self.automatico = False
         if hasattr(self, "estado_grabacion"):
             self.estado_grabacion.setText("")
             self._mostrar_progreso()
@@ -452,15 +569,25 @@ class AsistenteGesto(QWidget):
         self.barra_parecido.setValue(0)
         self.texto_parecido.setText("—")
         self.reconocido.setText("")
-        self._actualizar_umbral(self.sensibilidad.valor())
-        avisos = pers.parecidos(self._gesto_provisional(), self.config["gestos"], self.etiquetas,
-                                configuracion.NOMBRES_GESTOS)
+        gesto = self._gesto_provisional()
+        avisos = pers.parecidos(gesto, self.config["gestos"], self.etiquetas, configuracion.NOMBRES_GESTOS)
         self.textos_avisos = [f"⚠ Se parece mucho a «{nombre}» ({p:.0%})." for nombre, p in avisos]
         self.avisos.setText("\n".join(self.textos_avisos))
         self.avisos.setVisible(bool(avisos))
+        # Sensibilidad recomendada según lo parecidas que son tus muestras y los otros gestos
+        if not self.editando or self.muestras:
+            recomendada = pers.sensibilidad_recomendada(pers.consistencia(gesto["muestras"], gesto["tipo"]),
+                                                        max((p for _, p in avisos), default=0.0))
+            self.recomendada = recomendada
+            self.sensibilidad.poner(recomendada)
+        self._actualizar_umbral(self.sensibilidad.valor())
 
     def _actualizar_umbral(self, sensibilidad):
-        self.texto_umbral.setText(f"Se reconoce a partir de {umbral_pose(sensibilidad):.0%} de parecido")
+        texto = f"Se reconoce a partir de {umbral_pose(sensibilidad):.0%} de parecido"
+        if getattr(self, "recomendada", None) is not None:
+            texto += ("  ·  recomendada según tus muestras" if abs(sensibilidad - self.recomendada) < 0.01
+                      else f"  ·  recomendada: {self.recomendada:.0%}")
+        self.texto_umbral.setText(texto)
 
     def _probar(self, datos, ahora):
         gesto = self._gesto_provisional()
@@ -553,6 +680,14 @@ class AsistenteGesto(QWidget):
     def al_mano(self, datos):
         ahora = time.monotonic()
         paso = self.paginas.currentIndex()
+        if paso == 1:
+            if datos:
+                mano = datos["lectura"]["mano"]
+                self.indicador_mano.setText(f"✋  Mano {mano} detectada")
+                self.indicador_mano.setStyleSheet("background: rgba(52,199,89,0.16); color: #1f8f3a;")
+            else:
+                self.indicador_mano.setText("No se ve la mano: ponla delante de la cámara")
+                self.indicador_mano.setStyleSheet("background: rgba(142,142,147,0.16);")
         if paso == 1 and self.grabando:
             self._recoger(datos, ahora)
         elif paso == 2:

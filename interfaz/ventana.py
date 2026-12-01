@@ -7,7 +7,9 @@ from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QLis
 
 from interfaz import cristal
 from interfaz.asistente_gesto import AsistenteGesto
-from interfaz.estilos import colores
+from interfaz.estilos import TEMAS_CLAROS, colores
+from interfaz.modo_pantalla import PaginaModoPantalla
+from interfaz.pagina_acciones import PaginaAcciones
 from interfaz.pagina_ajustes import PaginaAjustes
 from interfaz.pagina_apariencia import PaginaApariencia
 from interfaz.pagina_gestos import PaginaGestos
@@ -18,6 +20,8 @@ MENU = [
     ("", "Inicio"),       # casa
     ("", "Gestos"),       # lista
     ("", "Crear gesto"),  # más
+    ("", "Acciones"),     # rayo
+    ("", "Modo pantalla"),  # pantalla completa
     ("", "Apariencia"),   # paleta
     ("", "Ajustes"),      # engranaje
 ]
@@ -91,6 +95,10 @@ class VentanaPrincipal(QMainWindow):
         self.paginas.addWidget(self.gestos)
         self.asistente = AsistenteGesto(config)
         self.paginas.addWidget(self.asistente)
+        self.acciones = PaginaAcciones(config)
+        self.paginas.addWidget(self.acciones)
+        self.modo_pantalla = PaginaModoPantalla(config)
+        self.paginas.addWidget(self.modo_pantalla)
         self.apariencia = PaginaApariencia(config)
         self.paginas.addWidget(self.apariencia)
         self.ajustes = PaginaAjustes(config, camara_activa)
@@ -103,9 +111,10 @@ class VentanaPrincipal(QMainWindow):
     def aplicar_tema(self):
         """Cristal de Windows (si el tema es Liquid Glass) e iconos del menú con el color del tema."""
         tema = self.config["interfaz"]["tema"]
-        con_cristal = cristal.aplicar(self, tema == "cristal", oscuro=tema != "claro")
+        es_cristal = tema in ("cristal", "cristal_oscuro")
+        con_cristal = cristal.aplicar(self, es_cristal, oscuro=tema not in TEMAS_CLAROS)
         # Sin cristal (Windows 10...) el tema Liquid Glass usa un fondo degradado
-        self.raiz.setProperty("sin_cristal", tema == "cristal" and not con_cristal)
+        self.raiz.setProperty("sin_cristal", es_cristal and not con_cristal)
         self.raiz.style().unpolish(self.raiz)
         self.raiz.style().polish(self.raiz)
         color_iconos = colores(tema)["secundario"]
@@ -120,7 +129,8 @@ class VentanaPrincipal(QMainWindow):
             self.asistente.al_entrar()
 
     def ir_a(self, pagina):
-        """Cambia de página: 0 Inicio, 1 Gestos, 2 Crear gesto, 3 Apariencia, 4 Ajustes."""
+        """Cambia de página: 0 Inicio, 1 Gestos, 2 Crear gesto, 3 Acciones, 4 Modo pantalla,
+        5 Apariencia, 6 Ajustes."""
         self.menu.setCurrentRow(pagina)
 
     def creando_gesto(self):

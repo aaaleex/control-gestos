@@ -125,7 +125,11 @@ Cada gesto tiene un interruptor y se ajusta al momento:
 - **Probar la acción ahora**, **Duplicar**, y en los tuyos (★) **renombrar**, **Regrabar** y **Borrar**.
 - **Importar… / Exportar…** tus gestos a un archivo `.json`.
 
-**Acciones** (más de 50, agrupadas en el desplegable):
+**Acción del gesto:** pulsa **Cambiar…** y se abre un selector con buscador (escribe «volumen»,
+«pestaña», «abrir»…), todas las acciones agrupadas con su descripción y, arriba del todo, tus
+acciones propias (★). Si la acción necesita algo (las teclas, el juego, la web…), se pide debajo.
+
+**Acciones** (más de 50):
 
 | Grupo | Acciones |
 |---|---|
@@ -155,21 +159,52 @@ Un asistente de cuatro pasos:
 
 1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (una
    trayectoria, p. ej. un círculo) o *secuencia* de dos poses (predefinidas o tuyas).
-2. **Grabar:** 5 muestras (mínimo 3) con cuenta atrás. En las poses, mueve un poco la mano entre
-   muestras (más cerca, más lejos, algo girada); en los movimientos, empieza y termina con la mano
-   quieta un instante.
-3. **Probar:** haz el gesto y mira el parecido en directo; ajusta la sensibilidad. Si se parece
+2. **Grabar:** pulsa **Grabar las 5 seguidas** y ve haciendo el gesto tras cada cuenta atrás (o
+   graba una a una). En las poses, mueve un poco la mano entre muestras (más cerca, más lejos, algo
+   girada); en los movimientos, empieza y termina con la mano quieta un instante. Arriba ves si se
+   detecta la mano. Cada muestra sale como una **miniatura** (el esqueleto o la trayectoria): clic
+   en una para borrarla. Si una muestra es muy distinta de las demás, se marca en rojo.
+3. **Probar:** haz el gesto y mira el parecido en directo. La **sensibilidad recomendada** se pone
+   sola según lo parecidas que son tus muestras y lo cerca que está de otros gestos. Si se parece
    demasiado a otro gesto (tuyo o predefinido), te avisa.
 4. **Acción:** elige qué hace y guárdalo. Viene desactivado salvo que marques *Activar el gesto
    al guardarlo*.
 
 Mientras estás en esta página **no se ejecuta ninguna acción**.
 
+### Acciones (tus acciones de varios pasos)
+
+Crea acciones que hacen varias cosas seguidas, p. ej. *Modo música* = abrir Spotify → esperar 4 s
+→ reproducir. **Nueva acción** (o una de las *ideas para empezar*), ponle nombre, añade pasos
+(**＋ Paso** abre el selector de acciones; **＋ Esperar** añade una pausa), ordénalos con ↑ ↓ y
+pruébala con **▶ Probar ahora**. Luego asígnala a un gesto: en *Gestos → Acción → Cambiar…* sale
+arriba con ★. Si algún paso es delicado, la acción entera lo es. Al exportar un gesto, sus
+acciones propias van con él.
+
+### Modo pantalla (experimental)
+
+Controla el ordenador con la mano: tu imagen ocupa toda la pantalla, semitransparente y siempre
+visible, pero los clics la atraviesan (no estorba). Se activa a mano en la página **Modo pantalla**
+o con `Ctrl+Alt+M`, que también sirve para salir en cualquier momento.
+
+| Gesto | Qué hace |
+|---|---|
+| Mover la mano | Mueve el puntero (el punto entre el pulgar y el índice) |
+| 👌 Pulgar + índice | Clic. Mantén pellizcado y mueve para **arrastrar** (p. ej. una ventana por su barra) |
+| Pulgar + corazón | Clic derecho |
+| Pulgar + anular y subir/bajar la mano | Scroll |
+
+La parte de la imagen que ves es justo la que usa el puntero: tu dedo en pantalla está donde está
+el puntero. Ajustes: cuánto se ve tu imagen, suavizado del puntero (más = más estable, menos =
+más rápido) y margen (más = llegas a las esquinas moviendo menos la mano). Mientras está activo,
+los gestos normales no ejecutan acciones.
+
 ### Apariencia
 
-Tema **Liquid Glass** (el principal: en Windows 11 la ventana es de cristal y deja ver, desenfocado,
-lo que hay detrás; en Windows 10 usa un degradado), oscuro o claro, color principal, mostrar la
-cámara y el esqueleto de la mano, una **vista
+Tema **Liquid Glass** (el principal, claro e inspirado en iOS: en Windows 11 la ventana es de
+cristal esmerilado y deja ver, desenfocado, lo que hay detrás; en Windows 10 usa un degradado),
+Liquid Glass oscuro, oscuro o claro, color principal (los de iOS), mostrar la cámara y el
+esqueleto de la mano, una **vista
 flotante** de la cámara (tamaño y esquina) y un **aviso flotante** al ejecutar una acción
 (activable, con esquina y duración). Las ventanas flotantes no te quitan el foco.
 
@@ -212,13 +247,19 @@ motor/
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
-  personalizados.py     gestos grabados: normalizar, comparar poses y trayectorias (DTW), parecidos
+  personalizados.py     gestos grabados: normalizar, comparar poses y trayectorias (DTW), parecidos,
+                        consistencia de las muestras y sensibilidad recomendada
+  suavizado.py          suaviza las poses entre fotogramas (un fotograma malo no rompe el gesto)
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
+  modo_pantalla.py      modo pantalla: puntero con la mano, pellizcos (clic, arrastrar, scroll)
 interfaz/
   ventana.py            ventana principal con menú lateral
-  pagina_inicio.py, pagina_gestos.py, asistente_gesto.py, pagina_apariencia.py, pagina_ajustes.py
-  editor_accion.py      editor de acciones: desplegable agrupado, captura de teclas, lista de juegos
+  pagina_inicio.py, pagina_gestos.py, asistente_gesto.py, pagina_acciones.py,
+  pagina_apariencia.py, pagina_ajustes.py
+  modo_pantalla.py      la imagen a pantalla completa (deja pasar el ratón) y su página
+  editor_accion.py      editor y selector de acciones (con buscador), captura de teclas, lista de juegos
   cristal.py            efecto cristal de Windows 11 para el tema Liquid Glass
+  estilos_cristal.py    tema Liquid Glass (claro y oscuro)
   flotantes.py          aviso flotante y vista flotante de la cámara
   bandeja.py            icono de la bandeja del sistema
   controles.py          interruptor, deslizador y captura de atajos
@@ -230,9 +271,12 @@ tests/                  pruebas sin cámara (manos sintéticas): detector, carac
 
 - La cámara y el reconocimiento van en su propio hilo; las acciones se ejecutan en el de la
   interfaz. Desactivado, el hilo de cámara duerme esperando un aviso: sin cámara y sin consumo.
-- Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano)
-  y comparan distancias con el tamaño de la propia mano: no dependen de dónde esté la mano ni de
-  lo lejos que esté. Si el modelo duda pero hay 5 dedos estirados, cuenta como palma; con 0, puño.
+- Las poses calculadas usan los puntos 3D "mundo" de MediaPipe (en metros, centrados en la mano):
+  un dedo está estirado si está **recto** (ángulo pequeño en su articulación) y su punta se aleja de
+  la muñeca. No depende de dónde esté la mano, de lo lejos que esté ni de si está girada. Si el
+  modelo duda pero hay 5 dedos estirados, cuenta como palma; con 0, puño.
+- Las puntuaciones de cada pose se **suavizan** entre fotogramas y tienen **histéresis** (una pose
+  que ya se mantiene aguanta un poco por debajo del umbral): menos parpadeos y gestos perdidos.
 - Los gestos personalizados se comparan con tus muestras: los puntos normalizados (muñeca en el
   origen, divididos por el tamaño de la mano, y la izquierda reflejada) en las poses, y la forma de
   la trayectoria con DTW en los movimientos. Un movimiento cuenta al terminarlo (al pararse la mano).

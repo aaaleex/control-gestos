@@ -11,6 +11,7 @@ Para añadir una acción nueva:
 import ctypes
 import os
 import subprocess
+import threading
 import time
 import webbrowser
 from pathlib import Path
@@ -275,6 +276,74 @@ def ninguna(accion):
     return None
 
 
+# ---------- Acciones propias (varios pasos seguidos) ----------
+
+# La aplicación pone aquí la lista config["acciones_propias"] (la misma, no una copia):
+# [{"id", "nombre", "pasos": [{"tipo": ..., "valor": ...}, {"tipo": "esperar", "valor": "1"}]}]
+acciones_propias = []
+PAUSA_ENTRE_PASOS = 0.08  # segundos: da tiempo a Windows entre un paso y el siguiente
+
+
+def buscar_propia(propia_id):
+    return next((a for a in acciones_propias if a["id"] == propia_id), None)
+
+
+def _pasos_de(accion):
+    propia = buscar_propia(accion.get("valor")) if accion["tipo"] == "mi_accion" else None
+    return [p for p in propia["pasos"] if p["tipo"] != "mi_accion"] if propia else []
+
+
+def es_delicada(accion):
+    """¿Hay que mantener el gesto más tiempo? Una acción propia lo es si algún paso lo es."""
+    if accion["tipo"] == "mi_accion":
+        return any(p["tipo"] in DELICADAS for p in _pasos_de(accion))
+    return accion["tipo"] in DELICADAS
+
+
+def necesita_revision(accion):
+    """¿Abre o ejecuta cosas? (al importar, llega marcada para revisar)"""
+    if accion["tipo"] == "mi_accion":
+        return any(ACCIONES.get(p["tipo"], {}).get("revisar_al_importar") for p in _pasos_de(accion))
+    return ACCIONES.get(accion["tipo"], {}).get("revisar_al_importar", False)
+
+
+def esperar(accion):
+    return None  # solo tiene sentido dentro de una acción propia (ver _ejecutar_pasos)
+
+
+def _ejecutar_pasos(pasos):
+    """Ejecuta los pasos en orden, en un hilo aparte (las esperas no congelan la ventana)."""
+    import pythoncom
+    pythoncom.CoInitialize()  # las acciones de ventanas usan COM, que lo necesita en cada hilo
+    try:
+        for paso in pasos:
+            if paso["tipo"] == "esperar":
+                time.sleep(_segundos(paso.get("valor")))
+            else:
+                ejecutar(paso)
+                time.sleep(PAUSA_ENTRE_PASOS)
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def _segundos(valor, por_defecto=0.5):
+    try:
+        return min(30.0, max(0.0, float(str(valor).replace(",", "."))))
+    except ValueError:
+        return por_defecto
+
+
+def ejecutar_mi_accion(accion):
+    propia = buscar_propia(accion.get("valor"))
+    if propia is None:
+        return "Esa acción propia ya no existe"
+    pasos = [dict(p) for p in _pasos_de(accion)]
+    if not pasos:
+        return f"«{propia['nombre']}» no tiene pasos"
+    threading.Thread(target=_ejecutar_pasos, args=(pasos,), daemon=True).start()
+    return f"{propia['nombre']} ({len(pasos)} paso{'s' if len(pasos) != 1 else ''})"
+
+
 # ---------- Catálogo ----------
 
 def _accion(nombre, funcion, grupo, descripcion="", delicada=False, parametro=None,
@@ -400,13 +469,26 @@ ACCIONES = {
     # control-gestos
     "desactivar_reconocimiento": _accion("Desactivar el reconocimiento", desactivar_reconocimiento,
                                          "control-gestos", "Apaga la cámara (vuelve con el atajo)."),
-}
 
-GRUPOS = list(dict.fromkeys(a["grupo"] for a in ACCIONES.values()))
+    # Especiales: no salen como tales en el selector
+    "mi_accion": _accion("Acción propia", ejecutar_mi_accion, "Mis acciones",
+                         "Una de tus acciones de varios pasos (página Acciones).",
+                         parametro=_param("mi_accion", "Acción propia")),
+    "esperar": _accion("Esperar", esperar, "Pasos", "Pausa entre dos pasos de una acción propia.",
+                       parametro=_param("segundos", "Segundos")),
+}
+ESPECIALES = {"mi_accion", "esperar"}
+
+GRUPOS = list(dict.fromkeys(a["grupo"] for t, a in ACCIONES.items() if t not in ESPECIALES))
 DELICADAS = {tipo for tipo, a in ACCIONES.items() if a["delicada"]}
 
 
 def nombre_accion(accion):
+    if accion["tipo"] == "mi_accion":
+        propia = buscar_propia(accion.get("valor"))
+        return f"★ {propia['nombre']}" if propia else "★ (acción propia borrada)"
+    if accion["tipo"] == "esperar":
+        return f"Esperar {_segundos(accion.get('valor')):g} s"
     datos = ACCIONES.get(accion["tipo"])
     nombre = datos["nombre"] if datos else accion["tipo"]
     if accion.get("valor"):
@@ -423,7 +505,8 @@ def ejecutar(accion):
     if datos is None:
         return f"Acción desconocida: {accion['tipo']}"
     parametro = datos["parametro"]
-    if parametro and parametro["tipo"] != "numero" and not str(accion.get("valor", "")).strip():
+    opcional = parametro and parametro["tipo"] in ("numero", "segundos")
+    if parametro and not opcional and not str(accion.get("valor", "")).strip():
         return f"Falta configurar: {parametro['etiqueta']}"
     try:
         return datos["funcion"](accion)

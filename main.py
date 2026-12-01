@@ -1,4 +1,4 @@
-"""control-gestos: reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
+﻿"""control-gestos: reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
 
 - Ventana con interfaz gráfica (PySide6) y un icono en la bandeja del sistema.
 - Arranca DESACTIVADO: la cámara solo se enciende al activarlo.
@@ -22,8 +22,9 @@ import inicio_windows
 import instancia
 from atajos import Atajos, legible
 from interfaz.bandeja import Bandeja, crear_icono
-from interfaz.estilos import hoja_de_estilos
+from interfaz.estilos import colores, hoja_de_estilos
 from interfaz.flotantes import AvisoFlotante, VistaFlotante
+from interfaz.modo_pantalla import ModoPantalla
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 
@@ -51,6 +52,7 @@ class Aplicacion(QObject):
     # Los atajos llegan desde el hilo de pynput; con señales pasan al hilo de la interfaz
     atajo_alternar = Signal()
     atajo_salir = Signal()
+    atajo_modo = Signal()
 
     def __init__(self, app, huella=""):
         super().__init__()
@@ -63,9 +65,12 @@ class Aplicacion(QObject):
         self.bandeja = Bandeja(self.config)
         self.aviso = AvisoFlotante(self.config)
         self.vista = VistaFlotante(self.config)
+        self.modo = ModoPantalla(self.config)
+        acciones.acciones_propias = self.config["acciones_propias"]  # la misma lista, no una copia
         self.atajos = None
         self.aviso_bandeja_mostrado = False
         self.camara_por_asistente = False
+        self.camara_por_modo = False
         self.aplicar_apariencia()
 
         # Guardar poco después de cada cambio (agrupa los cambios seguidos de un deslizador)
@@ -96,6 +101,10 @@ class Aplicacion(QObject):
         h.camara_encendida.connect(asistente.al_cambiar_camara)
         h.camara_encendida.connect(self.vista.al_cambiar_camara)
         h.error.connect(self.al_error)
+        # Modo pantalla
+        h.fotograma.connect(self.modo.al_fotograma)
+        h.mano.connect(self.modo.al_mano)
+        h.camara_encendida.connect(lambda encendida: encendida or self.modo.desactivar())
 
     def _conectar_paginas(self):
         guardar = self.temporizador_guardar.start
@@ -112,6 +121,17 @@ class Aplicacion(QObject):
 
         v.asistente.pedir_camara.connect(self.camara_para_asistente)
         v.asistente.guardado.connect(self.al_guardar_gesto)
+
+        v.acciones.cambiado.connect(guardar)
+        v.acciones.cambiado.connect(self.inicio.actualizar_activos)
+        v.acciones.cambiado.connect(v.gestos.refrescar_textos)
+        v.acciones.probar.connect(self.probar_accion)
+        v.acciones.pausar_atajos.connect(self.pausar_atajos)
+
+        v.modo_pantalla.alternar.connect(self.modo.alternar)
+        v.modo_pantalla.cambiado.connect(guardar)
+        self.modo.cambiado.connect(self.al_cambiar_modo)
+        self.modo.pedir_camara.connect(self.camara_para_modo)
 
         v.apariencia.cambiado.connect(guardar)
         v.apariencia.aplicar.connect(self.aplicar_apariencia)
@@ -135,6 +155,7 @@ class Aplicacion(QObject):
         self.ventana.ajuste_cambiado.connect(self.temporizador_guardar.start)
         self.atajo_alternar.connect(self.alternar)
         self.atajo_salir.connect(self.salir)
+        self.atajo_modo.connect(self.modo.alternar)
 
     def iniciar(self):
         self.hilo.start()
@@ -169,6 +190,7 @@ class Aplicacion(QObject):
             self.atajos = Atajos({
                 atajos["activar_desactivar"]: self.atajo_alternar.emit,
                 atajos["salir"]: self.atajo_salir.emit,
+                atajos["modo_pantalla"]: self.atajo_modo.emit,
             })
             self.atajos.iniciar()
         except ValueError as error:
@@ -187,7 +209,8 @@ class Aplicacion(QObject):
     # ---------- Estado ----------
 
     def alternar(self):
-        self.camara_por_asistente = False  # a partir de ahora la cámara la controla el usuario
+        # a partir de ahora la cámara la controla el usuario
+        self.camara_por_asistente = self.camara_por_modo = False
         self.hilo.activar(not self.hilo.esta_activo())
 
     def al_cambiar_estado(self, activo):
@@ -208,6 +231,8 @@ class Aplicacion(QObject):
         if self.ventana.creando_gesto():
             log.info("%s reconocido, pero no se ejecuta: estás creando un gesto", gesto["nombre"])
             return
+        if self.modo.activo:
+            return  # en el modo pantalla la mano controla el ratón: nada de acciones
         resultado = acciones.ejecutar(gesto["accion"])
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
         self.inicio.anadir_historial(gesto["nombre"], texto)
@@ -219,6 +244,21 @@ class Aplicacion(QObject):
         # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
         QTimer.singleShot(300, lambda: self.inicio.anadir_historial(
             "Prueba", acciones.ejecutar(accion) or f"{acciones.nombre_accion(accion)} (sin efecto)"))
+
+    # ---------- Modo pantalla ----------
+
+    def camara_para_modo(self, encender):
+        if encender and not self.hilo.esta_activo():
+            self.camara_por_modo = True
+            self.hilo.activar(True)
+        elif not encender and self.camara_por_modo:
+            self.camara_por_modo = False
+            self.hilo.activar(False)
+
+    def al_cambiar_modo(self, activo):
+        self.hilo.forzar_imagen = activo
+        self.ventana.modo_pantalla.mostrar_activo(activo)
+        log.info("Modo pantalla %s", "ACTIVADO" if activo else "desactivado")
 
     # ---------- Asistente ----------
 
@@ -248,6 +288,7 @@ class Aplicacion(QObject):
         """Aplica al momento el tema, el color y las ventanas flotantes."""
         interfaz = self.config["interfaz"]
         self.app.setProperty("tema", interfaz["tema"])  # lo consultan los diálogos
+        self.app.setProperty("color_apagado", colores(interfaz["tema"])["apagado"])  # interruptores
         self.app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
         self.ventana.aplicar_tema()
         activo = self.hilo.esta_activo()
@@ -309,6 +350,7 @@ class Aplicacion(QObject):
             self.temporizador_guardar.stop()
             configuracion.guardar(self.config)
         self.pausar_atajos(True)
+        self.modo.desactivar()  # suelta el ratón si estaba pulsado
         self.hilo.detener()  # libera la cámara y el modelo
         self.bandeja.hide()
         self.vista.hide()
@@ -331,7 +373,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("control-gestos")
     app.setQuitOnLastWindowClosed(False)  # cerrar la ventana no cierra el programa
-    app.setWindowIcon(crear_icono("#3ddc84"))
+    app.setWindowIcon(crear_icono("#0a84ff"))
 
     huella = instancia.huella_codigo()
     if not instancia.preparar_arranque(huella):

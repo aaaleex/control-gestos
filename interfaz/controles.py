@@ -1,32 +1,36 @@
 """Controles pequeños reutilizables: interruptor y deslizador con valor."""
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QPushButton, QSlider, QWidget
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QHBoxLayout, QLabel, QPushButton,
+                               QSlider, QWidget)
 
 
 class Interruptor(QAbstractButton):
     """Interruptor encendido/apagado con forma de píldora."""
 
-    def __init__(self, color="#3ddc84", parent=None):
+    def __init__(self, color="#0a84ff", parent=None):
         super().__init__(parent)
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.color = color
 
     def sizeHint(self):
-        return QSize(40, 22)
+        return QSize(46, 28)  # proporciones del interruptor de iOS
 
     def paintEvent(self, evento):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         rect = QRectF(1, 1, self.width() - 2, self.height() - 2)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(self.color if self.isChecked() else "#5b616b"))
+        apagado = QApplication.instance().property("color_apagado") or "#5b616b"
+        p.setBrush(QColor(self.color if self.isChecked() else apagado))
         p.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
-        lado = rect.height() - 6
-        x = rect.right() - lado - 3 if self.isChecked() else rect.left() + 3
-        p.setBrush(QColor("white"))
+        lado = rect.height() - 4
+        x = rect.right() - lado - 2 if self.isChecked() else rect.left() + 2
+        p.setBrush(QColor(0, 0, 0, 35))  # sombra suave de la bolita
         p.drawEllipse(QRectF(x, rect.top() + 3, lado, lado))
+        p.setBrush(QColor("white"))
+        p.drawEllipse(QRectF(x, rect.top() + 2, lado, lado))
 
 
 class CapturaAtajo(QPushButton):
