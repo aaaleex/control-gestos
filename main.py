@@ -28,6 +28,9 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
+from servicios import presets
+from servicios.deshacer import Deshacer
+from servicios.estadisticas import Estadisticas
 
 NOMBRE_INSTANCIA = instancia.NOMBRE
 RUTA_LOG = configuracion.CARPETA_DATOS / "control-gestos.log"
@@ -54,6 +57,8 @@ class Aplicacion(QObject):
     atajo_alternar = Signal()
     atajo_salir = Signal()
     atajo_modo = Signal()
+    atajo_deshacer = Signal()
+    atajo_chuleta = Signal()
 
     def __init__(self, app, huella=""):
         super().__init__()
@@ -62,7 +67,9 @@ class Aplicacion(QObject):
         self.config = configuracion.cargar()
         self.hilo = HiloCamara(self.config)
         self.hilo.esqueleto_en_imagen = False  # lo dibuja la interfaz, en cristal
-        self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo)
+        self.estadisticas = Estadisticas(configuracion.RUTA_ESTADISTICAS)
+        self.deshacer = Deshacer(acciones.ejecutar)
+        self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo, self.estadisticas)
         self.inicio = self.ventana.inicio
         self.bandeja = Bandeja(self.config)
         self.aviso = AvisoFlotante(self.config)
@@ -71,13 +78,23 @@ class Aplicacion(QObject):
         acciones.acciones_propias = self.config["acciones_propias"]  # la misma lista, no una copia
         self.atajos = None
         self.aviso_bandeja_mostrado = False
-        self.camara_por_asistente = False
-        self.camara_por_modo = False
+        # Quién ha encendido la cámara por su cuenta (asistente, práctica, tutorial, modo
+        # pantalla): la apaga al terminar, salvo que el usuario la haya activado
+        self.camara_prestada = set()
         self.aplicar_apariencia()
 
         # Guardar poco después de cada cambio (agrupa los cambios seguidos de un deslizador)
         self.temporizador_guardar = QTimer(singleShot=True, interval=400)
         self.temporizador_guardar.timeout.connect(lambda: configuracion.guardar(self.config))
+        # Las estadísticas se guardan cada poco si han cambiado (y al salir)
+        self.estadisticas_cambiadas = False
+        self.temporizador_estadisticas = QTimer(interval=15000)
+        self.temporizador_estadisticas.timeout.connect(self._guardar_estadisticas)
+        self.temporizador_estadisticas.start()
+        # El botón Deshacer caduca solo: se revisa de vez en cuando
+        self.temporizador_deshacer = QTimer(interval=5000)
+        self.temporizador_deshacer.timeout.connect(self._actualizar_deshacer)
+        self.temporizador_deshacer.start()
 
         self._conectar_hilo()
         self._conectar_paginas()
@@ -108,6 +125,16 @@ class Aplicacion(QObject):
         h.camara_encendida.connect(asistente.al_cambiar_camara)
         h.camara_encendida.connect(self.vista.al_cambiar_camara)
         h.error.connect(self.al_error)
+        # Práctica y tutorial
+        practica, tutorial = self.ventana.practica, self.ventana.tutorial
+        h.fotograma.connect(practica.al_fotograma)
+        h.mano.connect(lambda mano: practica.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        h.camara_encendida.connect(practica.al_cambiar_camara)
+        h.fotograma.connect(tutorial.al_fotograma)
+        h.mano.connect(tutorial.al_mano)
+        h.deteccion.connect(tutorial.al_deteccion)
+        h.camara_encendida.connect(tutorial.al_cambiar_camara)
+        h.error.connect(tutorial.al_error)
         # Modo pantalla
         h.fotograma.connect(self.modo.al_fotograma)
         h.mano.connect(self.modo.al_mano)
@@ -118,6 +145,17 @@ class Aplicacion(QObject):
         v = self.ventana
         self.inicio.pedir_alternar.connect(self.alternar)
         self.inicio.pedir_gestos.connect(lambda: v.ir_a(1))
+        self.inicio.pedir_deshacer.connect(self.deshacer_ultima)
+        v.pedir_deshacer.connect(self.deshacer_ultima)
+
+        v.practica.pedir_camara.connect(lambda encender: self.camara_para("practica", encender))
+        v.practica.resultado.connect(self._resultado_practica)
+        v.tutorial.pedir_camara.connect(lambda encender: self.camara_para("tutorial", encender))
+        v.tutorial.preset_elegido.connect(self.aplicar_preset)
+        v.tutorial.terminado.connect(self._tutorial_terminado)
+        v.paleta.elegido.connect(self.ir_a_destino)
+        if v.estadisticas is not None:
+            v.estadisticas.borradas.connect(self._guardar_estadisticas_ya)
 
         v.gestos.cambiado.connect(guardar)
         v.gestos.cambiado.connect(self.inicio.actualizar_activos)
@@ -142,8 +180,7 @@ class Aplicacion(QObject):
 
         v.apariencia.cambiado.connect(guardar)
         v.apariencia.aplicar.connect(self.aplicar_apariencia)
-        v.apariencia.probar_aviso.connect(
-            lambda: self.aviso.mostrar("Así se verá el aviso", "Gesto de ejemplo"))
+        v.apariencia.probar_aviso.connect(self.probar_aviso)
 
         v.ajustes.cambiado.connect(guardar)
         v.ajustes.atajos_cambiados.connect(self.crear_atajos)
@@ -165,6 +202,9 @@ class Aplicacion(QObject):
         self.atajo_alternar.connect(self.alternar)
         self.atajo_salir.connect(self.salir)
         self.atajo_modo.connect(self.modo.alternar)
+        self.atajo_deshacer.connect(self.deshacer_ultima)
+        self.atajo_chuleta.connect(self.abrir_chuleta)
+        self.bandeja.pedir_chuleta.connect(self.abrir_chuleta)
 
     def iniciar(self):
         self.hilo.start()
@@ -173,6 +213,8 @@ class Aplicacion(QObject):
         if not self.config["interfaz"]["iniciar_minimizado"]:
             self.ventana.mostrar()
             self.ventana.aplicar_tema()  # ya existe en Windows: poner su fondo de cristal
+            if not self.config["interfaz"]["tutorial_visto"]:
+                QTimer.singleShot(600, self.ventana.tutorial.abrir)
         self._crear_accesos_la_primera_vez()
         log.info("control-gestos iniciado (desactivado)")
 
@@ -201,6 +243,8 @@ class Aplicacion(QObject):
                 atajos["activar_desactivar"]: self.atajo_alternar.emit,
                 atajos["salir"]: self.atajo_salir.emit,
                 atajos["modo_pantalla"]: self.atajo_modo.emit,
+                atajos["deshacer"]: self.atajo_deshacer.emit,
+                atajos["chuleta"]: self.atajo_chuleta.emit,
             })
             self.atajos.iniciar()
         except ValueError as error:
@@ -220,7 +264,7 @@ class Aplicacion(QObject):
 
     def alternar(self):
         # a partir de ahora la cámara la controla el usuario
-        self.camara_por_asistente = self.camara_por_modo = False
+        self.camara_prestada.clear()
         self.hilo.activar(not self.hilo.esta_activo())
 
     def al_cambiar_estado(self, activo):
@@ -230,7 +274,7 @@ class Aplicacion(QObject):
 
     def acciones_en_pausa(self):
         """¿Se reconocen gestos pero sin ejecutar acciones? (creando un gesto, practicando...)"""
-        return self.ventana.creando_gesto() or self.modo.activo
+        return self.ventana.sin_acciones() or self.modo.activo
 
     def actualizar_bandeja(self):
         if not self.hilo.esta_activo():
@@ -248,17 +292,111 @@ class Aplicacion(QObject):
         gesto = configuracion.buscar_gesto(self.config, gesto_id)
         if gesto is None or not gesto["activo"]:
             return
-        if self.ventana.creando_gesto():
-            log.info("%s reconocido, pero no se ejecuta: estás creando un gesto", gesto["nombre"])
+        if self.ventana.practicando():
+            self.ventana.practica.gesto_hecho(gesto_id)   # en la práctica, el gesto va al juego
+            return
+        if self.ventana.sin_acciones():
+            log.info("%s reconocido, pero no se ejecuta (creando un gesto o en el tutorial)", gesto["nombre"])
             return
         if self.modo.activo:
             return  # en el modo pantalla la mano controla el ratón: nada de acciones
+        contexto = self.deshacer.antes_de_ejecutar(gesto["accion"])
         resultado = acciones.ejecutar(gesto["accion"])
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
+        self.deshacer.registrar(gesto["accion"], gesto_id, contexto, resultado)
+        self.estadisticas.registrar_uso(gesto_id, gesto["nombre"])
+        self.estadisticas_cambiadas = True
         self.inicio.anadir_historial(gesto["nombre"], texto, icono_de_gesto(gesto), bool(resultado))
+        self._actualizar_deshacer()
         if resultado:
             self.aviso.mostrar(resultado, gesto["nombre"], icono_de_gesto(gesto))
         log.info("%s -> %s", gesto["nombre"], texto)
+
+    # ---------- Deshacer, estadísticas, práctica y tutorial ----------
+
+    def deshacer_ultima(self):
+        hecho = self.deshacer.deshacer()
+        if hecho is None:
+            self.aviso.mostrar("No hay nada que deshacer", "Solo se deshacen acciones como volumen o ventanas", "undo-2")
+        else:
+            texto, gesto_id, rapido = hecho
+            if rapido and gesto_id:   # deshacerlo enseguida = el gesto se disparó sin querer
+                self.estadisticas.registrar_fallo(gesto_id)
+                self.estadisticas_cambiadas = True
+            self.inicio.anadir_historial("Deshacer", texto, "undo-2", True)
+            self.aviso.mostrar(texto, "Deshecho", "undo-2")
+            log.info("Deshecho: %s", texto)
+        self._actualizar_deshacer()
+
+    def _actualizar_deshacer(self):
+        self.inicio.poner_deshacer(self.deshacer.disponible(), self.deshacer.descripcion(),
+                                   legible(self.config["atajos"]["deshacer"]))
+
+    def _resultado_practica(self, acierto, racha):
+        self.estadisticas.registrar_practica(acierto, racha)
+        self.estadisticas_cambiadas = True
+
+    def _guardar_estadisticas(self):
+        if self.estadisticas_cambiadas:
+            self.estadisticas_cambiadas = False
+            try:
+                self.estadisticas.guardar()
+            except OSError as error:
+                log.error("No se han podido guardar las estadísticas: %s", error)
+
+    def _guardar_estadisticas_ya(self):
+        self.estadisticas_cambiadas = True
+        self._guardar_estadisticas()
+
+    def aplicar_preset(self, clave):
+        activados = presets.aplicar(self.config, clave)
+        configuracion.guardar(self.config)
+        self.ventana.gestos.rellenar(animar=False)
+        self.inicio.actualizar_activos()
+        log.info("Perfil «%s» aplicado: %s", clave, ", ".join(activados))
+
+    def _tutorial_terminado(self):
+        self.config["interfaz"]["tutorial_visto"] = True
+        self.temporizador_guardar.start()
+        self.actualizar_bandeja()
+
+    def abrir_chuleta(self):
+        self.ventana.mostrar()
+        self.ventana.chuleta.abrir()
+
+    def probar_aviso(self):
+        self.aviso.mostrar("Así se verá el aviso", "Gesto de ejemplo", "bell")
+
+    def ir_a_destino(self, destino):
+        """Lo elegido en la paleta de comandos."""
+        tipo, valor = destino
+        if tipo == "pantalla":
+            self.ventana.ir_a(valor)
+        elif tipo == "gesto":
+            self.ventana.editar_gesto(valor)
+        elif valor == "alternar":
+            self.alternar()
+        elif valor == "modo_pantalla":
+            self.modo.alternar()
+        elif valor == "chuleta":
+            self.ventana.chuleta.abrir()
+        elif valor == "deshacer":
+            self.deshacer_ultima()
+        elif valor == "tutorial":
+            self.ventana.tutorial.abrir()
+        elif valor == "probar_aviso":
+            self.probar_aviso()
+
+    def camara_para(self, origen, encender):
+        """Una pantalla necesita la cámara un rato; se apaga al terminar si la encendió ella."""
+        if encender:
+            if not self.hilo.esta_activo():
+                self.camara_prestada.add(origen)
+                self.hilo.activar(True)
+        elif origen in self.camara_prestada:
+            self.camara_prestada.discard(origen)
+            if not self.camara_prestada:
+                self.hilo.activar(False)
 
     def probar_accion(self, accion):
         # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
@@ -271,12 +409,7 @@ class Aplicacion(QObject):
     # ---------- Modo pantalla ----------
 
     def camara_para_modo(self, encender):
-        if encender and not self.hilo.esta_activo():
-            self.camara_por_modo = True
-            self.hilo.activar(True)
-        elif not encender and self.camara_por_modo:
-            self.camara_por_modo = False
-            self.hilo.activar(False)
+        self.camara_para("modo", encender)
 
     def al_cambiar_modo(self, activo):
         self.hilo.forzar_imagen = activo
@@ -288,12 +421,7 @@ class Aplicacion(QObject):
 
     def camara_para_asistente(self, encender):
         """El asistente necesita la cámara para grabar/probar; se apaga al salir si la encendió él."""
-        if encender and not self.hilo.esta_activo():
-            self.camara_por_asistente = True
-            self.hilo.activar(True)
-        elif not encender and self.camara_por_asistente:
-            self.camara_por_asistente = False
-            self.hilo.activar(False)
+        self.camara_para("asistente", encender)
 
     def al_guardar_gesto(self, gesto_id):
         configuracion.guardar(self.config)
@@ -373,6 +501,7 @@ class Aplicacion(QObject):
         if self.temporizador_guardar.isActive():
             self.temporizador_guardar.stop()
             configuracion.guardar(self.config)
+        self._guardar_estadisticas()
         self.pausar_atajos(True)
         self.modo.desactivar()  # suelta el ratón si estaba pulsado
         self.hilo.detener()  # libera la cámara y el modelo

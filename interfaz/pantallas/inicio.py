@@ -29,6 +29,7 @@ MAX_ACTIVOS = 8
 class PantallaInicio(QWidget):
     pedir_alternar = Signal()  # el usuario pulsa el interruptor
     pedir_gestos = Signal()    # ir a la pantalla Gestos
+    pedir_deshacer = Signal()  # deshacer la última acción
 
     def __init__(self, config):
         super().__init__()
@@ -108,7 +109,14 @@ class PantallaInicio(QWidget):
             c.addWidget(w)
         columna.addWidget(self.panel_ahora)
 
-        self.panel_reciente, c = panel_con_capa(titulo="Reciente")
+        self.panel_reciente, c = panel_con_capa()
+        titulo = QHBoxLayout()
+        titulo.addWidget(QLabel("RECIENTE", objectName="titulo_tarjeta"), stretch=1)
+        self.boton_deshacer = Boton("Deshacer", "undo-2", "boton_plano")
+        self.boton_deshacer.clicked.connect(self.pedir_deshacer)
+        titulo.addWidget(self.boton_deshacer)
+        c.addLayout(titulo)
+        self.poner_deshacer(False)
         self.historial = ListaHistorial()
         c.addWidget(self.historial, stretch=1)
         pie = QHBoxLayout()
@@ -249,6 +257,11 @@ class PantallaInicio(QWidget):
             self.filas_activos.append(mas)
         self.texto_activos.setText("Ningún gesto activo" if n == 0 else f"{n} gesto{'s' if n != 1 else ''} activo{'s' if n != 1 else ''}")
         self._pintar_estado()
+
+    def poner_deshacer(self, disponible, descripcion="", atajo=""):
+        self.boton_deshacer.setEnabled(disponible)
+        ayuda = f"Deshacer: {descripcion}" if disponible else "No hay nada que deshacer"
+        self.boton_deshacer.setToolTip(ayuda + (f" ({atajo})" if atajo else ""))
 
     def poner_atajo(self, texto):
         self.ayuda_atajo.setText(f"Atajo: {texto}")

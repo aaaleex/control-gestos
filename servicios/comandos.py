@@ -1,0 +1,101 @@
+"""Paleta de comandos (Ctrl+K): buscar cualquier pantalla, gesto, ajuste u orden.
+
+Cada comando dice qué hacer con una tupla `destino`:
+  ("pantalla", clave)      ir a esa pantalla
+  ("gesto", id)            abrir ese gesto en Gestos
+  ("orden", nombre)        una orden de la aplicación (activar, chuleta, deshacer...)
+La búsqueda no distingue mayúsculas ni tildes y entiende iniciales ("mp" -> Modo pantalla).
+"""
+import unicodedata
+from dataclasses import dataclass, field
+
+import acciones
+
+
+@dataclass
+class Comando:
+    titulo: str
+    destino: tuple
+    grupo: str = ""
+    subtitulo: str = ""
+    icono: str = "chevron-right"
+    palabras: list = field(default_factory=list)
+
+
+PANTALLAS = [
+    ("inicio", "Inicio", "house", ["camara", "estado", "historial"]),
+    ("gestos", "Gestos", "list", ["lista", "buscar", "ordenar"]),
+    ("crear", "Crear gesto", "plus", ["grabar", "nuevo", "asistente", "personalizado"]),
+    ("acciones", "Acciones", "zap", ["mis acciones", "pasos", "macro"]),
+    ("practica", "Práctica", "target", ["aprender", "entrenar", "puntos", "racha"]),
+    ("estadisticas", "Estadísticas", "chart-column", ["uso", "graficos", "horas", "aciertos"]),
+    ("pantalla", "Modo pantalla", "maximize-2", ["raton", "puntero", "clic"]),
+    ("apariencia", "Apariencia", "palette", ["tema", "color", "oscuro", "claro", "cristal", "transparencia",
+                                             "animaciones", "aviso", "vista flotante", "mica", "acrilico"]),
+    ("ajustes", "Ajustes", "settings", ["atajos", "camara", "fps", "deteccion", "confianza", "inicio con windows",
+                                         "restablecer", "copias de seguridad", "idioma", "bandeja"]),
+    ("acerca", "Acerca de", "info", ["version", "licencias", "registro", "errores", "log"]),
+]
+ORDENES = [
+    ("alternar", "Activar o desactivar el reconocimiento", "power", ["encender", "apagar", "camara"]),
+    ("modo_pantalla", "Entrar o salir del modo pantalla", "mouse-pointer-2", ["raton"]),
+    ("chuleta", "Ver la chuleta de mis gestos", "book-open", ["ayuda", "resumen", "gestos activos"]),
+    ("deshacer", "Deshacer la última acción", "undo-2", ["volver", "atras"]),
+    ("tutorial", "Ver el tutorial", "circle-help", ["ayuda", "empezar", "primeros pasos"]),
+    ("probar_aviso", "Probar el aviso flotante", "bell", ["notificacion"]),
+]
+
+
+def normalizar(texto):
+    sin_tildes = unicodedata.normalize("NFKD", texto.lower())
+    return "".join(c for c in sin_tildes if not unicodedata.combining(c))
+
+
+def construir(config, pantallas_visibles=None):
+    """Todos los comandos disponibles con la configuración actual."""
+    comandos = []
+    for clave, titulo, icono, palabras in PANTALLAS:
+        if pantallas_visibles is None or clave in pantallas_visibles:
+            comandos.append(Comando(titulo, ("pantalla", clave), "Pantallas", "Ir a la pantalla", icono, palabras))
+    for clave, titulo, icono, palabras in ORDENES:
+        comandos.append(Comando(titulo, ("orden", clave), "Órdenes", "", icono, palabras))
+    for g in config["gestos"]:
+        accion = acciones.nombre_accion(g["accion"])
+        estado = "activo" if g["activo"] else "desactivado"
+        comandos.append(Comando(g["nombre"], ("gesto", g["id"]), "Gestos", f"{accion} · {estado}", "hand",
+                                [accion, g["tipo"]]))
+    return comandos
+
+
+def _iniciales(texto):
+    return "".join(p[0] for p in texto.split() if p)
+
+
+def puntuacion(comando, consulta):
+    """0 si no coincide; más alto cuanto mejor coincide."""
+    q = normalizar(consulta).strip()
+    if not q:
+        return 1
+    titulo = normalizar(comando.titulo)
+    if titulo.startswith(q):
+        return 100
+    if any(palabra.startswith(q) for palabra in titulo.split()):
+        return 85
+    if q in titulo:
+        return 70
+    if len(q) >= 2 and _iniciales(titulo).startswith(q):
+        return 65
+    extra = " ".join(normalizar(p) for p in comando.palabras) + " " + normalizar(comando.subtitulo)
+    if q in extra:
+        return 45
+    # Letras en orden (búsqueda "difusa"): "apr" -> "apariencia"
+    i = 0
+    for c in titulo:
+        if i < len(q) and c == q[i]:
+            i += 1
+    return 20 if i == len(q) and len(q) >= 3 else 0
+
+
+def buscar(comandos, consulta, limite=12):
+    puntuados = [(puntuacion(c, consulta), i, c) for i, c in enumerate(comandos)]
+    return [c for p, i, c in sorted((x for x in puntuados if x[0] > 0), key=lambda x: (-x[0], x[1]))][:limite]

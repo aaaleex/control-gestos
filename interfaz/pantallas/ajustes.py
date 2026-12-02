@@ -52,12 +52,16 @@ class PantallaAjustes(QWidget):
         self.atajo_alternar = CapturaAtajo(config["atajos"]["activar_desactivar"])
         self.atajo_salir = CapturaAtajo(config["atajos"]["salir"])
         self.atajo_modo = CapturaAtajo(config["atajos"]["modo_pantalla"])
+        self.atajo_deshacer = CapturaAtajo(config["atajos"]["deshacer"])
+        self.atajo_chuleta = CapturaAtajo(config["atajos"]["chuleta"])
         self.error_atajo = QLabel(objectName="aviso")
         self.error_atajo.setWordWrap(True)
         self.error_atajo.hide()
         f.addRow("Activar / desactivar", self.atajo_alternar)
         f.addRow("Salir del programa", self.atajo_salir)
         f.addRow("Modo pantalla", self.atajo_modo)
+        f.addRow("Deshacer la última acción", self.atajo_deshacer)
+        f.addRow("Ver mis gestos (chuleta)", self.atajo_chuleta)
         f.addRow(self.error_atajo)
         capa.addWidget(marco)
 
@@ -132,7 +136,8 @@ class PantallaAjustes(QWidget):
 
         self.cargar()
         for captura, clave in ((self.atajo_alternar, "activar_desactivar"), (self.atajo_salir, "salir"),
-                               (self.atajo_modo, "modo_pantalla")):
+                               (self.atajo_modo, "modo_pantalla"), (self.atajo_deshacer, "deshacer"),
+                               (self.atajo_chuleta, "chuleta")):
             captura.capturando.connect(self.pausar_atajos)
             captura.capturado.connect(lambda texto, c=clave: self._poner_atajo(c, texto))
         self.boton_buscar.clicked.connect(self._buscar_camaras)
@@ -159,6 +164,8 @@ class PantallaAjustes(QWidget):
         self.atajo_alternar.poner(c["atajos"]["activar_desactivar"])
         self.atajo_salir.poner(c["atajos"]["salir"])
         self.atajo_modo.poner(c["atajos"]["modo_pantalla"])
+        self.atajo_deshacer.poner(c["atajos"]["deshacer"])
+        self.atajo_chuleta.poner(c["atajos"]["chuleta"])
         self.camara.setCurrentIndex(max(0, self.camara.findData(c["camara"]["indice"])))
         self.fps.setCurrentIndex(max(0, self.fps.findData(c["camara"]["fps"])))
         d = c["deteccion"]

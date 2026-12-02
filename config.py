@@ -15,6 +15,7 @@ RUTA_CONFIG = CARPETA_DATOS / "config.json"
 RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
+RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
 VERSION = 5
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
@@ -116,6 +117,8 @@ POR_DEFECTO = {
         "activar_desactivar": "<ctrl>+<alt>+g",
         "salir": "<ctrl>+<alt>+q",
         "modo_pantalla": "<ctrl>+<alt>+m",   # entrar/salir del modo pantalla (experimental)
+        "deshacer": "<ctrl>+<alt>+z",        # deshacer la última acción reversible
+        "chuleta": "<ctrl>+<alt>+h",         # ver todos tus gestos activos
     },
     # Acciones creadas por el usuario: varios pasos seguidos (página Acciones)
     "acciones_propias": [],
@@ -159,6 +162,7 @@ POR_DEFECTO = {
         "iniciar_minimizado": False,
         "al_cerrar": "preguntar",       # la ✕: "preguntar", "bandeja" o "salir"
         "accesos_creados": False,       # accesos directos creados la primera vez
+        "tutorial_visto": False,        # el tutorial de primera vez ya se ha visto (o saltado)
     },
     "gestos": GESTOS_PREDEFINIDOS,
 }

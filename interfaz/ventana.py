@@ -3,19 +3,25 @@
 Al cerrarla con la ✕, según el ajuste, pregunta, se queda en la bandeja o cierra el programa.
 Mantiene los atributos, señales y funciones de la ventana anterior (main.py los usa).
 """
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMessageBox
 
 from interfaz.asistente_gesto import AsistenteGesto
+from interfaz.componentes.controles import Boton
 from interfaz.componentes.navegacion import BarraLateral
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.modo_pantalla import PaginaModoPantalla
 from interfaz.pagina_acciones import PaginaAcciones
 from interfaz.pantallas.ajustes import PantallaAjustes
 from interfaz.pantallas.apariencia import PantallaApariencia
+from interfaz.pantallas.estadisticas import PantallaEstadisticas
 from interfaz.pantallas.gestos import PantallaGestos
 from interfaz.pantallas.inicio import PantallaInicio
+from interfaz.pantallas.practica import PantallaPractica
+from interfaz.superposiciones.chuleta import Chuleta
+from interfaz.superposiciones.paleta_comandos import PaletaComandos
+from interfaz.superposiciones.tutorial import Tutorial
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
@@ -28,6 +34,8 @@ SECCIONES = [
     ("gestos", "list", "Gestos", False),
     ("crear", "plus", "Crear gesto", False),
     ("acciones", "zap", "Acciones", False),
+    ("practica", "target", "Práctica", False),
+    ("estadisticas", "chart-column", "Estadísticas", False),
     ("pantalla", "maximize-2", "Modo pantalla", False),
     ("apariencia", "palette", "Apariencia", False),
     ("ajustes", "settings", "Ajustes", False),
@@ -42,8 +50,9 @@ class VentanaPrincipal(VentanaCristal):
     pedir_salir = Signal()
     ajuste_cambiado = Signal()  # p. ej. "no volver a preguntar" al cerrar
     pagina_cambiada = Signal(str)  # clave de la pantalla nueva
+    pedir_deshacer = Signal()      # Ctrl+Z dentro de la ventana
 
-    def __init__(self, config, camara_activa):
+    def __init__(self, config, camara_activa, estadisticas=None):
         super().__init__()
         self.config = config
         self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
@@ -60,6 +69,12 @@ class VentanaPrincipal(VentanaCristal):
         self.titleBar.izquierda.addWidget(self.logo)
         self.titleBar.izquierda.addWidget(QLabel("control-gestos", objectName="logo"))
         self.titleBar.izquierda.addStretch(1)
+        # Buscar (paleta de comandos) en la barra de título, como en las apps de macOS
+        self.boton_buscar = Boton("Buscar   Ctrl+K", "search")
+        self.boton_buscar.setFixedWidth(220)
+        self.boton_buscar.setToolTip("Buscar pantallas, gestos, ajustes u órdenes (Ctrl+K)")
+        self.titleBar.izquierda.addWidget(self.boton_buscar)
+        self.titleBar.izquierda.addStretch(1)
 
         fila = QHBoxLayout()
         fila.setContentsMargins(10, 0, 4, 10)
@@ -75,9 +90,13 @@ class VentanaPrincipal(VentanaCristal):
         self.modo_pantalla = PaginaModoPantalla(config)
         self.apariencia = PantallaApariencia(config, info_fondo=lambda: self.modo_fondo)
         self.ajustes = PantallaAjustes(config, camara_activa)
+        self.practica = PantallaPractica(config)
+        self.estadisticas = PantallaEstadisticas(estadisticas) if estadisticas is not None else None
         self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,
-                        "acciones": self.acciones, "pantalla": self.modo_pantalla,
+                        "acciones": self.acciones, "practica": self.practica, "pantalla": self.modo_pantalla,
                         "apariencia": self.apariencia, "ajustes": self.ajustes}
+        if self.estadisticas is not None:
+            self.paginas["estadisticas"] = self.estadisticas
         for pagina in self.paginas.values():
             self.pila.addWidget(pagina)
         fila.addWidget(self.pila, stretch=1)
@@ -87,7 +106,31 @@ class VentanaPrincipal(VentanaCristal):
         self.barra.menu.accion.connect(lambda _: self.pedir_salir.emit())
         self.gestos.pedir_nuevo.connect(lambda: self.ir_a("crear"))
         self.actual = "inicio"
+
+        # Superposiciones (encima de todo, dentro de la ventana)
+        self.chuleta = Chuleta(self, config)
+        self.paleta = PaletaComandos(self, config, set(self.paginas))
+        self.tutorial = Tutorial(self)
+        self.chuleta.editar.connect(self.editar_gesto)
+        self.boton_buscar.clicked.connect(self.paleta.abrir)
+        QShortcut(QKeySequence("Ctrl+K"), self, activated=self.paleta.abrir, context=Qt.WindowShortcut)
+        QShortcut(QKeySequence("Ctrl+Z"), self, activated=self._ctrl_z, context=Qt.WindowShortcut)
         TEMA.registrar(self)
+
+    def _ctrl_z(self):
+        # En un campo de texto, Ctrl+Z deshace lo escrito (lo normal); fuera, la última acción
+        from PySide6.QtWidgets import QApplication, QLineEdit
+        if isinstance(QApplication.focusWidget(), QLineEdit):
+            QApplication.focusWidget().undo()
+        else:
+            self.pedir_deshacer.emit()
+
+    def editar_gesto(self, gesto_id):
+        self.ir_a("gestos")
+        self.gestos.seleccionar(gesto_id)
+
+    def superposicion_abierta(self):
+        return any(s.isVisible() for s in (self.chuleta, self.paleta, self.tutorial))
 
     def aplicar_tema(self):
         super().aplicar_tema()
@@ -98,6 +141,8 @@ class VentanaPrincipal(VentanaCristal):
     def _cambiar_pagina(self, clave):
         if self.actual == "crear" and clave != "crear":
             self.asistente.al_salir()
+        if self.actual == "practica" and clave != "practica":
+            self.practica.al_salir()
         self.actual = clave
         self.pila.mostrar(self.paginas[clave])
         if clave == "crear":
@@ -107,7 +152,7 @@ class VentanaPrincipal(VentanaCristal):
     def ir_a(self, pagina):
         """Cambia de pantalla. Acepta la clave ("gestos") o el número antiguo (1)."""
         clave = ORDEN_ANTIGUO[pagina] if isinstance(pagina, int) else pagina
-        if clave == self.actual:
+        if clave == self.actual or clave not in self.paginas:
             return
         self.barra.menu.poner(clave)
         self._cambiar_pagina(clave)
@@ -115,6 +160,14 @@ class VentanaPrincipal(VentanaCristal):
     def creando_gesto(self):
         """True si el asistente está a la vista (entonces no se ejecutan acciones)."""
         return self.isVisible() and self.actual == "crear"
+
+    def practicando(self):
+        """True si la práctica está a la vista: los gestos van al juego, no a sus acciones."""
+        return self.isVisible() and self.actual == "practica"
+
+    def sin_acciones(self):
+        """¿Hay que reconocer gestos sin ejecutar sus acciones? (crear, practicar, tutorial)"""
+        return self.creando_gesto() or self.practicando() or (self.isVisible() and self.tutorial.isVisible())
 
     def mostrar(self):
         """Muestra la ventana y la trae al frente (desde la bandeja o una segunda instancia)."""
@@ -140,6 +193,8 @@ class VentanaPrincipal(VentanaCristal):
             return
         if self.actual == "crear":
             self.asistente.al_salir()
+        if self.actual == "practica":
+            self.practica.al_salir()
         self.hide()
         self.cerrada_a_bandeja.emit()
 
