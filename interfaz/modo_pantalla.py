@@ -10,13 +10,13 @@ import time
 
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QFormLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from pynput.mouse import Button
 from pynput.mouse import Controller as Raton
 
 from atajos import legible
-from interfaz.controles import Deslizador
-from interfaz.pagina_apariencia import pagina_con_scroll, seccion
+from interfaz.componentes.controles import Boton, Deslizador
+from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
 from motor.modo_pantalla import ControlPuntero, zona_util
 
 
@@ -226,7 +226,7 @@ class PaginaModoPantalla(QWidget):
         super().__init__()
         self.config = config
         opciones = config["modo_pantalla"]
-        pagina, capa = pagina_con_scroll("Modo pantalla  ·  experimental")
+        pagina, capa = pagina_con_scroll("Modo pantalla", "Experimental: la mano mueve el ratón.")
         QVBoxLayout(self).setContentsMargins(0, 0, 0, 0)
         self.layout().addWidget(pagina)
 
@@ -235,7 +235,7 @@ class PaginaModoPantalla(QWidget):
             "Tu imagen ocupa toda la pantalla, semitransparente y siempre visible, pero no estorba: "
             "los clics la atraviesan. Tu mano mueve el puntero. Mientras está activo, los gestos "
             "normales no ejecutan acciones.")
-        self.boton = QPushButton(objectName="boton_principal", cursor=Qt.PointingHandCursor)
+        self.boton = Boton("Activar el modo pantalla", "mouse-pointer-2", "boton_principal")
         self.boton.clicked.connect(self.alternar)
         f.addRow(self.boton)
         self.ayuda_atajo = QLabel(objectName="secundario")
@@ -259,9 +259,9 @@ class PaginaModoPantalla(QWidget):
         self.opacidad = Deslizador(0.0, 0.8, 0.02, "{:.0%}")
         self.suavizado = Deslizador(0.0, 1.0, 0.05, "{:.0%}")
         self.margen = Deslizador(0.0, 0.3, 0.01, "{:.0%}")
-        self.esqueleto = QCheckBox("Dibujar el esqueleto de la mano")
-        self.derecho = QCheckBox("Pulgar + corazón = clic derecho")
-        self.scroll = QCheckBox("Índice y corazón estirados = scroll")
+        self.esqueleto = CasillaInterruptor("Dibujar el esqueleto de la mano")
+        self.derecho = CasillaInterruptor("Pulgar + corazón = clic derecho")
+        self.scroll = CasillaInterruptor("Índice y corazón estirados = scroll")
         f.addRow("Cuánto se ve tu imagen", self.opacidad)
         f.addRow("Suavizado del puntero", self.suavizado)
         f.addRow("Margen de la cámara", self.margen)
@@ -290,7 +290,8 @@ class PaginaModoPantalla(QWidget):
 
     def mostrar_activo(self, activo):
         self.boton.setText("Salir del modo pantalla" if activo else "Activar el modo pantalla")
-        self.boton.setProperty("activo", activo)
+        self.boton.setObjectName("boton_peligro" if activo else "boton_principal")
+        self.boton.poner_icono("x" if activo else "mouse-pointer-2")
         self.boton.style().unpolish(self.boton)
         self.boton.style().polish(self.boton)
         atajo = legible(self.config["atajos"]["modo_pantalla"])

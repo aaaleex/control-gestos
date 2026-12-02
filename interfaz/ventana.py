@@ -12,7 +12,7 @@ from interfaz.componentes.navegacion import BarraLateral
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.modo_pantalla import PaginaModoPantalla
 from interfaz.pagina_acciones import PaginaAcciones
-from interfaz.pagina_ajustes import PaginaAjustes
+from interfaz.pantallas.ajustes import PantallaAjustes
 from interfaz.pantallas.apariencia import PantallaApariencia
 from interfaz.pantallas.gestos import PantallaGestos
 from interfaz.pantallas.inicio import PantallaInicio
@@ -41,6 +41,7 @@ class VentanaPrincipal(VentanaCristal):
     cerrada_a_bandeja = Signal()
     pedir_salir = Signal()
     ajuste_cambiado = Signal()  # p. ej. "no volver a preguntar" al cerrar
+    pagina_cambiada = Signal(str)  # clave de la pantalla nueva
 
     def __init__(self, config, camara_activa):
         super().__init__()
@@ -73,7 +74,7 @@ class VentanaPrincipal(VentanaCristal):
         self.acciones = PaginaAcciones(config)
         self.modo_pantalla = PaginaModoPantalla(config)
         self.apariencia = PantallaApariencia(config, info_fondo=lambda: self.modo_fondo)
-        self.ajustes = PaginaAjustes(config, camara_activa)
+        self.ajustes = PantallaAjustes(config, camara_activa)
         self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,
                         "acciones": self.acciones, "pantalla": self.modo_pantalla,
                         "apariencia": self.apariencia, "ajustes": self.ajustes}
@@ -101,6 +102,7 @@ class VentanaPrincipal(VentanaCristal):
         self.pila.mostrar(self.paginas[clave])
         if clave == "crear":
             self.asistente.al_entrar()
+        self.pagina_cambiada.emit(clave)
 
     def ir_a(self, pagina):
         """Cambia de pantalla. Acepta la clave ("gestos") o el número antiguo (1)."""

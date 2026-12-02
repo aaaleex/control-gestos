@@ -115,7 +115,7 @@ class PantallaInicio(QWidget):
         self.texto_activos = QLabel(objectName="secundario")
         pie.addWidget(self.texto_activos, stretch=1)
         gestionar = Boton("Gestos", "chevron-right", "boton_plano")
-        gestionar.setLayoutDirection(Qt.RightToLeft)   # icono a la derecha del texto
+        gestionar.poner_icono_a_la_derecha()
         gestionar.clicked.connect(self.pedir_gestos)
         pie.addWidget(gestionar)
         c.addLayout(pie)

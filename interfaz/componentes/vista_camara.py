@@ -21,6 +21,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QLinear
                            QPainterPath, QPen, QTransform)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.esqueleto import pintar_anillo, pintar_esqueleto
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -40,6 +41,7 @@ class VistaCamara(QWidget):
         self._ultimo_repintado = 0.0
         self.puntos = None
         self.texto_grande = ""
+        self.escala_texto = 1.0
         self.gesto = None           # (texto, icono, progreso)
         self.setMinimumSize(*minimo)
         # "Ignored": el tamaño de la imagen no empuja al de la ventana (evita que crezca sola)
@@ -75,7 +77,15 @@ class VistaCamara(QWidget):
                 self.update()   # con imagen, el próximo fotograma ya lo repinta (no pintar dos veces)
 
     def superponer(self, texto):
-        self.texto_grande = texto or ""
+        """Texto grande en el centro. Cada texto nuevo entra con un "latido" (cuenta atrás)."""
+        texto = texto or ""
+        if texto and texto != self.texto_grande:
+            animar_valor(self, 1.45, 1.0, "lenta", self._latido, "resorte", clave="latido")
+        self.texto_grande = texto
+        self.update()
+
+    def _latido(self, valor):
+        self.escala_texto = valor
         self.update()
 
     def apagar(self):
@@ -218,6 +228,15 @@ class VistaCamara(QWidget):
         p.drawText(caja, Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(texto, Qt.ElideRight, int(caja.width())))
 
     def _pintar_texto_grande(self, p, r):
+        p.save()
+        p.translate(r.center())
+        p.scale(self.escala_texto, self.escala_texto)
+        p.translate(-r.center())
+        p.setOpacity(max(0.0, min(1.0, 1.0 - (self.escala_texto - 1.0) * 1.6)))
+        self._texto_grande(p, r)
+        p.restore()
+
+    def _texto_grande(self, p, r):
         fuente = QFont(tokens.FUENTE_TITULOS)
         fuente.setPointSizeF(64 if len(self.texto_grande) <= 2 else 34)
         fuente.setWeight(QFont.Bold)

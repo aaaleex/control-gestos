@@ -1,4 +1,4 @@
-﻿"""Editor de la acción de un gesto (se usa en la página Gestos y en el asistente).
+"""Editor de la acción de un gesto (se usa en la página Gestos y en el asistente).
 
 - Desplegable con todas las acciones, agrupadas por categorías.
 - Según la acción, pide su valor de la forma más cómoda:
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
 import acciones
 import programas
 from interfaz import cristal
+from interfaz.componentes.controles import Boton
 
 # Teclas de Qt -> nombre que entiende acciones.interpretar_teclas()
 TECLAS_QT = {
@@ -269,7 +270,7 @@ class EditorAccion(QWidget):
         fila_actual = QHBoxLayout()
         self.actual = QLabel(objectName="accion_actual", wordWrap=True)
         self.grupo = QLabel(objectName="chip")
-        self.boton_cambiar = QPushButton("Cambiar…")
+        self.boton_cambiar = Boton("Cambiar…", None)
         self.boton_cambiar.setCursor(Qt.PointingHandCursor)
         fila_actual.addWidget(self.actual, stretch=1)
         fila_actual.addWidget(self.grupo)
@@ -287,8 +288,8 @@ class EditorAccion(QWidget):
         self.segundos = QDoubleSpinBox(minimum=0.1, maximum=30.0, value=1.0, singleStep=0.5,
                                        decimals=1, suffix=" s")
         self.captura = CapturaTeclas()
-        self.boton_lista = QPushButton("🎮  Elegir de la lista…")
-        self.boton_examinar = QPushButton("Examinar…")
+        self.boton_lista = Boton("Elegir de la lista…", "gamepad-2")
+        self.boton_examinar = Boton("Examinar…", "folder")
         for w in (self.valor, self.numero, self.segundos, self.captura, self.boton_lista, self.boton_examinar):
             fila.addWidget(w)
         fila.setStretch(0, 1)

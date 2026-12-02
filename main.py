@@ -157,6 +157,8 @@ class Aplicacion(QObject):
         self.bandeja.pedir_alternar.connect(self.alternar)
         self.bandeja.pedir_mostrar.connect(self.ventana.mostrar)
         self.bandeja.pedir_salir.connect(self.salir)
+        self.bandeja.pedir_pantalla.connect(lambda clave: (self.ventana.mostrar(), self.ventana.ir_a(clave)))
+        self.ventana.pagina_cambiada.connect(lambda _: self.actualizar_bandeja())
         self.ventana.cerrada_a_bandeja.connect(self.al_cerrar_ventana)
         self.ventana.pedir_salir.connect(self.salir)
         self.ventana.ajuste_cambiado.connect(self.temporizador_guardar.start)
@@ -223,8 +225,18 @@ class Aplicacion(QObject):
 
     def al_cambiar_estado(self, activo):
         self.inicio.mostrar_activo(activo)
-        self.bandeja.mostrar_activo(activo)
+        self.actualizar_bandeja()
         log.info("Reconocimiento %s", "ACTIVADO" if activo else "DESACTIVADO (cámara liberada)")
+
+    def acciones_en_pausa(self):
+        """¿Se reconocen gestos pero sin ejecutar acciones? (creando un gesto, practicando...)"""
+        return self.ventana.creando_gesto() or self.modo.activo
+
+    def actualizar_bandeja(self):
+        if not self.hilo.esta_activo():
+            self.bandeja.poner_estado("apagado")
+        else:
+            self.bandeja.poner_estado("pausado" if self.acciones_en_pausa() else "activo")
 
     def al_error(self, mensaje):
         log.error(mensaje)
@@ -245,7 +257,7 @@ class Aplicacion(QObject):
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
         self.inicio.anadir_historial(gesto["nombre"], texto, icono_de_gesto(gesto), bool(resultado))
         if resultado:
-            self.aviso.mostrar(resultado, gesto["nombre"])
+            self.aviso.mostrar(resultado, gesto["nombre"], icono_de_gesto(gesto))
         log.info("%s -> %s", gesto["nombre"], texto)
 
     def probar_accion(self, accion):
@@ -269,6 +281,7 @@ class Aplicacion(QObject):
     def al_cambiar_modo(self, activo):
         self.hilo.forzar_imagen = activo
         self.ventana.modo_pantalla.mostrar_activo(activo)
+        self.actualizar_bandeja()
         log.info("Modo pantalla %s", "ACTIVADO" if activo else "desactivado")
 
     # ---------- Asistente ----------
@@ -303,9 +316,8 @@ class Aplicacion(QObject):
         # Los diálogos antiguos miran esta propiedad para poner su barra de título oscura
         self.app.setProperty("tema", "cristal" if TEMA.claro else "cristal_oscuro")
         TEMA.aplicar()   # hoja de estilos, componentes y fondo de la ventana
-        activo = self.hilo.esta_activo()
-        self.inicio.mostrar_activo(activo)
-        self.bandeja.mostrar_activo(activo)
+        self.inicio.mostrar_activo(self.hilo.esta_activo())
+        self.actualizar_bandeja()
         self.vista.actualizar()
         self.ventana.apariencia.aplicar_tema()
 

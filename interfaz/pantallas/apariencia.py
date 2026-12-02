@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QColorDialog, QHBoxLayout, QLabel, 
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Deslizador, Interruptor, MuestraColor, Segmentado
 from interfaz.componentes.panel import panel_con_capa
+from interfaz.componentes.vista_previa import VistaPrevia
 from interfaz.tema import sistema, tokens
 from interfaz.tema.estado import TEMA
 
@@ -75,11 +76,11 @@ class PantallaApariencia(QWidget):
         izquierda, derecha = QVBoxLayout(), QVBoxLayout()
         izquierda.setSpacing(0)
         derecha.setSpacing(0)
-        self.paneles = [self._panel_aspecto(), self._panel_sistema(), self._panel_camara(),
-                        self._panel_vista(), self._panel_aviso()]
+        self.paneles = [self._panel_aspecto(), self._panel_previa(), self._panel_camara(),
+                        self._panel_vista(), self._panel_aviso(), self._panel_sistema()]
         for panel in (self.paneles[0], self.paneles[3]):
             izquierda.addWidget(panel)
-        for panel in (self.paneles[1], self.paneles[2], self.paneles[4]):
+        for panel in (self.paneles[1], self.paneles[2], self.paneles[4], self.paneles[5]):
             derecha.addWidget(panel)
         izquierda.addStretch(1)
         derecha.addStretch(1)
@@ -144,6 +145,11 @@ class PantallaApariencia(QWidget):
         self.avanzados = Interruptor(nombre_accesible="Efectos avanzados")
         self.avanzados.setEnabled(False)
         capa.addWidget(fila("Efectos avanzados", self.avanzados, "Refracción en la cápsula del gesto (llega más adelante)."))
+        return panel
+
+    def _panel_previa(self):
+        panel, capa = panel_con_capa(titulo="Vista previa", espacio=6)
+        capa.addWidget(VistaPrevia())
         return panel
 
     def _panel_sistema(self):

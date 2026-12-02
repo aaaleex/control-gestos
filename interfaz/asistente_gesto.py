@@ -1,4 +1,4 @@
-﻿"""Asistente para crear (o regrabar) un gesto personalizado, en cuatro pasos:
+"""Asistente para crear (o regrabar) un gesto personalizado, en cuatro pasos:
 
   1. Datos:  nombre, tipo (pose, movimiento o secuencia de dos poses) y mano.
   2. Grabar: varias muestras con cuenta atrás (las secuencias se saltan este paso).
@@ -7,15 +7,18 @@
 
 Mientras esta página está abierta la aplicación no ejecuta ninguna acción.
 Solo se guardan coordenadas de la mano, nunca imágenes.
+
+Aspecto (rediseño Liquid Glass): indicador de pasos animado, paso a paso con transición,
+cuenta atrás grande sobre la cámara y medidor circular de parecido en tiempo real.
+La lógica de grabar, probar y guardar es la de siempre.
 """
 import copy
 import time
 
 from PySide6.QtCore import QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QProgressBar, QPushButton, QStackedWidget, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+                               QVBoxLayout, QWidget)
 
 import acciones
 import config as configuracion
@@ -23,16 +26,21 @@ from motor import personalizados as pers
 from motor.camara_hilo import CONEXIONES
 from motor.caracteristicas import etiqueta_principal
 from motor.detector import umbral_pose
-from interfaz.panel_cristal import PanelCristal
-from interfaz.controles import Deslizador
+from interfaz.componentes.controles import Boton, Deslizador
+from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
+from interfaz.componentes.panel import Panel
+from interfaz.componentes.pasos import IndicadorPasos, MedidorParecido
+from interfaz.componentes.pila_animada import PilaAnimada
+from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.editor_accion import EditorAccion
-from interfaz.pagina_gestos import MANOS
-from interfaz.vista_camara import VistaCamara
+from interfaz.tema.estado import TEMA
 
 PASOS = ["Datos", "Grabar", "Probar", "Acción"]
-TIPOS = {"pose": "Pose (mantener la mano en una forma)",
-         "movimiento": "Movimiento (dibujar una trayectoria con la mano)",
-         "secuencia": "Secuencia de dos poses (una y luego otra)"}
+TIPOS = {"pose": "Pose", "movimiento": "Movimiento", "secuencia": "Secuencia"}
+DESCRIPCION_TIPOS = {"pose": "Mantener la mano en una forma (como un puño o unos cuernos).",
+                     "movimiento": "Dibujar una trayectoria con la mano (un círculo, una Z...).",
+                     "secuencia": "Una pose y luego otra (por ejemplo, palma abierta y después puño)."}
+MANOS = {"cualquiera": "Cualquiera", "izquierda": "Izquierda", "derecha": "Derecha"}
 MUESTRAS_RECOMENDADAS = 5
 MUESTRAS_MINIMAS = 3
 SEGUNDOS_POSE = 0.6        # cuánto se graba de cada muestra de pose
@@ -72,9 +80,9 @@ def dibujar_muestra(muestra, tipo, color, color_borde=None, lado=92):
 
 
 def tarjeta():
-    marco = PanelCristal(objectName="tarjeta")
+    marco = Panel()
     capa = QVBoxLayout(marco)
-    capa.setContentsMargins(20, 18, 20, 18)
+    capa.setContentsMargins(26, 20, 26, 20)
     capa.setSpacing(10)
     return marco, capa
 
@@ -101,25 +109,21 @@ class AsistenteGesto(QWidget):
         self.temporizador.timeout.connect(self._tic_cuenta_atras)
 
         capa = QVBoxLayout(self)
-        capa.setContentsMargins(28, 24, 28, 24)
-        capa.setSpacing(14)
+        capa.setContentsMargins(28, 6, 24, 20)
+        capa.setSpacing(6)
+        cabecera = QHBoxLayout()
+        textos = QVBoxLayout()
+        textos.setSpacing(0)
         self.titulo = QLabel("Crear gesto", objectName="titulo_pagina")
-        capa.addWidget(self.titulo)
+        textos.addWidget(self.titulo)
+        textos.addWidget(QLabel("Mientras estás aquí no se ejecuta ninguna acción.", objectName="subtitulo_pagina"))
+        cabecera.addLayout(textos, stretch=1)
+        capa.addLayout(cabecera)
+        self.indicador = IndicadorPasos(PASOS)
+        capa.addWidget(self.indicador)
+        capa.addSpacing(4)
 
-        self.indicador = QHBoxLayout()
-        self.etiquetas_pasos = []
-        for i, nombre in enumerate(PASOS):
-            etiqueta = QLabel(f"{i + 1}  {nombre}", objectName="paso")
-            self.etiquetas_pasos.append(etiqueta)
-            self.indicador.addWidget(etiqueta)
-            if i < len(PASOS) - 1:
-                self.indicador.addWidget(QLabel("—", objectName="secundario"))
-        self.indicador.addStretch()
-        capa.addLayout(self.indicador)
-        capa.addWidget(QLabel("Mientras estás en esta página no se ejecuta ninguna acción.",
-                              objectName="secundario"))
-
-        self.paginas = QStackedWidget()
+        self.paginas = PilaAnimada()
         self.paginas.addWidget(self._paso_datos())
         self.paginas.addWidget(self._paso_grabar())
         self.paginas.addWidget(self._paso_probar())
@@ -127,9 +131,11 @@ class AsistenteGesto(QWidget):
         capa.addWidget(self.paginas, stretch=1)
 
         pie = QHBoxLayout()
-        self.boton_atras = QPushButton("← Atrás")
-        self.boton_siguiente = QPushButton("Siguiente →", objectName="boton_principal")
-        self.boton_siguiente.setMinimumWidth(180)
+        pie.setContentsMargins(8, 0, 8, 0)
+        self.boton_atras = Boton("Atrás", "arrow-left")
+        self.boton_siguiente = Boton("Siguiente", "chevron-right", "boton_principal")
+        self.boton_siguiente.poner_icono_a_la_derecha()
+        self.boton_siguiente.setMinimumWidth(190)
         pie.addWidget(self.boton_atras)
         pie.addStretch()
         pie.addWidget(self.boton_siguiente)
@@ -148,11 +154,14 @@ class AsistenteGesto(QWidget):
         self.nombre = QLineEdit(placeholderText="Por ejemplo: Saludo, Círculo, Rock…")
         self.nombre.setMaxLength(40)
         formulario.addRow("Nombre", self.nombre)
-        self.tipo = QComboBox()
+        self.tipo = SelectorOpciones(nombre_accesible="Tipo de gesto")
         for clave, texto in TIPOS.items():
             self.tipo.addItem(texto, clave)
         formulario.addRow("Tipo", self.tipo)
-        self.mano = QComboBox()
+        self.descripcion_tipo = QLabel(objectName="secundario")
+        self.descripcion_tipo.setWordWrap(True)
+        formulario.addRow("", self.descripcion_tipo)
+        self.mano = SelectorOpciones(nombre_accesible="Mano")
         for clave, texto in MANOS.items():
             self.mano.addItem(texto, clave)
         formulario.addRow("Mano", self.mano)
@@ -188,9 +197,9 @@ class AsistenteGesto(QWidget):
         self.fila_miniaturas.setSpacing(6)
         self.calidad = QLabel(objectName="secundario", wordWrap=True)
         self.estado_grabacion = QLabel(objectName="secundario", wordWrap=True)
-        self.boton_auto = QPushButton(f"Grabar las {MUESTRAS_RECOMENDADAS} seguidas", objectName="boton_principal")
-        self.boton_grabar = QPushButton("Grabar una muestra")
-        self.boton_borrar = QPushButton("Borrar todas")
+        self.boton_auto = Boton(f"Grabar las {MUESTRAS_RECOMENDADAS} seguidas", "play", "boton_principal")
+        self.boton_grabar = Boton("Grabar una muestra", "hourglass")
+        self.boton_borrar = Boton("Borrar todas", "trash-2", "boton_peligro")
         for w in (self.indicador_mano, self.instrucciones, self.contador, self.puntos_muestras,
                   self.caja_miniaturas, self.calidad, self.estado_grabacion):
             c.addWidget(w)
@@ -212,19 +221,19 @@ class AsistenteGesto(QWidget):
         self.camara_probar = VistaCamara("Encendiendo la cámara…")
         capa.addWidget(self.camara_probar, stretch=3)
         marco, c = tarjeta()
-        c.addWidget(QLabel("Haz el gesto para comprobar que se reconoce.", wordWrap=True))
-        c.addWidget(QLabel("Parecido", objectName="titulo_tarjeta"))
-        self.barra_parecido = QProgressBar(maximum=100, textVisible=False)
+        c.addWidget(QLabel("Haz el gesto para comprobar que se reconoce. La marca del anillo es "
+                           "a partir de dónde cuenta.", objectName="secundario", wordWrap=True))
+        self.medidor = MedidorParecido()
+        c.addWidget(self.medidor, alignment=Qt.AlignHCenter)
         self.texto_parecido = QLabel("—", objectName="secundario")
-        self.reconocido = QLabel(objectName="gesto_grande")
-        c.addWidget(self.barra_parecido)
-        c.addWidget(self.texto_parecido)
+        self.texto_parecido.hide()
+        self.reconocido = QLabel(objectName="gesto_grande", alignment=Qt.AlignHCenter)
         c.addWidget(self.reconocido)
-        c.addWidget(QLabel("Sensibilidad", objectName="titulo_tarjeta"))
+        c.addWidget(QLabel("SENSIBILIDAD", objectName="titulo_tarjeta"))
         self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}")
         self.sensibilidad.cambiado.connect(self._actualizar_umbral)
         c.addWidget(self.sensibilidad)
-        self.texto_umbral = QLabel(objectName="secundario")
+        self.texto_umbral = QLabel(objectName="secundario", wordWrap=True)
         c.addWidget(self.texto_umbral)
         self.avisos = QLabel(objectName="aviso", wordWrap=True)
         c.addWidget(self.avisos)
@@ -240,8 +249,8 @@ class AsistenteGesto(QWidget):
         self.editor_accion.cambiado.connect(lambda accion: setattr(self, "accion_elegida", accion))
         self.editor_accion.pausar_atajos.connect(self.pausar_atajos)
         formulario.addRow("Acción", self.editor_accion)
-        self.activar = QCheckBox("Activar el gesto al guardarlo")
-        formulario.addRow("", self.activar)
+        self.activar = CasillaInterruptor("Activar el gesto al guardarlo")
+        formulario.addRow(self.activar)
         capa.addLayout(formulario)
         self.resumen = QLabel(objectName="secundario", wordWrap=True)
         capa.addWidget(self.resumen)
@@ -307,13 +316,12 @@ class AsistenteGesto(QWidget):
         self.temporizador.stop()
         self.grabando = None
         self.automatico = False
-        self.paginas.setCurrentIndex(paso)
-        for i, etiqueta in enumerate(self.etiquetas_pasos):
-            etiqueta.setProperty("actual", i == paso)
-            etiqueta.style().unpolish(etiqueta)
-            etiqueta.style().polish(etiqueta)
+        self.paginas.mostrar(self.paginas.widget(paso))
+        self.indicador.poner(paso, saltados={1, 2} if self._tipo() == "secuencia" else ())
         self.boton_atras.setVisible(paso > 0 and not (self.editando and paso == 1))
-        self.boton_siguiente.setText("Guardar gesto" if paso == 3 else "Siguiente →")
+        self.boton_siguiente.setText("\u2002Guardar gesto" if paso == 3 else "\u2002Siguiente")
+        self.boton_siguiente.icono_nombre = "check" if paso == 3 else "chevron-right"
+        self.boton_siguiente.aplicar_tema()
         self.pedir_camara.emit(paso in (1, 2))
         if paso == 1:
             self._preparar_grabar()
@@ -375,6 +383,7 @@ class AsistenteGesto(QWidget):
 
     def _mostrar_campos_secuencia(self):
         es_secuencia = self._tipo() == "secuencia"
+        self.descripcion_tipo.setText(DESCRIPCION_TIPOS.get(self._tipo(), ""))
         for w in (self.desde, self.hasta, self.etiqueta_desde, self.etiqueta_hasta):
             w.setVisible(es_secuencia)
         if not self.editando:
@@ -567,7 +576,7 @@ class AsistenteGesto(QWidget):
 
     def _preparar_probar(self):
         self.seguidor.vaciar()
-        self.barra_parecido.setValue(0)
+        self.medidor.poner(0.0, umbral_pose(self.sensibilidad.valor()))
         self.texto_parecido.setText("—")
         self.reconocido.setText("")
         gesto = self._gesto_provisional()
@@ -605,15 +614,17 @@ class AsistenteGesto(QWidget):
                 pers.clave(gesto["id"]), 0.0)
         if datos and gesto["mano"] not in ("cualquiera", datos["lectura"]["mano"]):
             parecido = 0.0  # se ha hecho con la otra mano
-        self.barra_parecido.setValue(int(parecido * 100))
+        self.medidor.poner(parecido, umbral_pose(self.sensibilidad.valor()))
         self.texto_parecido.setText(f"{parecido:.0%}")
         if parecido >= umbral_pose(self.sensibilidad.valor()):
             self.reconocido.setText("✔ Reconocido")
+            self.camara_probar.poner_gesto(f"{gesto['nombre'] or 'Tu gesto'} · reconocido", "circle-check", 1.0)
             self.reconocido_hasta = ahora + 1.0
             if gesto["tipo"] == "movimiento":
                 self.seguidor.vaciar()  # como en el uso real: tras reconocerlo se empieza de cero
         elif ahora > self.reconocido_hasta:
             self.reconocido.setText("")
+            self.camara_probar.poner_gesto(None)
 
     # ---------- Paso 4: acción ----------
 
@@ -684,11 +695,14 @@ class AsistenteGesto(QWidget):
         if paso == 1:
             if datos:
                 mano = datos["lectura"]["mano"]
-                self.indicador_mano.setText(f"✋  Mano {mano} detectada")
-                self.indicador_mano.setStyleSheet("background: rgba(52,199,89,0.16); color: #1f8f3a;")
+                texto = f"✋  Mano {mano} detectada"
+                estilo = f"background: rgba(52,199,89,0.16); color: {TEMA.c['exito']};"
             else:
-                self.indicador_mano.setText("No se ve la mano: ponla delante de la cámara")
-                self.indicador_mano.setStyleSheet("background: rgba(142,142,147,0.16);")
+                texto = "No se ve la mano: ponla delante de la cámara"
+                estilo = "background: rgba(142,142,147,0.16);"
+            if texto != self.indicador_mano.text():   # (cambiar el estilo cada fotograma es caro)
+                self.indicador_mano.setText(texto)
+                self.indicador_mano.setStyleSheet(estilo)
         if paso == 1 and self.grabando:
             self._recoger(datos, ahora)
         elif paso == 2:

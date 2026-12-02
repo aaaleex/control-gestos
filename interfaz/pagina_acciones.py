@@ -1,4 +1,4 @@
-﻿"""Página Acciones: crea tus propias acciones con varios pasos seguidos.
+"""Página Acciones: crea tus propias acciones con varios pasos seguidos.
 
 Ejemplo: «Modo música» = abrir Spotify → esperar 3 s → reproducir/pausar.
 Luego se asignan a cualquier gesto (aparecen arriba del todo en «Cambiar…» como ★).
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidg
 
 import acciones
 from config import nuevo_id_accion
+from interfaz.componentes.controles import Boton
 from interfaz.panel_cristal import PanelCristal
 from interfaz.editor_accion import EditorAccion
 
@@ -54,7 +55,7 @@ class PaginaAcciones(QWidget):
         cabecera = QHBoxLayout()
         cabecera.addWidget(QLabel("Acciones", objectName="titulo_pagina"))
         cabecera.addStretch()
-        boton_nueva = QPushButton("＋  Nueva acción", objectName="boton_principal")
+        boton_nueva = Boton("Nueva acción", "plus", "boton_principal")
         boton_nueva.setMinimumWidth(190)
         boton_nueva.clicked.connect(lambda: self._crear("Nueva acción", [{"tipo": "ninguna"}]))
         cabecera.addWidget(boton_nueva)
@@ -72,7 +73,7 @@ class PaginaAcciones(QWidget):
         izquierda.addWidget(self.lista, stretch=1)
         izquierda.addWidget(QLabel("Ideas para empezar", objectName="titulo_tarjeta"))
         for nombre, pasos in PLANTILLAS.items():
-            boton = QPushButton(f"＋  {nombre}")
+            boton = Boton(nombre, "plus")
             boton.clicked.connect(lambda _=False, n=nombre, p=pasos: self._crear(n, p))
             izquierda.addWidget(boton)
         cuerpo.addLayout(izquierda, stretch=2)
@@ -108,11 +109,11 @@ class PaginaAcciones(QWidget):
         self.pasos.setMinimumHeight(150)
         c.addWidget(self.pasos, stretch=1)
         fila = QHBoxLayout()
-        self.boton_paso = QPushButton("＋ Paso")
-        self.boton_espera = QPushButton("＋ Esperar")
-        self.boton_subir = QPushButton("↑")
-        self.boton_bajar = QPushButton("↓")
-        self.boton_quitar = QPushButton("Quitar", objectName="boton_peligro")
+        self.boton_paso = Boton("Paso", "plus")
+        self.boton_espera = Boton("Esperar", "hourglass")
+        self.boton_subir = Boton("", "move-up", "boton_icono", ayuda="Subir el paso")
+        self.boton_bajar = Boton("", "move-down", "boton_icono", ayuda="Bajar el paso")
+        self.boton_quitar = Boton("Quitar", "x", "boton_peligro")
         for b in (self.boton_paso, self.boton_espera, self.boton_subir, self.boton_bajar, self.boton_quitar):
             fila.addWidget(b)
         c.addLayout(fila)
@@ -122,9 +123,9 @@ class PaginaAcciones(QWidget):
         c.addWidget(self.editor)
 
         abajo = QHBoxLayout()
-        self.boton_probar = QPushButton("▶  Probar ahora")
-        self.boton_duplicar = QPushButton("Duplicar")
-        self.boton_borrar = QPushButton("Borrar acción", objectName="boton_peligro")
+        self.boton_probar = Boton("Probar ahora", "play")
+        self.boton_duplicar = Boton("Duplicar", "copy")
+        self.boton_borrar = Boton("Borrar acción", "trash-2", "boton_peligro")
         for b in (self.boton_probar, self.boton_duplicar, self.boton_borrar):
             abajo.addWidget(b)
         c.addLayout(abajo)

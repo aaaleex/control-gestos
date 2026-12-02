@@ -58,18 +58,35 @@ class Boton(_ConFocoDeTeclado, QPushButton):
     "boton_icono" (solo icono) o "boton_peligro"."""
 
     def __init__(self, texto="", icono_nombre=None, nombre_objeto=None, padre=None, ayuda=None):
-        # Qt no deja separar icono y texto con la hoja de estilos: un espacio fino hace de hueco
-        super().__init__(f" {texto}" if texto and icono_nombre else texto, padre)
+        super().__init__("", padre)
+        self.icono_derecha = False
+        self.icono_nombre = icono_nombre
+        self.setText(texto)
         if nombre_objeto:
             self.setObjectName(nombre_objeto)
         if ayuda:
             self.setToolTip(ayuda)
             if not texto:
                 self.setAccessibleName(ayuda)
-        self.icono_nombre = icono_nombre
         self.presion = 0.0
         self.setCursor(Qt.PointingHandCursor)
         TEMA.registrar(self)
+        self.aplicar_tema()
+
+    def setText(self, texto):
+        """Qt no deja separar icono y texto con la hoja de estilos: un espacio hace de hueco."""
+        texto = texto.strip(" ")
+        if texto and self.icono_nombre:
+            texto = f"{texto} " if self.icono_derecha else f" {texto}"
+        super().setText(texto)
+
+    def poner_icono_a_la_derecha(self):
+        self.icono_derecha = True
+        self.setLayoutDirection(Qt.RightToLeft)
+        self.setText(self.text())
+
+    def poner_icono(self, nombre):
+        self.icono_nombre = nombre
         self.aplicar_tema()
 
     def aplicar_tema(self):
