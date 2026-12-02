@@ -1,0 +1,122 @@
+"""Panel de cristal pintado a mano (Liquid Glass).
+
+Capas: sombra suave (fuera del cristal) · relleno esmerilado · reflejo especular arriba ·
+borde de luz que brilla en dos esquinas opuestas · línea interior (grosor del cristal).
+Con "Transparencia reducida" se pinta como una superficie opaca normal.
+
+Radios concéntricos: `radio_interior()` da el radio que deben usar los elementos de dentro
+para seguir la curva del panel (radio del panel - margen).
+"""
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import QFrame
+
+from interfaz.tema import tokens
+from interfaz.tema.estado import TEMA
+
+
+def _color(tupla, factor=1.0):
+    r, g, b, a = tupla
+    return QColor(r, g, b, max(0, min(255, int(a * factor))))
+
+
+def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None):
+    """Pinta una superficie de cristal en `rect` (lo usan el panel y otros componentes)."""
+    c = TEMA.c
+    forma = QPainterPath()
+    forma.addRoundedRect(rect, radio, radio)
+
+    if TEMA.reducida:
+        p.fillPath(forma, QColor(c["opaco_panel"]))
+        p.setPen(QPen(QColor(c["opaco_borde"]), 1))
+        p.drawPath(forma)
+        return forma
+
+    if sombra:
+        fuera = QPainterPath()
+        fuera.addRect(widget_rect or rect.adjusted(-30, -30, 30, 30))
+        p.save()
+        p.setClipPath(fuera.subtracted(forma))
+        p.setPen(Qt.NoPen)
+        capas, crece_paso = tokens.SOMBRA["capas"], tokens.SOMBRA["crece"]
+        base = _color(c["sombra"])
+        for i in range(capas, 0, -1):
+            crece = i * crece_paso
+            alfa = base.alpha() / capas * (1 - i / (capas + 1))
+            p.setBrush(QColor(base.red(), base.green(), base.blue(), int(alfa)))
+            p.drawRoundedRect(rect.adjusted(-crece, -crece * 0.4, crece, crece * 1.3).translated(0, 2),
+                              radio + crece, radio + crece)
+        p.restore()
+
+    # Relleno esmerilado
+    relleno = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+    relleno.setColorAt(0, _color(c["panel_arriba"], intensidad))
+    relleno.setColorAt(1, _color(c["panel_abajo"], intensidad))
+    p.fillPath(forma, relleno)
+
+    # Reflejo especular en la parte de arriba
+    p.save()
+    p.setClipPath(forma)
+    alto = min(rect.height() * tokens.BRILLO_ARRIBA, 150)
+    reflejo = QLinearGradient(rect.left(), rect.top(), rect.left(), rect.top() + alto)
+    fuerza = 150 if TEMA.modo == "claro" else 46
+    reflejo.setColorAt(0, QColor(255, 255, 255, fuerza))
+    reflejo.setColorAt(0.35, QColor(255, 255, 255, fuerza // 3))
+    reflejo.setColorAt(1, QColor(255, 255, 255, 0))
+    p.fillRect(QRectF(rect.left(), rect.top(), rect.width(), alto), reflejo)
+    p.restore()
+
+    # Borde de luz: intenso en las esquinas superior izquierda e inferior derecha
+    borde = QLinearGradient(rect.topLeft(), rect.bottomRight())
+    borde.setColorAt(0.0, _color(c["borde_luz"]))
+    borde.setColorAt(0.28, _color(c["borde_tenue"]))
+    borde.setColorAt(0.72, _color(c["borde_tenue"]))
+    borde.setColorAt(1.0, _color(c["borde_calido"]))
+    p.setPen(QPen(borde, 1.3))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(forma)
+
+    # Línea interior: grosor del cristal
+    interior = QPainterPath()
+    interior.addRoundedRect(rect.adjusted(1.6, 1.6, -1.6, -1.6), max(1, radio - 1.6), max(1, radio - 1.6))
+    p.setPen(QPen(_color(c["linea_interior"]), 1))
+    p.drawPath(interior)
+    return forma
+
+
+class Panel(QFrame):
+    def __init__(self, padre=None, radio=None, sombra=True, margen=None):
+        super().__init__(padre)
+        self.radio = tokens.RADIO["panel"] if radio is None else radio
+        self.con_sombra = sombra
+        izq, arr, der, aba = tokens.SOMBRA["margen"] if sombra else (1, 1, 1, 1)
+        self.setContentsMargins(izq, arr, der, aba)
+        self.margen = tokens.MARGEN_PANEL if margen is None else margen
+        TEMA.registrar(self)
+
+    def radio_interior(self):
+        """Radio para lo que va dentro (curva concéntrica con la del panel)."""
+        return max(6, self.radio - self.margen)
+
+    def rect_cristal(self):
+        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (1, 1, 1, 1)
+        return QRectF(self.rect()).adjusted(izq, arr, -der, -aba)
+
+    def paintEvent(self, evento):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        pintar_cristal(p, self.rect_cristal(), self.radio, self.con_sombra, widget_rect=QRectF(self.rect()))
+        p.end()
+
+
+def panel_con_capa(padre=None, titulo=None, radio=None, sombra=True, espacio=10):
+    """Panel con una QVBoxLayout ya puesta (y un título pequeño opcional)."""
+    from PySide6.QtWidgets import QLabel, QVBoxLayout
+    panel = Panel(padre, radio, sombra)
+    capa = QVBoxLayout(panel)
+    m = panel.margen + 4
+    capa.setContentsMargins(m + 2, m, m + 2, m)
+    capa.setSpacing(espacio)
+    if titulo:
+        capa.addWidget(QLabel(titulo, objectName="titulo_tarjeta"))
+    return panel, capa
