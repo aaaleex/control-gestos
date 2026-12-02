@@ -14,6 +14,8 @@ CARPETA_DATOS = CARPETA / "datos"
 RUTA_CONFIG = CARPETA_DATOS / "config.json"
 RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
+RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
+VERSION = 5
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -109,7 +111,7 @@ GESTOS_PREDEFINIDOS = [
 ]
 
 POR_DEFECTO = {
-    "version": 4,
+    "version": VERSION,
     "atajos": {
         "activar_desactivar": "<ctrl>+<alt>+g",
         "salir": "<ctrl>+<alt>+q",
@@ -135,8 +137,17 @@ POR_DEFECTO = {
         "extra_delicadas": 1.0,     # segundos más que hay que mantener las acciones delicadas
     },
     "interfaz": {
-        "tema": "cristal",              # "cristal" (Liquid Glass), "oscuro" o "claro"
-        "color": "#0a84ff",              # azul de iOS
+        # Apariencia (versión 5, Liquid Glass). Ver interfaz/tema/estado.py
+        "modo": "auto",                 # "auto" (como Windows), "claro" u "oscuro"
+        "paleta": "Océano",             # paletas de interfaz/tema/tokens.py
+        "color_propio": "",             # color principal elegido a mano ("" = el de la paleta)
+        "transparencia_reducida": False,
+        "animaciones": True,
+        "fondo_animado": True,
+        "efectos_avanzados": False,
+        "fondo_sistema": "acrilico",    # "acrilico" o "mica" (Windows 11)
+        # Color principal en uso: lo mantiene la interfaz (lo usan el esqueleto y la bandeja)
+        "color": "#0a84ff",
         "mostrar_camara": True,         # imagen de la cámara en Inicio
         "esqueleto": True,              # dibujar los puntos y líneas de la mano
         "vista_flotante": False,        # mini vista de la cámara siempre encima
@@ -180,6 +191,11 @@ def completar(config):
         if config["interfaz"]["color"].lower() == "#3ddc84":
             config["interfaz"]["color"] = "#0a84ff"
         config["version"] = 4
+    # Versión 5: rediseño Liquid Glass. El "tema" pasa a modo + transparencia, y el color
+    # deja de ser obligatorio: o una paleta, o un color propio
+    if config["version"] < 5:
+        migrar_interfaz_v5(config["interfaz"])
+        config["version"] = 5
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:
@@ -191,6 +207,28 @@ def completar(config):
         completar_gesto(gesto)
     registrar_nombres(config)
     return config
+
+
+# Colores principales de las paletas (copia de interfaz/tema/tokens.py, para no importar la
+# interfaz desde aquí): un color antiguo igual a uno de estos pasa a ser esa paleta
+ACENTOS_PALETAS = {"#0a84ff": "Océano", "#f2542d": "Atardecer", "#248a3d": "Bosque",
+                   "#8e5cf7": "Lavanda", "#5e6ad2": "Grafito", "#e8345a": "Coral"}
+# Tema antiguo -> (modo, transparencia reducida). "claro"/"oscuro" eran temas sólidos
+TEMAS_V4 = {"cristal": ("claro", False), "cristal_oscuro": ("oscuro", False),
+            "claro": ("claro", True), "oscuro": ("oscuro", True)}
+
+
+def migrar_interfaz_v5(interfaz):
+    """Convierte la apariencia de la v4 (tema + color) a la v5 sin perder lo elegido."""
+    modo, reducida = TEMAS_V4.get(interfaz.pop("tema", "cristal"), ("claro", False))
+    interfaz["modo"] = modo
+    interfaz["transparencia_reducida"] = reducida
+    color = (interfaz.get("color") or "").lower()
+    if color in ACENTOS_PALETAS:
+        interfaz["paleta"], interfaz["color_propio"] = ACENTOS_PALETAS[color], ""
+    elif color:
+        interfaz["color_propio"] = color   # un color elegido a mano: se conserva
+    return interfaz
 
 
 def migrar_v1(v1):
@@ -275,6 +313,8 @@ def cargar():
     with open(RUTA_CONFIG, encoding="utf-8") as f:
         datos = json.load(f)
     version_anterior = datos.get("version")
+    if (version_anterior or 0) < 5 and not RUTA_COPIA_V4.exists():
+        shutil.copy2(RUTA_CONFIG, RUTA_COPIA_V4)  # copia intacta antes de migrar al rediseño
     config = _cargar_muestras(completar(datos))
     if version_anterior != config["version"]:
         guardar(config)  # actualizada a la versión nueva: se guarda ya

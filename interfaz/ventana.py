@@ -1,52 +1,43 @@
-"""Ventana principal: menú lateral y páginas. Al cerrarla se queda en la bandeja."""
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                               QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
-                               QWidget)
+"""Ventana principal: ventana de cristal con la barra lateral y las pantallas.
 
-from interfaz import cristal
+Al cerrarla con la ✕, según el ajuste, pregunta, se queda en la bandeja o cierra el programa.
+Mantiene los atributos, señales y funciones de la ventana anterior (main.py los usa).
+"""
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMessageBox
+
 from interfaz.asistente_gesto import AsistenteGesto
-from interfaz.estilos import TEMAS_CLAROS, colores
+from interfaz.componentes.navegacion import BarraLateral
+from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.modo_pantalla import PaginaModoPantalla
 from interfaz.pagina_acciones import PaginaAcciones
 from interfaz.pagina_ajustes import PaginaAjustes
-from interfaz.pagina_apariencia import PaginaApariencia
-from interfaz.pagina_gestos import PaginaGestos
-from interfaz.pagina_inicio import PaginaInicio
-from interfaz.panel_cristal import PanelCristal
+from interfaz.pantallas.apariencia import PantallaApariencia
+from interfaz.pantallas.gestos import PantallaGestos
+from interfaz.pantallas.inicio import PantallaInicio
+from interfaz.tema import tokens
+from interfaz.tema.estado import TEMA
+from interfaz.tema.iconos import pixmap
+from interfaz.tema.ventana_cristal import VentanaCristal
 
-# Entradas del menú: (glifo de la fuente de iconos de Windows, texto)
-MENU = [
-    ("", "Inicio"),       # casa
-    ("", "Gestos"),       # lista
-    ("", "Crear gesto"),  # más
-    ("", "Acciones"),     # rayo
-    ("", "Modo pantalla"),  # pantalla completa
-    ("", "Apariencia"),   # paleta
-    ("", "Ajustes"),      # engranaje
+VERSION = "3.0"
+# Secciones de la barra lateral: (clave, icono, texto, al pie)
+SECCIONES = [
+    ("inicio", "house", "Inicio", False),
+    ("gestos", "list", "Gestos", False),
+    ("crear", "plus", "Crear gesto", False),
+    ("acciones", "zap", "Acciones", False),
+    ("pantalla", "maximize-2", "Modo pantalla", False),
+    ("apariencia", "palette", "Apariencia", False),
+    ("ajustes", "settings", "Ajustes", False),
+    ("salir", "power", "Salir", True),
 ]
+# Números de página de la versión anterior (ir_a(1) = Gestos...)
+ORDEN_ANTIGUO = ["inicio", "gestos", "crear", "acciones", "pantalla", "apariencia", "ajustes"]
 
 
-def icono_glifo(glifo, color):
-    """Dibuja un icono a partir de la fuente de iconos de Windows (no hacen falta imágenes)."""
-    lado = 36
-    imagen = QPixmap(lado, lado)
-    imagen.fill(Qt.transparent)
-    p = QPainter(imagen)
-    p.setRenderHint(QPainter.Antialiasing)
-    fuente = QFont("Segoe Fluent Icons")  # Windows 11
-    if not QFont(fuente).exactMatch():
-        fuente = QFont("Segoe MDL2 Assets")  # Windows 10
-    fuente.setPixelSize(26)
-    p.setFont(fuente)
-    p.setPen(QColor(color))
-    p.drawText(imagen.rect(), Qt.AlignCenter, glifo)
-    p.end()
-    return QIcon(imagen)
-
-
-class VentanaPrincipal(QMainWindow):
+class VentanaPrincipal(VentanaCristal):
     cerrada_a_bandeja = Signal()
     pedir_salir = Signal()
     ajuste_cambiado = Signal()  # p. ej. "no volver a preguntar" al cerrar
@@ -56,95 +47,80 @@ class VentanaPrincipal(QMainWindow):
         self.config = config
         self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
         self.setWindowTitle("control-gestos")
-        self.resize(1160, 760)
-        self.setMinimumSize(940, 620)
-        # Necesario para el tema Liquid Glass (deja ver el cristal de Windows detrás);
-        # con los temas sólidos, el fondo de #raiz tapa todo y no se nota
-        self.setAttribute(Qt.WA_TranslucentBackground)
+        # Tamaño de diseño, pero nunca más grande que la pantalla (portátiles pequeños)
+        zona = QGuiApplication.primaryScreen().availableGeometry()
+        ancho = min(tokens.TAMANO_VENTANA[0], int(zona.width() * 0.94))
+        alto = min(tokens.TAMANO_VENTANA[1], int(zona.height() * 0.94))
+        self.setMinimumSize(min(tokens.TAMANO_MINIMO[0], ancho), min(tokens.TAMANO_MINIMO[1], alto))
+        self.resize(ancho, alto)
 
-        central = QWidget(objectName="raiz")
-        self.raiz = central
-        self.setCentralWidget(central)
-        capa = QHBoxLayout(central)
-        capa.setContentsMargins(12, 12, 0, 12)
-        capa.setSpacing(0)
+        # Barra de título: logo y nombre a la izquierda
+        self.logo = QLabel()
+        self.titleBar.izquierda.addWidget(self.logo)
+        self.titleBar.izquierda.addWidget(QLabel("control-gestos", objectName="logo"))
+        self.titleBar.izquierda.addStretch(1)
 
-        # --- Menú lateral: una barra de cristal que flota sobre el fondo (como en iPadOS) ---
-        barra = PanelCristal(objectName="barra_lateral", radio=28)
-        lateral = QVBoxLayout(barra)
-        lateral.setContentsMargins(6, 6, 6, 10)
-        lateral.setSpacing(0)
-        lateral.addWidget(QLabel("✋  control-gestos", objectName="logo"))
-        self.menu = QListWidget(objectName="menu")
-        self.menu.setFixedWidth(210)
-        self.menu.setIconSize(QSize(18, 18))
-        for _, texto in MENU:
-            self.menu.addItem(QListWidgetItem("  " + texto))
-        self.aplicar_tema()
-        lateral.addWidget(self.menu, stretch=1)
-        self.boton_salir = QPushButton("⏻   Salir del programa", objectName="boton_salir_menu",
-                                       cursor=Qt.PointingHandCursor)
-        self.boton_salir.setToolTip("Cierra control-gestos del todo (también la cámara y los atajos)")
-        self.boton_salir.clicked.connect(self.pedir_salir)
-        lateral.addWidget(self.boton_salir)
-        lateral.addWidget(QLabel("Versión 2.0", objectName="pie_menu"))
-        capa.addWidget(barra)
+        fila = QHBoxLayout()
+        fila.setContentsMargins(10, 0, 4, 10)
+        fila.setSpacing(4)
+        self.barra = BarraLateral(SECCIONES, acciones={"salir"}, pie=f"Versión {VERSION}")
+        fila.addWidget(self.barra)
 
-        # --- Páginas ---
-        self.paginas = QStackedWidget()
-        self.inicio = PaginaInicio(config)
-        self.paginas.addWidget(self.inicio)
-        self.gestos = PaginaGestos(config)
-        self.paginas.addWidget(self.gestos)
+        self.pila = PilaAnimada()
+        self.inicio = PantallaInicio(config)
+        self.gestos = PantallaGestos(config)
         self.asistente = AsistenteGesto(config)
-        self.paginas.addWidget(self.asistente)
         self.acciones = PaginaAcciones(config)
-        self.paginas.addWidget(self.acciones)
         self.modo_pantalla = PaginaModoPantalla(config)
-        self.paginas.addWidget(self.modo_pantalla)
-        self.apariencia = PaginaApariencia(config)
-        self.paginas.addWidget(self.apariencia)
+        self.apariencia = PantallaApariencia(config, info_fondo=lambda: self.modo_fondo)
         self.ajustes = PaginaAjustes(config, camara_activa)
-        self.paginas.addWidget(self.ajustes)
-        capa.addWidget(self.paginas, stretch=1)
+        self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,
+                        "acciones": self.acciones, "pantalla": self.modo_pantalla,
+                        "apariencia": self.apariencia, "ajustes": self.ajustes}
+        for pagina in self.paginas.values():
+            self.pila.addWidget(pagina)
+        fila.addWidget(self.pila, stretch=1)
+        self.cuerpo.addLayout(fila)
 
-        self.menu.currentRowChanged.connect(self._cambiar_pagina)
-        self.menu.setCurrentRow(0)
+        self.barra.menu.elegido.connect(self._cambiar_pagina)
+        self.barra.menu.accion.connect(lambda _: self.pedir_salir.emit())
+        self.gestos.pedir_nuevo.connect(lambda: self.ir_a("crear"))
+        self.actual = "inicio"
+        TEMA.registrar(self)
 
     def aplicar_tema(self):
-        """Cristal de Windows (si el tema es Liquid Glass) e iconos del menú con el color del tema."""
-        tema = self.config["interfaz"]["tema"]
-        es_cristal = tema in ("cristal", "cristal_oscuro")
-        con_cristal = cristal.aplicar(self, es_cristal, oscuro=tema not in TEMAS_CLAROS)
-        # Sin cristal (Windows 10...) el tema Liquid Glass usa un fondo degradado
-        self.raiz.setProperty("sin_cristal", es_cristal and not con_cristal)
-        self.raiz.style().unpolish(self.raiz)
-        self.raiz.style().polish(self.raiz)
-        color_iconos = colores(tema)["secundario"]
-        for i, (glifo, _) in enumerate(MENU):
-            self.menu.item(i).setIcon(icono_glifo(glifo, color_iconos))
+        super().aplicar_tema()
+        self.logo.setPixmap(pixmap("hand", TEMA.acento, 20))
 
-    def _cambiar_pagina(self, indice):
-        if self.paginas.currentWidget() is self.asistente and indice != 2:
+    # ---------- Navegación ----------
+
+    def _cambiar_pagina(self, clave):
+        if self.actual == "crear" and clave != "crear":
             self.asistente.al_salir()
-        self.paginas.setCurrentIndex(indice)
-        if indice == 2:
+        self.actual = clave
+        self.pila.mostrar(self.paginas[clave])
+        if clave == "crear":
             self.asistente.al_entrar()
 
     def ir_a(self, pagina):
-        """Cambia de página: 0 Inicio, 1 Gestos, 2 Crear gesto, 3 Acciones, 4 Modo pantalla,
-        5 Apariencia, 6 Ajustes."""
-        self.menu.setCurrentRow(pagina)
+        """Cambia de pantalla. Acepta la clave ("gestos") o el número antiguo (1)."""
+        clave = ORDEN_ANTIGUO[pagina] if isinstance(pagina, int) else pagina
+        if clave == self.actual:
+            return
+        self.barra.menu.poner(clave)
+        self._cambiar_pagina(clave)
 
     def creando_gesto(self):
         """True si el asistente está a la vista (entonces no se ejecutan acciones)."""
-        return self.isVisible() and self.paginas.currentWidget() is self.asistente
+        return self.isVisible() and self.actual == "crear"
 
     def mostrar(self):
         """Muestra la ventana y la trae al frente (desde la bandeja o una segunda instancia)."""
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    # ---------- Cerrar ----------
 
     def closeEvent(self, evento):
         """La ✕: según el ajuste, pregunta, deja el programa en la bandeja o lo cierra."""
@@ -160,7 +136,7 @@ class VentanaPrincipal(QMainWindow):
         if modo == "salir":
             self.pedir_salir.emit()
             return
-        if self.paginas.currentWidget() is self.asistente:
+        if self.actual == "crear":
             self.asistente.al_salir()
         self.hide()
         self.cerrada_a_bandeja.emit()

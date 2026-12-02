@@ -5,7 +5,7 @@ Todos se pueden usar con el teclado (Tab para llegar, Espacio/Intro o flechas pa
 y enseñan un anillo de foco del color principal.
 """
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (QAbstractButton, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider,
                                QStyle, QStyleOptionButton, QStylePainter, QWidget)
 
@@ -342,3 +342,24 @@ class MuestraColor(_ConFocoDeTeclado, QAbstractButton):
         p.setPen(QPen(QColor(255, 255, 255, 170), 1))
         p.setBrush(QColor(self.color))
         p.drawEllipse(r.adjusted(6, 6, -6, -6))
+
+
+class TextoRecortado(QLabel):
+    """Etiqueta de una línea que, si no cabe, termina en «…» (el texto entero, en la ayuda)."""
+
+    def __init__(self, texto="", objectName=None):
+        super().__init__(texto)
+        if objectName:
+            self.setObjectName(objectName)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+
+    def setText(self, texto):
+        super().setText(texto)
+        self.setToolTip(texto)
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setPen(self.palette().color(QPalette.WindowText))
+        p.setFont(self.font())
+        r = self.contentsRect()
+        p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, self.fontMetrics().elidedText(self.text(), Qt.ElideRight, r.width()))

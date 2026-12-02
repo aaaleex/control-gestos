@@ -38,6 +38,10 @@ DESPLAZAMIENTO_PAGINA = 16  # px que sube la página nueva al aparecer
 # la ventana (~30-80 ms), así que más fotogramas disparan la CPU. Medido con la ventana a la
 # vista: 6 fps = 70 % de un núcleo, 1 fps = 11 %, 0.5 fps = ~6 %. En segundo plano: 0.
 FPS_FONDO = 0.5
+# La vista de la cámara se repinta como mucho a este ritmo (aunque la cámara vaya a 60 fps)
+# y los textos que cambian con cada fotograma (confianza...), a este otro
+FPS_CAMARA = 24   # como el cine: se ve fluido y gasta un 20 % menos que 30
+FPS_TEXTOS = 8
 
 # ---------- Cristal ----------
 # Sombras: capas pintadas a mano (no QGraphicsDropShadowEffect: se recalcula en cada repintado)
@@ -68,7 +72,7 @@ MODOS = {
         "panel_arriba": (255, 255, 255, 205), "panel_abajo": (255, 255, 255, 160),
         "borde_luz": (255, 255, 255, 255), "borde_tenue": (255, 255, 255, 70),
         "borde_calido": (255, 236, 214, 210), "linea_interior": (255, 255, 255, 120),
-        "sombra": (25, 35, 70, 60), "reflejo": 150,
+        "sombra": (25, 35, 70, 60), "reflejo": 150, "manchas": 120,
         "relleno": "rgba(118, 118, 128, 0.12)", "relleno_foco": "rgba(118, 118, 128, 0.20)",
         "separador": "rgba(60, 60, 67, 0.12)", "hover": "rgba(0, 0, 0, 0.045)",
         "control_apagado": "#d1d1d6", "carril": "rgba(120, 120, 128, 0.22)",
@@ -79,12 +83,12 @@ MODOS = {
         "exito": "#1a7f34",
     },
     "oscuro": {
-        "texto": "#f5f5f7", "secundario": "#b4b4be", "tenue": "#8c8c96",
-        "velo": (16, 18, 26, 165),
+        "texto": "#f5f5f7", "secundario": "#c4c4cd", "tenue": "#a2a2ad",
+        "velo": (16, 18, 26, 200),
         "panel_arriba": (255, 255, 255, 36), "panel_abajo": (255, 255, 255, 16),
         "borde_luz": (255, 255, 255, 120), "borde_tenue": (255, 255, 255, 22),
         "borde_calido": (255, 200, 170, 80), "linea_interior": (255, 255, 255, 26),
-        "sombra": (0, 0, 0, 150), "reflejo": 46,
+        "sombra": (0, 0, 0, 150), "reflejo": 46, "manchas": 55,
         "relleno": "rgba(118, 118, 128, 0.24)", "relleno_foco": "rgba(118, 118, 128, 0.34)",
         "separador": "rgba(255, 255, 255, 0.09)", "hover": "rgba(255, 255, 255, 0.06)",
         "control_apagado": "#4a4a50", "carril": "rgba(120, 120, 128, 0.36)",
@@ -94,8 +98,9 @@ MODOS = {
         "exito": "#5bd27a",
     },
 }
-# Lo peor que puede haber detrás del cristal, para comprobar que el texto se lee siempre
-PEOR_FONDO = {"claro": "#9aa3b5", "oscuro": "#3a4256"}
+# Lo peor que puede haber detrás del cristal, para comprobar que el texto se lee siempre.
+# En oscuro lo peor es un fondo CLARO (un escritorio claro y las manchas de color aclaran)
+PEOR_FONDO = {"claro": "#9aa3b5", "oscuro": "#7d8ca6"}
 
 
 def colores(modo):

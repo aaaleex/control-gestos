@@ -1,0 +1,258 @@
+"""Pantalla Inicio: cámara grande con el esqueleto de cristal y el gesto en una cápsula
+flotante (con anillo de progreso al mantenerlo), interruptor grande para activar y, a la
+derecha, el estado, lo que se ve ahora y el historial reciente.
+
+Mantiene las mismas señales y funciones que la página anterior (main.py las usa).
+"""
+import time
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
+
+import acciones
+from atajos import legible
+from config import nombre_gesto
+from interfaz.componentes.animaciones import escalonar
+from interfaz.componentes.controles import Boton, Interruptor, TextoRecortado
+from interfaz.componentes.historial import ListaHistorial
+from interfaz.componentes.panel import panel_con_capa
+from interfaz.componentes.vista_camara import VistaCamara
+from interfaz.tema import tokens
+from interfaz.tema.estado import TEMA
+from interfaz.tema.iconos import ICONOS_GESTOS, icono_de_gesto, pixmap
+from servicios.progreso import SeguidorProgreso
+
+ANCHO_COLUMNA = 340
+MAX_ACTIVOS = 8
+
+
+class PantallaInicio(QWidget):
+    pedir_alternar = Signal()  # el usuario pulsa el interruptor
+    pedir_gestos = Signal()    # ir a la pantalla Gestos
+
+    def __init__(self, config):
+        super().__init__()
+        self.config = config
+        self.activo = False
+        self.progreso = SeguidorProgreso(config, acciones.es_delicada)
+        # Los textos de «Ahora» cambian con cada fotograma: se escriben unas pocas veces por
+        # segundo (cambiar un texto obliga a recolocar y repintar, y a 30 fps gastaba mucho)
+        self.datos_pendientes = None
+        self.temporizador_textos = QTimer(self, interval=1000 // tokens.FPS_TEXTOS)
+        self.temporizador_textos.timeout.connect(self._escribir_textos)
+        TEMA.registrar(self)
+
+        capa = QVBoxLayout(self)
+        capa.setContentsMargins(28, 6, 24, 20)
+        capa.setSpacing(4)
+
+        # --- Cabecera: título y estado ---
+        cabecera = QHBoxLayout()
+        textos = QVBoxLayout()
+        textos.setSpacing(0)
+        textos.addWidget(QLabel("Inicio", objectName="titulo_pagina"))
+        self.subtitulo = QLabel(objectName="subtitulo_pagina")
+        textos.addWidget(self.subtitulo)
+        cabecera.addLayout(textos, stretch=1)
+        capa.addLayout(cabecera)
+        capa.addSpacing(10)
+
+        cuerpo = QHBoxLayout()
+        cuerpo.setSpacing(10)
+        capa.addLayout(cuerpo, stretch=1)
+
+        # --- Cámara (arriba, entera, en 4:3) y gestos activos debajo ---
+        self.columna_camara = QVBoxLayout()
+        self.columna_camara.setSpacing(0)
+        cuerpo.addLayout(self.columna_camara, stretch=1)
+        self.camara = VistaCamara("Activa el reconocimiento para encender la cámara", minimo=(400, 240))
+        # Alto fijo (lo calcula resizeEvent según el ancho); ancho, el que haya
+        self.camara.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.columna_camara.addWidget(self.camara)
+        self.panel_activos, c = panel_con_capa(titulo="Gestos activos", espacio=4)
+        self.rejilla_activos = QGridLayout()
+        self.rejilla_activos.setHorizontalSpacing(18)
+        self.rejilla_activos.setVerticalSpacing(6)
+        c.addLayout(self.rejilla_activos)
+        c.addStretch(1)
+        self.columna_camara.addSpacing(6)
+        self.columna_camara.addWidget(self.panel_activos, stretch=1)
+
+        # --- Columna derecha ---
+        columna = QVBoxLayout()
+        columna.setSpacing(0)
+        cuerpo.addLayout(columna)
+
+        self.panel_estado, c = panel_con_capa(titulo="Reconocimiento")
+        fila = QHBoxLayout()
+        estado = QVBoxLayout()
+        estado.setSpacing(0)
+        self.texto_estado = QLabel(objectName="estado_texto")
+        self.ayuda_atajo = QLabel(objectName="secundario")
+        estado.addWidget(self.texto_estado)
+        estado.addWidget(self.ayuda_atajo)
+        fila.addLayout(estado, stretch=1)
+        self.interruptor = Interruptor(grande=True, nombre_accesible="Activar el reconocimiento")
+        self.interruptor.toggled.connect(self._al_interruptor)
+        fila.addWidget(self.interruptor, alignment=Qt.AlignVCenter)
+        c.addLayout(fila)
+        self.ayuda_atajo.setText(f"Atajo: {legible(config['atajos']['activar_desactivar'])}")
+        columna.addWidget(self.panel_estado)
+
+        self.panel_ahora, c = panel_con_capa(titulo="Ahora", sombra=True, espacio=6)
+        self.mano = QLabel("Sin mano", objectName="nombre_fila")
+        self.confianza = QProgressBar(maximum=100, textVisible=False)
+        self.confianza.setAccessibleName("Confianza")
+        self.detalle = QLabel(objectName="secundario")
+        for w in (self.mano, self.confianza, self.detalle):
+            c.addWidget(w)
+        columna.addWidget(self.panel_ahora)
+
+        self.panel_reciente, c = panel_con_capa(titulo="Reciente")
+        self.historial = ListaHistorial()
+        c.addWidget(self.historial, stretch=1)
+        pie = QHBoxLayout()
+        self.texto_activos = QLabel(objectName="secundario")
+        pie.addWidget(self.texto_activos, stretch=1)
+        gestionar = Boton("Gestos", "chevron-right", "boton_plano")
+        gestionar.setLayoutDirection(Qt.RightToLeft)   # icono a la derecha del texto
+        gestionar.clicked.connect(self.pedir_gestos)
+        pie.addWidget(gestionar)
+        c.addLayout(pie)
+        columna.addWidget(self.panel_reciente, stretch=1)
+        for panel in (self.panel_estado, self.panel_ahora, self.panel_reciente):
+            panel.setFixedWidth(ANCHO_COLUMNA)
+        self.filas_activos = []
+
+        self.actualizar_activos()
+        self.mostrar_activo(False)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        escalonar([self.panel_estado, self.panel_ahora, self.panel_reciente, self.panel_activos])
+
+    def resizeEvent(self, e):
+        """La cámara, lo más grande posible en 4:3 dejando sitio a «Gestos activos»."""
+        super().resizeEvent(e)
+        ancho = self.camara.width()
+        disponible = self.height() - 150   # cabecera y márgenes
+        self.camara.setFixedHeight(max(240, min(round(ancho * 3 / 4), disponible - 130)))
+
+    def aplicar_tema(self):
+        self._pintar_estado()
+        if hasattr(self, "filas_activos"):
+            self.actualizar_activos()   # iconos con el color nuevo
+
+    # ---------- Estado ----------
+
+    def _al_interruptor(self, encendido):
+        if encendido != self.activo:
+            self.pedir_alternar.emit()
+
+    def mostrar_activo(self, activo):
+        self.activo = activo
+        self.interruptor.blockSignals(True)
+        self.interruptor.setChecked(activo)
+        self.interruptor.blockSignals(False)
+        self.interruptor._al_cambiar(activo)  # animar la bolita aunque venga de fuera
+        if not activo:
+            self.camara.apagar()
+            self.mostrar_deteccion({"etiqueta": None, "confianza": 0, "mano": None, "dedos": None, "fps": 0})
+        self._pintar_estado()
+
+    def _pintar_estado(self):
+        activo = self.activo
+        self.texto_estado.setText("Activo" if activo else "En pausa")
+        self.texto_estado.setStyleSheet(f"color: {TEMA.acento if activo else TEMA.c['secundario']};")
+        n = sum(1 for g in self.config["gestos"] if g["activo"])
+        self.subtitulo.setText(
+            f"Reconociendo tus gestos · {n} activos" if activo
+            else "La cámara está apagada. Actívalo con el interruptor o con el atajo.")
+
+    # ---------- Lo que llega del hilo de la cámara ----------
+
+    def mostrar_fotograma(self, imagen):
+        self.camara.mostrar(imagen)
+
+    def poner_mano(self, mano):
+        self.camara.poner_mano(mano)
+
+    def mostrar_deteccion(self, datos):
+        etiqueta = datos["etiqueta"]
+        hay_pose = etiqueta not in (None, "None")
+        self.datos_pendientes = datos
+        if not self.temporizador_textos.isActive():
+            self._escribir_textos()
+            self.temporizador_textos.start()
+        # Cápsula flotante: el gesto y, si se está manteniendo uno, su progreso (a ritmo de cámara)
+        gesto, progreso = self.progreso.actualizar(etiqueta, datos["mano"], time.monotonic())
+        if gesto is not None:
+            texto = f"{gesto['nombre']} · {acciones.nombre_accion(gesto['accion'])}"
+            self.camara.poner_gesto(texto, icono_de_gesto(gesto), progreso)
+        elif hay_pose:
+            self.camara.poner_gesto(nombre_gesto(etiqueta), ICONOS_GESTOS.get(etiqueta, "hand"), 0.0)
+        else:
+            self.camara.poner_gesto(None)
+
+    def _escribir_textos(self):
+        datos = self.datos_pendientes
+        if datos is None:
+            self.temporizador_textos.stop()   # no ha llegado nada nuevo: dormir
+            return
+        self.datos_pendientes = None
+        etiqueta = datos["etiqueta"]
+        hay_pose = etiqueta not in (None, "None")
+        if etiqueta is None:
+            self.mano.setText("Sin mano")
+        else:
+            self.mano.setText(f"Mano {datos['mano']}" if datos["mano"] else "Mano a la vista")
+        porcentaje = int(datos["confianza"] * 100) if hay_pose else 0
+        self.confianza.setValue(porcentaje)
+        partes = []
+        if hay_pose:
+            partes.append(f"{nombre_gesto(etiqueta)} · {porcentaje} %")
+        if datos["dedos"] is not None:
+            partes.append(f"{datos['dedos']} dedos")
+        if datos["fps"]:
+            partes.append(f"{datos['fps']:.0f} fps")
+        self.detalle.setText("  ·  ".join(partes) or "—")
+
+    def gesto_ejecutado(self, gesto_id):
+        """El detector ha disparado un gesto: el anillo vuelve a empezar."""
+        self.progreso.disparado(time.monotonic())
+
+    # ---------- Textos ----------
+
+    def actualizar_activos(self):
+        activos = [g for g in self.config["gestos"] if g["activo"]]
+        n = len(activos)
+        # Rejilla de «Gestos activos»: icono, gesto y lo que hace (dos columnas)
+        for w in self.filas_activos:
+            w.deleteLater()
+        self.filas_activos = []
+        if not activos:
+            vacio = QLabel("Ningún gesto activo. Actívalos en «Gestos».", objectName="secundario")
+            self.rejilla_activos.addWidget(vacio, 0, 0)
+            self.filas_activos.append(vacio)
+        for i, g in enumerate(activos[:MAX_ACTIVOS]):
+            icono = QLabel()
+            icono.setPixmap(pixmap(icono_de_gesto(g), TEMA.acento, 18))
+            texto = TextoRecortado(f"{g['nombre']}  →  {acciones.nombre_accion(g['accion'])}")
+            fila, col = i // 2, (i % 2) * 2
+            self.rejilla_activos.addWidget(icono, fila, col)
+            self.rejilla_activos.addWidget(texto, fila, col + 1)
+            self.rejilla_activos.setColumnStretch(col + 1, 1)
+            self.filas_activos += [icono, texto]
+        if n > MAX_ACTIVOS:
+            mas = QLabel(f"y {n - MAX_ACTIVOS} más…", objectName="tenue")
+            self.rejilla_activos.addWidget(mas, MAX_ACTIVOS // 2, 1)
+            self.filas_activos.append(mas)
+        self.texto_activos.setText("Ningún gesto activo" if n == 0 else f"{n} gesto{'s' if n != 1 else ''} activo{'s' if n != 1 else ''}")
+        self._pintar_estado()
+
+    def poner_atajo(self, texto):
+        self.ayuda_atajo.setText(f"Atajo: {texto}")
+
+    def anadir_historial(self, gesto, resultado, icono="zap", correcto=True):
+        self.historial.anadir(gesto, resultado, icono, correcto)
+

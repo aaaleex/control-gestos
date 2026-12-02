@@ -9,7 +9,7 @@ import math
 import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QRadialGradient
+from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
 from interfaz.tema import tokens
@@ -26,7 +26,8 @@ class FondoAnimado(QWidget):
         self.moviendo = False  # Windows 10: acrílico quitado mientras se mueve la ventana
         self.motivos_pausa = set()  # "minimizada", "oculta", "inactiva"...
         self.inicio = time.monotonic()
-        self.cache = None
+        self.cache = None   # QPixmap con el fondo completo
+        self._clave = None
         self.temporizador = QTimer(self, interval=int(1000 / tokens.FPS_FONDO))
         self.temporizador.timeout.connect(self._tic)
         TEMA.registrar(self)
@@ -66,7 +67,7 @@ class FondoAnimado(QWidget):
         imagen.fill(Qt.transparent)
         p = QPainter(imagen)
         t = (time.monotonic() - self.inicio) / (tokens.DURACION["fondo"] / 1000) if TEMA.fondo_animado else 0.0
-        alfa = 120 if TEMA.modo == "claro" else 80
+        alfa = TEMA.c["manchas"]
         bases = ((0.18, 0.22), (0.82, 0.30), (0.55, 0.85))
         for i, color in enumerate(tokens.paleta(TEMA.paleta)["fondo"]):
             bx, by = bases[i]
@@ -81,23 +82,43 @@ class FondoAnimado(QWidget):
         p.end()
         return imagen
 
-    def paintEvent(self, evento):
-        p = QPainter(self)
+    def _componer(self):
+        """Fondo completo (velo o degradado + manchas ampliadas) al tamaño real de la ventana.
+
+        Se guarda y se reutiliza: cuando algo de encima se repinta (la cámara, 30 veces por
+        segundo), aquí solo se copia el trozo que hace falta. Ampliar las manchas con
+        suavizado en cada repintado costaba más que todo lo demás junto."""
+        escala = self.devicePixelRatioF()
+        imagen = QPixmap(max(1, round(self.width() * escala)), max(1, round(self.height() * escala)))
+        imagen.setDevicePixelRatio(escala)
+        imagen.fill(Qt.transparent)
+        p = QPainter(imagen)
         c = TEMA.c
         rect = QRectF(self.rect())
         if TEMA.reducida or not self.cristal or self.moviendo:
             # Sin cristal de Windows: degradado opaco
             g = QLinearGradient(rect.topLeft(), rect.bottomRight())
             base = QColor(c["opaco_fondo"])
-            g.setColorAt(0, base.lighter(103) if TEMA.modo == "claro" else base.lighter(115))
+            g.setColorAt(0, base.lighter(103) if TEMA.claro else base.lighter(115))
             g.setColorAt(1, base)
             p.fillRect(rect, g)
         else:
             r, g_, b, a = c["velo"]
             p.fillRect(rect, QColor(r, g_, b, a))
         if not TEMA.reducida:
-            if self.cache is None:
-                self.cache = self._manchas()
             p.setRenderHint(QPainter.SmoothPixmapTransform)
-            p.drawImage(rect, self.cache)
+            p.drawImage(rect, self._manchas())
+        p.end()
+        return imagen
+
+    def paintEvent(self, evento):
+        clave = (self.width(), self.height(), self.devicePixelRatioF(), TEMA.modo, TEMA.reducida,
+                 TEMA.paleta, self.cristal, self.moviendo)
+        if self.cache is None or self._clave != clave:
+            self.cache, self._clave = self._componer(), clave
+        p = QPainter(self)
+        p.setCompositionMode(QPainter.CompositionMode_Source)   # copiar tal cual: lo más rápido
+        for r in evento.region():
+            p.drawPixmap(r, self.cache, QRectF(r.topLeft() * self.devicePixelRatioF(),
+                                               r.size() * self.devicePixelRatioF()).toRect())
         p.end()

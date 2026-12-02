@@ -25,7 +25,7 @@ CONFIG_V1 = {
 
 def test_migracion_conserva_los_ajustes():
     c = configuracion.migrar_v1(CONFIG_V1)
-    assert c["version"] == 4
+    assert c["version"] == configuracion.VERSION
     assert CONFIG_V1["atajos"].items() <= c["atajos"].items()  # los de la v1, sin cambios
     assert c["camara"]["indice"] == 1
     assert c["interfaz"]["mostrar_camara"] is False
@@ -46,15 +46,15 @@ def test_migracion_conserva_las_secuencias_activas():
 def test_migracion_rellena_lo_que_no_existia_en_v1():
     c = configuracion.migrar_v1(CONFIG_V1)
     assert c["camara"]["fps"] == 30
-    assert c["interfaz"]["tema"] == "cristal"
+    assert c["interfaz"]["modo"] == "claro" and "tema" not in c["interfaz"]
     assert c["gestos"][0]["mano"] == "cualquiera"
 
 
 def test_completar_no_pisa_lo_guardado():
     mio = {"id": "victoria", "nombre": "Mi victoria", "tipo": "pose", "pose": "Victory",
            "activo": True, "accion": {"tipo": "silenciar"}}
-    c = configuracion.completar({"interfaz": {"tema": "claro"}, "gestos": [mio]})
-    assert c["interfaz"]["tema"] == "claro"
+    c = configuracion.completar({"interfaz": {"modo": "oscuro"}, "gestos": [mio]})
+    assert c["interfaz"]["modo"] == "oscuro"
     assert c["interfaz"]["esqueleto"] is True
     victoria = configuracion.buscar_gesto(c, "victoria")
     assert victoria["nombre"] == "Mi victoria" and victoria["accion"] == {"tipo": "silenciar"}
@@ -117,12 +117,12 @@ def test_todos_los_gestos_predefinidos_son_validos():
 def test_restablecer_conserva_los_gestos_propios_y_las_referencias():
     c = configuracion.migrar_v1(CONFIG_V1)
     lista, deteccion = c["gestos"], c["deteccion"]
-    c["interfaz"]["tema"] = "claro"
+    c["interfaz"]["modo"] = "oscuro"
     configuracion.buscar_gesto(c, "victoria")["activo"] = True
     c["gestos"].append(configuracion.completar_gesto(
         {"id": "mio", "nombre": "Mío", "tipo": "pose", "pose": "OK", "activo": True}))
     configuracion.restablecer(c)
-    assert c["interfaz"]["tema"] == "cristal" and c["camara"]["indice"] == 0
+    assert c["interfaz"]["modo"] == "auto" and c["camara"]["indice"] == 0
     assert configuracion.buscar_gesto(c, "victoria")["activo"] is False
     mio = configuracion.buscar_gesto(c, "mio")
     assert mio is not None and mio["activo"] is False

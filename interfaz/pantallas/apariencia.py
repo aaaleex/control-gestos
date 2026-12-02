@@ -1,0 +1,258 @@
+"""Pantalla Apariencia: aspecto (modo, paleta, cristal, animaciones), imagen de la cámara,
+vista flotante y aviso flotante. Todos los cambios se ven al momento.
+
+Escribe en config["interfaz"]. Señales: `cambiado` (guardar), `aplicar` (volver a aplicar el
+tema y las ventanas flotantes) y `probar_aviso`.
+"""
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (QButtonGroup, QColorDialog, QHBoxLayout, QLabel, QScrollArea,
+                               QVBoxLayout, QWidget)
+
+from interfaz.componentes.animaciones import escalonar
+from interfaz.componentes.controles import Boton, Deslizador, Interruptor, MuestraColor, Segmentado
+from interfaz.componentes.panel import panel_con_capa
+from interfaz.tema import sistema, tokens
+from interfaz.tema.estado import TEMA
+
+MODOS = [("auto", "Automático"), ("claro", "Claro"), ("oscuro", "Oscuro")]
+FONDOS = [("acrilico", "Acrílico"), ("mica", "Mica")]
+POSICIONES = [("arriba_izquierda", "↖ Arriba izq."), ("arriba_derecha", "↗ Arriba der."),
+              ("abajo_izquierda", "↙ Abajo izq."), ("abajo_derecha", "↘ Abajo der.")]
+
+
+def fila(titulo, control, descripcion="", apilar=False):
+    """Fila de ajuste: título (y descripción) a la izquierda y control a la derecha;
+    con apilar=True, el control va debajo (para selectores anchos)."""
+    w = QWidget()
+    capa = QVBoxLayout(w) if apilar else QHBoxLayout(w)
+    capa.setContentsMargins(0, 4, 0, 4)
+    textos = QVBoxLayout()
+    textos.setSpacing(1)
+    textos.addWidget(QLabel(titulo, objectName="nombre_fila"))
+    if descripcion:
+        d = QLabel(descripcion, objectName="secundario")
+        d.setWordWrap(True)
+        textos.addWidget(d)
+    capa.addLayout(textos, stretch=0 if apilar else 1)
+    if apilar:
+        capa.setSpacing(8)
+        capa.addWidget(control)
+    else:
+        capa.addWidget(control, alignment=Qt.AlignRight | Qt.AlignVCenter)
+    return w
+
+
+class PantallaApariencia(QWidget):
+    cambiado = Signal()
+    aplicar = Signal()
+    probar_aviso = Signal()
+
+    def __init__(self, config, info_fondo=lambda: ""):
+        super().__init__()
+        self.interfaz = config["interfaz"]
+        self.info_fondo = info_fondo
+        TEMA.registrar(self)
+
+        desplazable = QScrollArea(widgetResizable=True)
+        desplazable.setFrameShape(QScrollArea.NoFrame)
+        contenido = QWidget()
+        desplazable.setWidget(contenido)
+        exterior = QVBoxLayout(self)
+        exterior.setContentsMargins(0, 0, 0, 0)
+        exterior.addWidget(desplazable)
+
+        capa = QVBoxLayout(contenido)
+        capa.setContentsMargins(28, 6, 24, 24)
+        capa.setSpacing(4)
+        capa.addWidget(QLabel("Apariencia", objectName="titulo_pagina"))
+        capa.addWidget(QLabel("Los cambios se ven al momento.", objectName="subtitulo_pagina"))
+        capa.addSpacing(8)
+
+        # Dos columnas que crecen por separado (cada panel con su alto natural)
+        columnas = QHBoxLayout()
+        columnas.setSpacing(4)
+        izquierda, derecha = QVBoxLayout(), QVBoxLayout()
+        izquierda.setSpacing(0)
+        derecha.setSpacing(0)
+        self.paneles = [self._panel_aspecto(), self._panel_sistema(), self._panel_camara(),
+                        self._panel_vista(), self._panel_aviso()]
+        for panel in (self.paneles[0], self.paneles[3]):
+            izquierda.addWidget(panel)
+        for panel in (self.paneles[1], self.paneles[2], self.paneles[4]):
+            derecha.addWidget(panel)
+        izquierda.addStretch(1)
+        derecha.addStretch(1)
+        columnas.addLayout(izquierda, stretch=3)
+        columnas.addLayout(derecha, stretch=2)
+        capa.addLayout(columnas)
+        capa.addStretch(1)
+        self.cargar()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        escalonar(self.paneles)
+
+    # ---------- Paneles ----------
+
+    def _panel_aspecto(self):
+        panel, capa = panel_con_capa(titulo="Aspecto", espacio=6)
+        self.modo = Segmentado([t for _, t in MODOS], nombre_accesible="Modo")
+        self.modo.cambiado.connect(lambda i: self._poner("modo", MODOS[i][0], True))
+        capa.addWidget(fila("Modo", self.modo, "Automático sigue a Windows.", apilar=True))
+
+        colores = QWidget()
+        capa_colores = QHBoxLayout(colores)
+        capa_colores.setContentsMargins(0, 0, 0, 0)
+        capa_colores.setSpacing(2)
+        self.grupo_paletas = QButtonGroup(self)
+        self.muestras = {}
+        for nombre, datos in tokens.PALETAS.items():
+            muestra = MuestraColor(datos["acento"], nombre)
+            muestra.clicked.connect(lambda _=False, n=nombre: self._elegir_paleta(n))
+            self.grupo_paletas.addButton(muestra)
+            self.muestras[nombre] = muestra
+            capa_colores.addWidget(muestra)
+        self.muestra_propia = MuestraColor("#888888", "Color propio…")
+        self.muestra_propia.clicked.connect(self._elegir_color)
+        self.grupo_paletas.addButton(self.muestra_propia)
+        capa_colores.addWidget(self.muestra_propia)
+        capa_colores.addStretch(1)
+        capa.addWidget(fila("Color principal", colores,
+                            "Cada paleta cambia también los colores del fondo. El último círculo es un color tuyo.",
+                            apilar=True))
+
+        self.fondo_animado = Interruptor(nombre_accesible="Fondo animado")
+        self.fondo_animado.toggled.connect(lambda si: self._poner("fondo_animado", si, True))
+        capa.addWidget(fila("Fondo animado", self.fondo_animado,
+                            "Manchas de color que se mueven muy despacio detrás del cristal."))
+        self.reducida = Interruptor(nombre_accesible="Transparencia reducida")
+        self.reducida.toggled.connect(lambda si: self._poner("transparencia_reducida", si, True))
+        capa.addWidget(fila("Transparencia reducida", self.reducida,
+                            "Superficies opacas en lugar de cristal: más legible y más ligero."))
+        self.animaciones = Interruptor(nombre_accesible="Animaciones")
+        self.animaciones.toggled.connect(lambda si: self._poner("animaciones", si, True))
+        self.fila_animaciones = fila("Animaciones", self.animaciones, " ")
+        self.nota_animaciones = self.fila_animaciones.findChildren(QLabel)[-1]
+        capa.addWidget(self.fila_animaciones)
+        self.fondo_sistema = Segmentado([t for _, t in FONDOS], nombre_accesible="Fondo de Windows")
+        self.fondo_sistema.cambiado.connect(lambda i: self._poner("fondo_sistema", FONDOS[i][0], True))
+        self.fila_fondo = fila("Fondo de Windows", self.fondo_sistema,
+                               "Acrílico desenfoca lo que hay detrás; Mica tiñe con tu fondo de escritorio.",
+                               apilar=True)
+        capa.addWidget(self.fila_fondo)
+        self.avanzados = Interruptor(nombre_accesible="Efectos avanzados")
+        self.avanzados.setEnabled(False)
+        capa.addWidget(fila("Efectos avanzados", self.avanzados, "Refracción en la cápsula del gesto (llega más adelante)."))
+        return panel
+
+    def _panel_sistema(self):
+        panel, capa = panel_con_capa(titulo="Tu sistema", espacio=4)
+        self.texto_sistema = QLabel(objectName="secundario")
+        self.texto_sistema.setWordWrap(True)
+        self.texto_sistema.setTextFormat(Qt.RichText)
+        capa.addWidget(self.texto_sistema)
+        return panel
+
+    def _panel_camara(self):
+        panel, capa = panel_con_capa(titulo="Imagen de la cámara", espacio=4)
+        self.mostrar_camara = Interruptor(nombre_accesible="Mostrar la imagen en Inicio")
+        self.mostrar_camara.toggled.connect(lambda si: self._poner("mostrar_camara", si))
+        capa.addWidget(fila("Mostrar la imagen en Inicio", self.mostrar_camara))
+        self.esqueleto = Interruptor(nombre_accesible="Dibujar el esqueleto de la mano")
+        self.esqueleto.toggled.connect(lambda si: self._poner("esqueleto", si))
+        capa.addWidget(fila("Esqueleto de la mano", self.esqueleto, "Puntos y líneas de cristal sobre tu mano."))
+        return panel
+
+    def _panel_vista(self):
+        panel, capa = panel_con_capa(titulo="Vista flotante", espacio=4)
+        self.vista = Interruptor(nombre_accesible="Mostrar la vista flotante")
+        self.vista.toggled.connect(lambda si: self._poner("vista_flotante", si, True))
+        capa.addWidget(fila("Mostrar la vista flotante", self.vista,
+                            "Mini imagen de la cámara, siempre encima, mientras el reconocimiento está activo."))
+        self.tamano = Deslizador(200, 520, 10, "{:.0f} px", nombre_accesible="Tamaño")
+        self.tamano.cambiado.connect(lambda v: self._poner("tamano_vista", int(v), True))
+        capa.addWidget(fila("Tamaño", self.tamano, apilar=True))
+        self.posicion_vista = Segmentado([t for _, t in POSICIONES], nombre_accesible="Posición de la vista")
+        self.posicion_vista.cambiado.connect(lambda i: self._poner("posicion_vista", POSICIONES[i][0], True))
+        capa.addWidget(fila("Posición", self.posicion_vista, apilar=True))
+        return panel
+
+    def _panel_aviso(self):
+        panel, capa = panel_con_capa(titulo="Aviso al ejecutar una acción", espacio=4)
+        self.aviso = Interruptor(nombre_accesible="Mostrar el aviso")
+        self.aviso.toggled.connect(lambda si: self._poner("aviso", si))
+        capa.addWidget(fila("Mostrar el aviso", self.aviso, "Aparece un momento sin quitarte el foco."))
+        self.posicion_aviso = Segmentado([t.split(" ", 1)[0] for _, t in POSICIONES], nombre_accesible="Posición del aviso")
+        self.posicion_aviso.cambiado.connect(lambda i: self._poner("posicion_aviso", POSICIONES[i][0]))
+        capa.addWidget(fila("Posición", self.posicion_aviso))
+        self.duracion = Deslizador(0.5, 5.0, 0.1, "{:.1f} s", nombre_accesible="Duración del aviso")
+        self.duracion.cambiado.connect(lambda v: self._poner("duracion_aviso", v))
+        capa.addWidget(fila("Duración", self.duracion, apilar=True))
+        probar = Boton("Probar el aviso", "bell")
+        probar.clicked.connect(self.probar_aviso)
+        capa.addWidget(probar, alignment=Qt.AlignLeft)
+        return panel
+
+    # ---------- Datos ----------
+
+    def cargar(self):
+        """Pone los controles con los valores de la configuración (sin animar ni avisar)."""
+        i = self.interfaz
+        claves = [m for m, _ in MODOS]
+        self.modo.poner(claves.index(i["modo"]) if i["modo"] in claves else 0, animar=False)
+        if i.get("color_propio"):
+            self.muestra_propia.color = i["color_propio"]
+            self.muestra_propia.setChecked(True)
+        else:
+            self.muestras.get(i["paleta"], self.muestras[tokens.PALETA_POR_DEFECTO]).setChecked(True)
+        for interruptor, clave in ((self.fondo_animado, "fondo_animado"), (self.reducida, "transparencia_reducida"),
+                                   (self.animaciones, "animaciones"), (self.mostrar_camara, "mostrar_camara"),
+                                   (self.esqueleto, "esqueleto"), (self.vista, "vista_flotante"), (self.aviso, "aviso")):
+            interruptor.blockSignals(True)
+            interruptor.setChecked(bool(i[clave]))
+            interruptor.blockSignals(False)
+        self.fondo_sistema.poner(1 if i["fondo_sistema"] == "mica" else 0, animar=False)
+        posiciones = [p for p, _ in POSICIONES]
+        self.posicion_vista.poner(posiciones.index(i["posicion_vista"]) if i["posicion_vista"] in posiciones else 3, animar=False)
+        self.posicion_aviso.poner(posiciones.index(i["posicion_aviso"]) if i["posicion_aviso"] in posiciones else 1, animar=False)
+        self.tamano.poner(i["tamano_vista"])
+        self.duracion.poner(i["duracion_aviso"])
+        self.aplicar_tema()
+
+    def _poner(self, clave, valor, repintar=False):
+        self.interfaz[clave] = valor
+        if repintar:
+            self.aplicar.emit()
+        self.cambiado.emit()
+
+    def _elegir_paleta(self, nombre):
+        self.interfaz["color_propio"] = ""   # elegir una paleta quita el color propio
+        self._poner("paleta", nombre, True)
+
+    def _elegir_color(self):
+        actual = self.interfaz.get("color_propio") or TEMA.acento
+        color = QColorDialog.getColor(QColor(actual), self, "Color principal")
+        if color.isValid():
+            self.muestra_propia.color = color.name()
+            self._poner("color_propio", color.name(), True)
+        else:
+            self.cargar()  # cancelado: volver a marcar lo que había
+
+    def aplicar_tema(self):
+        """Lo que depende del estado real (p. ej. lo que Windows no permite)."""
+        self.fila_fondo.setEnabled(TEMA.tipo_fondo == "nativo")
+        self.fondo_animado.setEnabled(TEMA.animaciones and not TEMA.reducida)
+        if not TEMA.animaciones_por_windows:
+            self.nota_animaciones.setText("Windows tiene desactivados los efectos de animación: se respeta.")
+        else:
+            self.nota_animaciones.setText("Transiciones, rebotes y aparición escalonada.")
+        if TEMA.reducida_por_windows:
+            self.reducida.setToolTip("Windows tiene desactivada la transparencia: se usan superficies opacas.")
+        si_no = lambda v: "sí" if v else "no"  # noqa: E731
+        self.texto_sistema.setText(
+            f"<b>{sistema.nombre_windows()}</b><br>"
+            f"Fondo en uso: {self.info_fondo() or '—'}<br>"
+            f"Modo de Windows: {sistema.modo_sistema()}<br>"
+            f"Transparencia de Windows: {si_no(not TEMA.reducida_por_windows)}<br>"
+            f"Animaciones de Windows: {si_no(TEMA.animaciones_por_windows)}")

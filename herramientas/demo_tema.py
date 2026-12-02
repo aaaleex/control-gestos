@@ -21,9 +21,10 @@ sys.path.insert(0, str(RAIZ))
 
 from interfaz.componentes.navegacion import BarraLateral  # noqa: E402
 from interfaz.componentes.pila_animada import PilaAnimada  # noqa: E402
-from interfaz.pantallas.muestrario import Muestrario  # noqa: E402
+import config as configuracion  # noqa: E402
+from interfaz.pantallas.apariencia import PantallaApariencia  # noqa: E402
 from interfaz.tema import tokens  # noqa: E402
-from interfaz.tema.estado import PREFERENCIAS, TEMA  # noqa: E402
+from interfaz.tema.estado import TEMA  # noqa: E402
 from interfaz.tema.iconos import pixmap  # noqa: E402
 from interfaz.tema.ventana_cristal import VentanaCristal  # noqa: E402
 
@@ -65,12 +66,17 @@ class Provisional(QWidget):
 
 
 def leer_preferencias():
+    """La sección "interfaz" completa: la de datos/config.json (solo leída) o la de por defecto."""
+    interfaz = configuracion.completar(json.loads(json.dumps(configuracion.POR_DEFECTO)))["interfaz"]
     try:
         datos = json.loads((RAIZ / "datos" / "config.json").read_text(encoding="utf-8"))
-        interfaz = datos.get("interfaz", {})
+        guardada = datos.get("interfaz", {})
+        if datos.get("version", 0) < configuracion.VERSION:
+            configuracion.migrar_interfaz_v5(guardada)
+        interfaz.update(guardada)
     except (OSError, ValueError):
-        interfaz = {}
-    return {clave: interfaz.get(clave, defecto) for clave, defecto in PREFERENCIAS.items()}
+        pass
+    return interfaz
 
 
 class Demo(VentanaCristal):
@@ -96,8 +102,8 @@ class Demo(VentanaCristal):
             if clave == "salir":
                 continue
             if clave == "apariencia":
-                pagina = Muestrario(preferencias, info_fondo=lambda: self.modo_fondo)
-                pagina.preferencias_cambiadas.connect(self.aplicar_preferencias)
+                pagina = PantallaApariencia({"interfaz": preferencias}, info_fondo=lambda: self.modo_fondo)
+                pagina.aplicar.connect(lambda: self.aplicar_preferencias(preferencias))
                 self.muestrario = pagina
             else:
                 pagina = Provisional(icono, texto)
@@ -160,7 +166,7 @@ def main():
         preferencias["modo"] = opciones.modo
     if opciones.paleta:
         preferencias["paleta"] = opciones.paleta
-        preferencias["color"] = ""
+        preferencias["color_propio"] = ""
     if opciones.reducida:
         preferencias["transparencia_reducida"] = True
     if opciones.sin_fondo_animado:

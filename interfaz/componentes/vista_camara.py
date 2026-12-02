@@ -1,0 +1,232 @@
+"""Vista de la cámara con esquinas redondeadas, esqueleto de cristal y cápsula flotante.
+
+- La imagen se ve entera (sin recortar: importa ver los bordes del encuadre al hacer
+  gestos), centrada en el recuadro y con esquinas redondas.
+- El esqueleto se dibuja encima con los puntos de la mano (`poner_mano`).
+- Cápsula flotante abajo (`poner_gesto`): cristal esmerilado DE VERDAD (desenfoca la imagen
+  de la cámara que tiene debajo), icono del gesto, nombre y anillo de progreso.
+- Texto grande en el centro (`superponer`): cuenta atrás del asistente, "¡Ahora!"...
+- Apagada: superficie oscura con un icono y un texto.
+
+Coste: solo se repinta este recuadro, como mucho a tokens.FPS_CAMARA. La imagen se escala
+Coste medido: la imagen se convierte una vez por fotograma al formato más rápido de pintar
+(RGB32) y se amplía al pintar, recortada con las esquinas redondas. Ampliar 640x480 a toda
+la vista cuesta ~6 ms; es lo que más gasta, por eso se limita a tokens.FPS_CAMARA. El desenfoque de la
+cápsula reduce un trozo pequeño de la imagen a 1/10 y lo amplía suavizado (barato).
+"""
+import time
+
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter,
+                           QPainterPath, QPen, QTransform)
+from PySide6.QtWidgets import QSizePolicy, QWidget
+
+from interfaz.componentes.esqueleto import pintar_anillo, pintar_esqueleto
+from interfaz.tema import tokens
+from interfaz.tema.estado import TEMA
+from interfaz.tema.iconos import pixmap
+
+ALTO_CAPSULA = 56
+
+
+class VistaCamara(QWidget):
+    def __init__(self, texto_apagada="Cámara apagada", minimo=(420, 300), radio=None, capsula=True):
+        super().__init__()
+        self.texto_apagada = texto_apagada
+        self.radio = tokens.RADIO["panel"] if radio is None else radio
+        self.con_capsula = capsula
+        self.ultima_imagen = None   # QImage
+        self._rgb32 = None          # la última imagen, ya convertida a RGB32
+        self._ultimo_repintado = 0.0
+        self.puntos = None
+        self.texto_grande = ""
+        self.gesto = None           # (texto, icono, progreso)
+        self.setMinimumSize(*minimo)
+        # "Ignored": el tamaño de la imagen no empuja al de la ventana (evita que crezca sola)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.setAttribute(Qt.WA_OpaquePaintEvent, False)
+        TEMA.registrar(self)
+
+    def sizeHint(self):
+        return QSize(640, 480)
+
+    def aplicar_tema(self):
+        self._fuente = None   # la fuente puede haber cambiado
+
+    # ---------- Datos ----------
+
+    def mostrar(self, imagen):
+        self.ultima_imagen = imagen
+        self._rgb32 = None
+        ahora = time.monotonic()
+        if ahora - self._ultimo_repintado >= 1 / tokens.FPS_CAMARA - 0.004:
+            self._ultimo_repintado = ahora
+            self.update(self._rect_imagen().toAlignedRect().adjusted(-2, -2, 2, 2))   # solo la imagen
+
+    def poner_mano(self, mano):
+        """`mano`: lo que emite el hilo ({"lectura": {"puntos": ...}, ...}) o None."""
+        self.puntos = mano["lectura"]["puntos"] if mano and mano.get("lectura") else None
+
+    def poner_gesto(self, texto, icono="hand", progreso=0.0):
+        nuevo = (texto, icono, progreso) if texto else None
+        if nuevo != self.gesto:
+            self.gesto = nuevo
+            if self.ultima_imagen is None:
+                self.update()   # con imagen, el próximo fotograma ya lo repinta (no pintar dos veces)
+
+    def superponer(self, texto):
+        self.texto_grande = texto or ""
+        self.update()
+
+    def apagar(self):
+        self.ultima_imagen = None
+        self.puntos = None
+        self.gesto = None
+        self.update()
+
+    # ---------- Geometría ----------
+
+    def _rect_imagen(self):
+        """Dónde va la imagen: lo más grande posible sin recortarla, centrada (4:3 si no hay)."""
+        imagen = self.ultima_imagen
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        proporcion = imagen.width() / imagen.height() if imagen is not None and imagen.height() else 4 / 3
+        ancho = min(r.width(), r.height() * proporcion)
+        alto = ancho / proporcion
+        return QRectF(r.center().x() - ancho / 2, r.center().y() - alto / 2, ancho, alto)
+
+    def _fuente_capsula(self):
+        """Fuente de la cápsula (creada una vez: crearla en cada fotograma es caro)."""
+        if getattr(self, "_fuente", None) is None:
+            self._fuente = QFont(self.font())
+            self._fuente.setPointSizeF(tokens.TAMANO["subtitulo"])
+            self._fuente.setWeight(QFont.DemiBold)
+            self._medidas = QFontMetricsF(self._fuente)
+            self._anchos = {}
+        return self._fuente
+
+    def _rect_capsula(self):
+        marco = self._rect_imagen()
+        texto = self.gesto[0] if self.gesto else ""
+        self._fuente_capsula()
+        if texto not in self._anchos:
+            self._anchos[texto] = self._medidas.horizontalAdvance(texto)
+        ancho_texto = self._anchos[texto]
+        # icono con anillo (56) + márgenes (22 + 24) alrededor del texto
+        ancho = min(marco.width() - 32, max(200, ancho_texto + ALTO_CAPSULA + 46))
+        return QRectF(marco.center().x() - ancho / 2, marco.bottom() - ALTO_CAPSULA - 18, ancho, ALTO_CAPSULA)
+
+    # ---------- Pintar ----------
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        r = self._rect_imagen()
+        forma = QPainterPath()
+        forma.addRoundedRect(r, self.radio, self.radio)
+        if self.ultima_imagen is None or self.texto_grande:
+            p.setClipPath(forma)
+        if self.ultima_imagen is None:
+            self._pintar_apagada(p, r)
+            if self.con_capsula and self.gesto:   # imagen oculta en Apariencia: la cápsula sí
+                self._pintar_capsula(p, None)
+        else:
+            destino = self._rect_imagen()
+            self._pintar_imagen(p, r, destino)
+            if self.puntos:
+                def a_pantalla(x, y):
+                    return QPointF(destino.left() + x * destino.width(), destino.top() + y * destino.height())
+                pintar_esqueleto(p, self.puntos, a_pantalla, escala=min(1.3, destino.width() / 900))
+            if self.con_capsula and self.gesto:
+                self._pintar_capsula(p, destino)
+        if self.texto_grande:
+            self._pintar_texto_grande(p, r)
+        p.setClipping(False)
+        # Marco de cristal: borde fino de luz, más claro arriba
+        borde = QLinearGradient(r.topLeft(), r.bottomLeft())
+        borde.setColorAt(0, QColor(255, 255, 255, 150 if TEMA.claro else 70))
+        borde.setColorAt(1, QColor(255, 255, 255, 40 if TEMA.claro else 18))
+        p.setPen(QPen(borde, 1.2))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(forma)
+
+    def _pintar_imagen(self, p, r, destino):
+        """La imagen ampliada para llenar la vista, recortada con las esquinas redondas."""
+        if self._rgb32 is None:
+            imagen = self.ultima_imagen
+            self._rgb32 = imagen if imagen.format() == QImage.Format_RGB32 else imagen.convertToFormat(QImage.Format_RGB32)
+        p.save()
+        forma = QPainterPath()
+        forma.addRoundedRect(r, self.radio, self.radio)
+        p.setClipPath(forma)
+        p.drawImage(destino, self._rgb32)
+        p.restore()
+
+    def _pintar_apagada(self, p, r):
+        g = QLinearGradient(r.topLeft(), r.bottomRight())
+        base = QColor(TEMA.c["camara"])
+        g.setColorAt(0, base.lighter(135))
+        g.setColorAt(1, base)
+        p.fillRect(r, g)
+        icono = pixmap("camera-off", "#9a9aa4", 44, grosor=1.6)
+        p.drawPixmap(QPointF(r.center().x() - 22, r.center().y() - 40), icono)
+        p.setPen(QColor("#b9b9c2"))
+        fuente = QFont(self.font())
+        fuente.setPointSizeF(tokens.TAMANO["medio"])
+        p.setFont(fuente)
+        p.drawText(QRectF(r.left(), r.center().y() + 14, r.width(), 30), Qt.AlignCenter, self.texto_apagada)
+
+    def _pintar_capsula(self, p, destino):
+        texto, icono, progreso = self.gesto
+        c = self._rect_capsula()
+        radio = c.height() / 2
+        p.setPen(Qt.NoPen)
+        # Cristal esmerilado: el trozo de imagen de debajo, muy reducido y ampliado de nuevo
+        # (se pinta como pincel del rectángulo redondeado: sin recortes, que son caros)
+        imagen = self._rgb32 if self._rgb32 is not None else self.ultima_imagen
+        origen = None
+        if imagen is not None and destino is not None:
+            sx = imagen.width() / destino.width()
+            sy = imagen.height() / destino.height()
+            origen = QRectF((c.left() - destino.left()) * sx, (c.top() - destino.top()) * sy,
+                            c.width() * sx, c.height() * sy).toRect().intersected(imagen.rect())
+        if origen is not None and not origen.isEmpty():
+            trozo = imagen.copy(origen).scaled(max(1, origen.width() // 10), max(1, origen.height() // 10),
+                                               Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            pincel = QBrush(trozo)
+            pincel.setTransform(QTransform.fromTranslate(c.left(), c.top()).scale(
+                c.width() / trozo.width(), c.height() / trozo.height()))
+            p.setBrush(pincel)
+            p.drawRoundedRect(c, radio, radio)
+        p.setBrush(QColor(18, 20, 28, 120))   # tinte oscuro: el texto blanco se lee siempre
+        p.drawRoundedRect(c, radio, radio)
+        brillo = QLinearGradient(c.topLeft(), c.bottomLeft())
+        brillo.setColorAt(0, QColor(255, 255, 255, 60))
+        brillo.setColorAt(0.5, QColor(255, 255, 255, 0))
+        p.setBrush(brillo)
+        p.setPen(QPen(QColor(255, 255, 255, 110), 1))
+        p.drawRoundedRect(c, radio, radio)
+        # Anillo de progreso alrededor del icono
+        aro = QRectF(c.left() + 8, c.top() + 8, c.height() - 16, c.height() - 16)
+        pintar_anillo(p, aro, progreso, TEMA.acento, grosor=3.2)
+        lado = 20
+        p.drawPixmap(QPointF(aro.center().x() - lado / 2, aro.center().y() - lado / 2), pixmap(icono, "#ffffff", lado))
+        p.setFont(self._fuente_capsula())
+        p.setPen(QColor("white"))
+        caja = c.adjusted(aro.width() + 22, 0, -20, 0)
+        p.drawText(caja, Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(texto, Qt.ElideRight, int(caja.width())))
+
+    def _pintar_texto_grande(self, p, r):
+        fuente = QFont(tokens.FUENTE_TITULOS)
+        fuente.setPointSizeF(64 if len(self.texto_grande) <= 2 else 34)
+        fuente.setWeight(QFont.Bold)
+        p.setFont(fuente)
+        ancho = max(150, p.fontMetrics().horizontalAdvance(self.texto_grande) + 70)
+        alto = 150 if len(self.texto_grande) <= 2 else 100
+        caja = QRectF(r.center().x() - ancho / 2, r.center().y() - alto / 2, ancho, alto)
+        p.setPen(QPen(QColor(255, 255, 255, 140), 1.2))
+        p.setBrush(QColor(10, 12, 18, 120))
+        p.drawRoundedRect(caja, alto / 2, alto / 2)
+        p.setPen(QColor("white"))
+        p.drawText(caja, Qt.AlignCenter, self.texto_grande)

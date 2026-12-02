@@ -90,7 +90,7 @@ def hoja():
         border-radius: 16px; padding: 7px 14px; min-height: 20px; selection-background-color: {tokens.rgba(a, 0.35)}; }}
     QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
         background: {c['relleno_foco']}; border-color: {tokens.rgba(a, 0.7)}; }}
-    QLineEdit#buscador {{ border-radius: 18px; padding-left: 36px; }}
+    QLineEdit#buscador {{ border-radius: 18px; padding-left: 8px; }}
     QComboBox::drop-down {{ border: none; width: 26px; }}
     QComboBox QAbstractItemView {{ border: 1px solid {c['borde_solido']}; border-radius: 10px; padding: 4px;
         outline: none; selection-background-color: {tokens.rgba(a, 0.16)}; selection-color: {c['texto']}; }}

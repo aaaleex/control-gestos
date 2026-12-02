@@ -13,7 +13,7 @@ from interfaz.tema import sistema, tokens
 PREFERENCIAS = {
     "modo": "auto",                  # "auto" (como Windows), "claro" u "oscuro"
     "paleta": tokens.PALETA_POR_DEFECTO,
-    "color": "",                     # color principal propio ("" = el de la paleta)
+    "color_propio": "",              # color principal elegido a mano ("" = el de la paleta)
     "transparencia_reducida": False,
     "animaciones": True,
     "fondo_animado": True,
@@ -45,7 +45,7 @@ class EstadoTema:
         pref = self.preferencias
         self.modo = sistema.modo_sistema() if pref["modo"] == "auto" else pref["modo"]
         self.paleta = pref["paleta"] if pref["paleta"] in tokens.PALETAS else tokens.PALETA_POR_DEFECTO
-        self.acento = pref["color"] or tokens.paleta(self.paleta)["acento"]
+        self.acento = (pref["color_propio"] or tokens.paleta(self.paleta)["acento"]).lower()
         self.reducida_por_windows = not sistema.transparencia_sistema()
         self.reducida = bool(pref["transparencia_reducida"]) or self.reducida_por_windows
         self.animaciones_por_windows = not sistema.reducir_animaciones()

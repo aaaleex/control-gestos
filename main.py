@@ -22,10 +22,10 @@ import inicio_windows
 import instancia
 from atajos import Atajos, legible
 from interfaz.bandeja import Bandeja, crear_icono
-from interfaz.estilos import colores, hoja_de_estilos
 from interfaz.flotantes import AvisoFlotante, VistaFlotante
 from interfaz.modo_pantalla import ModoPantalla
-from interfaz.panel_cristal import actualizar_paneles
+from interfaz.tema.estado import TEMA
+from interfaz.tema.iconos import icono_de_gesto
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 
@@ -61,6 +61,7 @@ class Aplicacion(QObject):
         self.huella = huella  # versión del código (para saber si otra copia es más nueva)
         self.config = configuracion.cargar()
         self.hilo = HiloCamara(self.config)
+        self.hilo.esqueleto_en_imagen = False  # lo dibuja la interfaz, en cristal
         self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo)
         self.inicio = self.ventana.inicio
         self.bandeja = Bandeja(self.config)
@@ -97,7 +98,12 @@ class Aplicacion(QObject):
         h.fotograma.connect(self.vista.mostrar)
         h.deteccion.connect(self.inicio.mostrar_deteccion)
         h.mano.connect(asistente.al_mano)
+        # El esqueleto de cristal lo dibuja cada vista con los puntos de la mano (si está activado)
+        for vista in (self.inicio, asistente.camara_grabar, asistente.camara_probar):
+            h.mano.connect(lambda mano, v=vista: v.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        h.mano.connect(self.vista.poner_mano)
         h.gesto_disparado.connect(self.ejecutar_gesto)
+        h.gesto_disparado.connect(self.inicio.gesto_ejecutado)
         h.camara_encendida.connect(self.al_cambiar_estado)
         h.camara_encendida.connect(asistente.al_cambiar_camara)
         h.camara_encendida.connect(self.vista.al_cambiar_camara)
@@ -164,6 +170,7 @@ class Aplicacion(QObject):
         self.bandeja.show()
         if not self.config["interfaz"]["iniciar_minimizado"]:
             self.ventana.mostrar()
+            self.ventana.aplicar_tema()  # ya existe en Windows: poner su fondo de cristal
         self._crear_accesos_la_primera_vez()
         log.info("control-gestos iniciado (desactivado)")
 
@@ -197,7 +204,7 @@ class Aplicacion(QObject):
         except ValueError as error:
             self.atajos = None
             self.al_error(f"Atajo no válido: {error}")
-        self.inicio.ayuda_atajo.setText(f"Atajo global: {legible(atajos['activar_desactivar'])}")
+        self.inicio.poner_atajo(legible(atajos["activar_desactivar"]))
 
     def pausar_atajos(self, pausar):
         """Mientras se captura un atajo nuevo, los globales no deben dispararse."""
@@ -236,15 +243,18 @@ class Aplicacion(QObject):
             return  # en el modo pantalla la mano controla el ratón: nada de acciones
         resultado = acciones.ejecutar(gesto["accion"])
         texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
-        self.inicio.anadir_historial(gesto["nombre"], texto)
+        self.inicio.anadir_historial(gesto["nombre"], texto, icono_de_gesto(gesto), bool(resultado))
         if resultado:
             self.aviso.mostrar(resultado, gesto["nombre"])
         log.info("%s -> %s", gesto["nombre"], texto)
 
     def probar_accion(self, accion):
         # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
-        QTimer.singleShot(300, lambda: self.inicio.anadir_historial(
-            "Prueba", acciones.ejecutar(accion) or f"{acciones.nombre_accion(accion)} (sin efecto)"))
+        def probar():
+            resultado = acciones.ejecutar(accion)
+            texto = resultado or f"{acciones.nombre_accion(accion)} (sin efecto)"
+            self.inicio.anadir_historial("Prueba", texto, "play", bool(resultado))
+        QTimer.singleShot(300, probar)
 
     # ---------- Modo pantalla ----------
 
@@ -286,18 +296,18 @@ class Aplicacion(QObject):
     # ---------- Apariencia y ajustes ----------
 
     def aplicar_apariencia(self):
-        """Aplica al momento el tema, el color y las ventanas flotantes."""
+        """Aplica al momento el tema (modo, color, cristal...) y las ventanas flotantes."""
         interfaz = self.config["interfaz"]
-        self.app.setProperty("tema", interfaz["tema"])  # lo consultan los diálogos
-        self.app.setProperty("color_apagado", colores(interfaz["tema"])["apagado"])  # interruptores
-        self.app.setStyleSheet(hoja_de_estilos(interfaz["tema"], interfaz["color"]))
-        actualizar_paneles()  # paneles de cristal: reflejos, bordes de luz y sombras
-        self.ventana.aplicar_tema()
+        TEMA.configurar(interfaz)
+        interfaz["color"] = TEMA.acento  # color en uso: lo leen el esqueleto del modo pantalla y la bandeja
+        # Los diálogos antiguos miran esta propiedad para poner su barra de título oscura
+        self.app.setProperty("tema", "cristal" if TEMA.claro else "cristal_oscuro")
+        TEMA.aplicar()   # hoja de estilos, componentes y fondo de la ventana
         activo = self.hilo.esta_activo()
         self.inicio.mostrar_activo(activo)
         self.bandeja.mostrar_activo(activo)
-        self.ventana.gestos.recolorear()
         self.vista.actualizar()
+        self.ventana.apariencia.aplicar_tema()
 
     def restablecer(self):
         configuracion.restablecer(self.config)

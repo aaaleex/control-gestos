@@ -3,9 +3,12 @@
 - AvisoFlotante: aparece un momento al ejecutar una acción.
 - VistaFlotante: mini imagen de la cámara mientras el reconocimiento está activo.
 """
-from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtGui import QGuiApplication, QPixmap
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QGuiApplication, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
+
+from interfaz.componentes.vista_camara import VistaCamara
+from interfaz.tema.estado import TEMA
 
 POSICIONES = {"arriba_izquierda": "Arriba a la izquierda", "arriba_derecha": "Arriba a la derecha",
               "abajo_izquierda": "Abajo a la izquierda", "abajo_derecha": "Abajo a la derecha"}
@@ -29,18 +32,40 @@ class _Flotante(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
 
 
+class _Superficie(QFrame):
+    """Fondo del aviso: cristal casi opaco (encima del escritorio no hay nada que desenfocar,
+    y tiene que leerse sobre cualquier ventana), con el borde de luz arriba."""
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        fondo = QColor(TEMA.c["solido"])
+        fondo.setAlpha(240)
+        p.setPen(Qt.NoPen)
+        p.setBrush(fondo)
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        borde = QLinearGradient(r.topLeft(), r.bottomLeft())
+        borde.setColorAt(0, QColor(255, 255, 255, 230 if TEMA.claro else 90))
+        borde.setColorAt(1, QColor(0, 0, 0, 30) if TEMA.claro else QColor(255, 255, 255, 20))
+        p.setPen(QPen(borde, 1.2))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+
+
 class AvisoFlotante(_Flotante):
     def __init__(self, config):
         super().__init__()
         self.config = config
         capa = QVBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
-        marco = QFrame(objectName="aviso_flotante")
+        marco = _Superficie(objectName="aviso_flotante")
         capa.addWidget(marco)
         interior = QVBoxLayout(marco)
-        interior.setContentsMargins(18, 12, 18, 12)
-        self.texto = QLabel(objectName="aviso_flotante_texto")
-        self.detalle = QLabel(objectName="aviso_flotante_detalle")
+        interior.setContentsMargins(26, 12, 26, 12)
+        interior.setSpacing(0)
+        self.texto = QLabel(objectName="nombre_fila")
+        self.detalle = QLabel(objectName="secundario")
         interior.addWidget(self.texto)
         interior.addWidget(self.detalle)
         self.temporizador = QTimer(singleShot=True)
@@ -66,9 +91,15 @@ class VistaFlotante(_Flotante):
         self.config = config
         capa = QVBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
-        self.imagen = QLabel(objectName="vista_flotante")
+        self.imagen = VistaCamara("", minimo=(160, 120), radio=18, capsula=False)
         capa.addWidget(self.imagen)
         self.activa = False
+
+    def poner_mano(self, mano):
+        if self.isVisible() and self.config["interfaz"]["esqueleto"]:
+            self.imagen.poner_mano(mano)
+        else:
+            self.imagen.poner_mano(None)
 
     def al_cambiar_camara(self, encendida):
         self.activa = encendida
@@ -84,9 +115,8 @@ class VistaFlotante(_Flotante):
             self.show()
         else:
             self.hide()
-            self.imagen.setPixmap(QPixmap())
+            self.imagen.apagar()
 
     def mostrar(self, imagen):
         if self.isVisible():
-            self.imagen.setPixmap(QPixmap.fromImage(imagen).scaled(
-                self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.imagen.mostrar(imagen)

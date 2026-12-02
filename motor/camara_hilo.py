@@ -68,6 +68,9 @@ class HiloCamara(QThread):
         self._reiniciar = False
         self._despertar = threading.Event()
         self.forzar_imagen = False  # el modo pantalla necesita la imagen aunque Inicio no la muestre
+        # La interfaz nueva dibuja ella misma el esqueleto (en cristal) con los puntos de la
+        # señal `mano`; entonces no se pinta sobre la imagen (salvo en el modo pantalla)
+        self.esqueleto_en_imagen = True
 
     # ---- Llamadas desde la interfaz ----
 
@@ -185,7 +188,7 @@ class HiloCamara(QThread):
                     # En el modo pantalla manda su propio ajuste de esqueleto
                     esqueleto = (self.config["modo_pantalla"]["esqueleto"] if self.forzar_imagen
                                  else interfaz["esqueleto"])
-                    if esqueleto and lectura:
+                    if esqueleto and lectura and (self.esqueleto_en_imagen or self.forzar_imagen):
                         # Se lee cada vez: un cambio de color en Apariencia se ve al momento
                         dibujar_mano(fotograma, lectura["puntos"], color_hex_a_bgr(interfaz["color"]))
                     rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
