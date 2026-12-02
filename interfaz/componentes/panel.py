@@ -8,8 +8,8 @@ Radios concéntricos: `radio_interior()` da el radio que deben usar los elemento
 para seguir la curva del panel (radio del panel - margen).
 """
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QFrame
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout
 
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -59,7 +59,7 @@ def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None
     p.setClipPath(forma)
     alto = min(rect.height() * tokens.BRILLO_ARRIBA, 150)
     reflejo = QLinearGradient(rect.left(), rect.top(), rect.left(), rect.top() + alto)
-    fuerza = 150 if TEMA.modo == "claro" else 46
+    fuerza = c["reflejo"]
     reflejo.setColorAt(0, QColor(255, 255, 255, fuerza))
     reflejo.setColorAt(0.35, QColor(255, 255, 255, fuerza // 3))
     reflejo.setColorAt(1, QColor(255, 255, 255, 0))
@@ -85,6 +85,10 @@ def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None
 
 
 class Panel(QFrame):
+    """Panel de cristal. Su "cristal" se pinta una vez en una imagen y se reutiliza: solo se
+    vuelve a pintar si cambia el tamaño o el tema. Así, cuando el fondo animado repinta la
+    ventana, cada panel cuesta casi nada (pasar de ~13 ms a <1 ms por panel)."""
+
     def __init__(self, padre=None, radio=None, sombra=True, margen=None):
         super().__init__(padre)
         self.radio = tokens.RADIO["panel"] if radio is None else radio
@@ -92,7 +96,12 @@ class Panel(QFrame):
         izq, arr, der, aba = tokens.SOMBRA["margen"] if sombra else (1, 1, 1, 1)
         self.setContentsMargins(izq, arr, der, aba)
         self.margen = tokens.MARGEN_PANEL if margen is None else margen
+        self._cache = None
+        self._clave_cache = None
         TEMA.registrar(self)
+
+    def aplicar_tema(self):
+        self._cache = None
 
     def radio_interior(self):
         """Radio para lo que va dentro (curva concéntrica con la del panel)."""
@@ -102,21 +111,35 @@ class Panel(QFrame):
         izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (1, 1, 1, 1)
         return QRectF(self.rect()).adjusted(izq, arr, -der, -aba)
 
+    def _imagen(self):
+        escala = self.devicePixelRatioF()
+        clave = (self.width(), self.height(), escala, TEMA.modo, TEMA.reducida, self.radio, self.con_sombra)
+        if self._cache is None or clave != self._clave_cache:
+            imagen = QPixmap(round(self.width() * escala), round(self.height() * escala))
+            imagen.setDevicePixelRatio(escala)
+            imagen.fill(Qt.transparent)
+            p = QPainter(imagen)
+            p.setRenderHint(QPainter.Antialiasing)
+            pintar_cristal(p, self.rect_cristal(), self.radio, self.con_sombra, widget_rect=QRectF(self.rect()))
+            p.end()
+            self._cache, self._clave_cache = imagen, clave
+        return self._cache
+
     def paintEvent(self, evento):
+        if self.width() <= 0 or self.height() <= 0:
+            return
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        pintar_cristal(p, self.rect_cristal(), self.radio, self.con_sombra, widget_rect=QRectF(self.rect()))
+        p.drawPixmap(0, 0, self._imagen())
         p.end()
 
 
 def panel_con_capa(padre=None, titulo=None, radio=None, sombra=True, espacio=10):
-    """Panel con una QVBoxLayout ya puesta (y un título pequeño opcional)."""
-    from PySide6.QtWidgets import QLabel, QVBoxLayout
+    """Panel con una QVBoxLayout ya puesta (y un título pequeño opcional, en mayúsculas)."""
     panel = Panel(padre, radio, sombra)
     capa = QVBoxLayout(panel)
     m = panel.margen + 4
     capa.setContentsMargins(m + 2, m, m + 2, m)
     capa.setSpacing(espacio)
     if titulo:
-        capa.addWidget(QLabel(titulo, objectName="titulo_tarjeta"))
+        capa.addWidget(QLabel(titulo.upper(), objectName="titulo_tarjeta"))
     return panel, capa

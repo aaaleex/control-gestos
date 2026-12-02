@@ -1,8 +1,9 @@
 """Fondo de la ventana: un velo sobre el cristal de Windows y unas manchas de color muy
 suaves que se mueven despacio (para que el cristal de los paneles tenga "algo detrás").
 
-Coste: se dibuja en una imagen pequeña (1/8 de tamaño) que se amplía suavizada, a pocos
-fotogramas por segundo, y se para del todo al minimizar, ocultar o desactivarlo.
+Coste: se dibuja en una imagen pequeña (1/8 de tamaño) que se amplía suavizada, a un fotograma
+cada 2 segundos (tokens.FPS_FONDO), y se para del todo si la ventana está minimizada, en la
+bandeja o en segundo plano (usando otra aplicación), o si se desactiva.
 """
 import math
 import time
@@ -23,7 +24,7 @@ class FondoAnimado(QWidget):
         self.setObjectName("raiz")
         self.cristal = False   # ¿hay cristal de Windows detrás? (si no, fondo opaco)
         self.moviendo = False  # Windows 10: acrílico quitado mientras se mueve la ventana
-        self.pausado = False
+        self.motivos_pausa = set()  # "minimizada", "oculta", "inactiva"...
         self.inicio = time.monotonic()
         self.cache = None
         self.temporizador = QTimer(self, interval=int(1000 / tokens.FPS_FONDO))
@@ -34,9 +35,17 @@ class FondoAnimado(QWidget):
         self.cache = None
         self._actualizar_temporizador()
 
-    def pausar(self, pausado):
-        self.pausado = pausado
+    def pausar(self, pausado, motivo="general"):
+        """Para (o reanuda) la animación por un motivo; solo se mueve si no queda ninguno."""
+        if pausado:
+            self.motivos_pausa.add(motivo)
+        else:
+            self.motivos_pausa.discard(motivo)
         self._actualizar_temporizador()
+
+    @property
+    def pausado(self):
+        return bool(self.motivos_pausa)
 
     def _actualizar_temporizador(self):
         if TEMA.fondo_animado and not self.pausado:

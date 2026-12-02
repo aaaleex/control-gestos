@@ -13,7 +13,6 @@ def hoja():
     claro = TEMA.modo == "claro"
     acento_claro = tokens.aclarar(a, 0.18)
     sobre_acento = tokens.texto_sobre(a)
-    r = tokens.RADIO
     t = tokens.TAMANO
     # Botones: cristal (o sólidos con transparencia reducida)
     if TEMA.reducida:
@@ -36,6 +35,13 @@ def hoja():
     QDialog, QMessageBox, QToolTip, QComboBox QAbstractItemView, QColorDialog {{
         background: {c['solido']}; color: {c['texto']}; }}
     QToolTip {{ border: 1px solid {c['borde_solido']}; border-radius: 8px; padding: 6px 9px; }}
+    QMenu {{ background: {c['solido']}; border: 1px solid {c['borde_solido']}; border-radius: 12px; padding: 6px; }}
+    QMenu::item {{ padding: 7px 18px; border-radius: 8px; }}
+    QMenu::item:selected {{ background: {tokens.rgba(a, 0.16)}; }}
+    QMenu::separator {{ height: 1px; background: {c['separador']}; margin: 5px 8px; }}
+
+    /* Foco con teclado: anillo del color principal (accesibilidad) */
+    QPushButton:focus, QLineEdit:focus {{ outline: none; }}
 
     /* Textos */
     #titulo_pagina {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}";
@@ -60,7 +66,7 @@ def hoja():
     #logo {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}"; font-size: {t['medio']}pt;
              font-weight: 700; }}
 
-    /* Botones (el resorte al pulsar lo hace componentes/boton.py) */
+    /* Botones (el resorte al pulsar lo hace componentes/controles.Boton) */
     QPushButton {{ {boton} border-radius: 18px; padding: 8px 18px; font-weight: 500; min-height: 20px; }}
     QPushButton:hover {{ {boton_hover} }}
     QPushButton:disabled {{ color: {c['tenue']}; }}

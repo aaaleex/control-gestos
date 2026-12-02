@@ -1,0 +1,65 @@
+"""Sistema de diseño: que los valores sean coherentes y que el texto se lea sobre el cristal."""
+import re
+
+import pytest
+
+from interfaz.tema import tokens
+
+MODOS = ("claro", "oscuro")
+
+
+@pytest.mark.parametrize("modo", MODOS)
+def test_texto_legible_sobre_cristal(modo):
+    """Texto principal y secundario con contraste AA (4.5) incluso con lo peor detrás."""
+    c = tokens.colores(modo)
+    fondo = tokens.superficie_panel(modo)
+    assert tokens.contraste(c["texto"], fondo) >= 7
+    assert tokens.contraste(c["secundario"], fondo) >= 4.5
+    assert tokens.contraste(c["tenue"], fondo) >= 3   # solo para textos de apoyo grandes o pies
+
+
+@pytest.mark.parametrize("modo", MODOS)
+def test_texto_legible_en_superficies_opacas(modo):
+    c = tokens.colores(modo)
+    for superficie in ("opaco_panel", "opaco_fondo", "solido"):
+        assert tokens.contraste(c["texto"], c[superficie]) >= 7
+        assert tokens.contraste(c["secundario"], c[superficie]) >= 4.5
+
+
+@pytest.mark.parametrize("nombre", tokens.PALETAS)
+def test_paletas(nombre):
+    p = tokens.paleta(nombre)
+    assert re.fullmatch(r"#[0-9a-f]{6}", p["acento"])
+    assert len(p["fondo"]) == 3
+    # El texto de un botón principal (sobre el color de acento) se lee
+    assert tokens.contraste(tokens.texto_sobre(p["acento"]), p["acento"]) >= 3.5
+
+
+@pytest.mark.parametrize("modo", MODOS)
+def test_mismas_claves_en_los_dos_modos(modo):
+    assert tokens.colores(modo).keys() == tokens.colores("claro").keys()
+
+
+def test_radios_concentricos():
+    """Lo de dentro de un panel tiene un radio positivo y menor que el del panel."""
+    interior = tokens.RADIO["panel"] - tokens.MARGEN_PANEL
+    assert 0 < interior < tokens.RADIO["panel"]
+    assert tokens.RADIO["tarjeta"] - tokens.MARGEN_PANEL > 0
+
+
+def test_curvas_y_duraciones():
+    for nombre, curva in tokens.CURVA.items():
+        assert curva[0].isupper(), nombre
+    assert all(isinstance(ms, int) and ms > 0 for ms in tokens.DURACION.values())
+    assert tokens.FPS_FONDO <= 10   # el fondo no debe gastar
+
+
+def test_utilidades_de_color():
+    assert tokens.rgba("#0a84ff", 0.5) == "rgba(10, 132, 255, 0.5)"
+    assert tokens.aclarar("#000000", 1) == "#ffffff"
+    assert tokens.oscurecer("#ffffff", 1) == "#000000"
+    assert tokens.componer((255, 255, 255, 0), "#123456") == "#123456"
+    assert tokens.componer((255, 255, 255, 255), "#123456") == "#ffffff"
+    assert round(tokens.contraste("#000000", "#ffffff")) == 21
+    assert tokens.texto_sobre("#ffffff") != "#ffffff"
+    assert tokens.paleta("no existe") == tokens.paleta(tokens.PALETA_POR_DEFECTO)
