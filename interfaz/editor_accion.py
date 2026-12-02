@@ -17,6 +17,7 @@ import acciones
 import programas
 from interfaz import cristal
 from interfaz.componentes.controles import Boton
+from interfaz.idioma import nombre_accion, tr
 
 # Teclas de Qt -> nombre que entiende acciones.interpretar_teclas()
 TECLAS_QT = {
@@ -48,14 +49,14 @@ class CapturaTeclas(QPushButton):
 
     def _empezar(self):
         self.esperando = True
-        self.setText("Pulsa la combinación ahora…")
+        self.setText(tr("Pulsa la combinación ahora…"))
         self.capturando.emit(True)
         self.grabKeyboard()
 
     def _terminar(self):
         self.esperando = False
         self.releaseKeyboard()
-        self.setText("⌨  Pulsar teclas…")
+        self.setText(tr("⌨  Pulsar teclas…"))
         self.capturando.emit(False)
 
     def focusOutEvent(self, evento):
@@ -92,17 +93,17 @@ class SelectorProgramas(QDialog):
 
     def __init__(self, padre=None):
         super().__init__(padre)
-        self.setWindowTitle("Elegir un juego o programa")
+        self.setWindowTitle(tr("Elegir un juego o programa"))
         self.resize(520, 560)
         self.elegido = None
         capa = QVBoxLayout(self)
-        self.buscador = QLineEdit(placeholderText="🔍  Buscar…", clearButtonEnabled=True)
+        self.buscador = QLineEdit(placeholderText=tr("🔍  Buscar…"), clearButtonEnabled=True)
         self.lista = QListWidget(objectName="lista_programas")
         capa.addWidget(self.buscador)
         capa.addWidget(self.lista, stretch=1)
         botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        botones.button(QDialogButtonBox.Ok).setText("Elegir")
-        botones.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        botones.button(QDialogButtonBox.Ok).setText(tr("Elegir"))
+        botones.button(QDialogButtonBox.Cancel).setText(tr("Cancelar"))
         botones.accepted.connect(self._aceptar)
         botones.rejected.connect(self.reject)
         capa.addWidget(botones)
@@ -114,7 +115,7 @@ class SelectorProgramas(QDialog):
             item.setData(Qt.UserRole, e)
             self.lista.addItem(item)
         if not self.elementos:
-            self.lista.addItem("No se ha encontrado nada. Usa «Examinar…».")
+            self.lista.addItem(tr("No se ha encontrado nada. Usa «Examinar…»."))
         self.buscador.textChanged.connect(self._filtrar)
         self.lista.itemDoubleClicked.connect(lambda _: self._aceptar())
         self.buscador.setFocus()
@@ -159,18 +160,18 @@ class SelectorAccion(QDialog):
 
     def __init__(self, padre=None, contexto="gesto", permitir_delicadas=True):
         super().__init__(padre)
-        self.setWindowTitle("Elegir acción")
+        self.setWindowTitle(tr("Elegir acción"))
         self.resize(560, 640)
         self.elegida = None
         capa = QVBoxLayout(self)
-        self.buscador = QLineEdit(placeholderText="🔍  Buscar: volumen, pestaña, abrir, teclas…",
+        self.buscador = QLineEdit(placeholderText=tr("🔍  Buscar: volumen, pestaña, abrir, teclas…"),
                                   clearButtonEnabled=True)
         self.lista = QListWidget(objectName="lista_acciones")
         capa.addWidget(self.buscador)
         capa.addWidget(self.lista, stretch=1)
         botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        botones.button(QDialogButtonBox.Ok).setText("Elegir")
-        botones.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        botones.button(QDialogButtonBox.Ok).setText(tr("Elegir"))
+        botones.button(QDialogButtonBox.Cancel).setText(tr("Cancelar"))
         botones.accepted.connect(self._aceptar)
         botones.rejected.connect(self.reject)
         capa.addWidget(botones)
@@ -184,8 +185,8 @@ class SelectorAccion(QDialog):
                     continue
                 self._opcion({"tipo": "mi_accion", "valor": propia["id"]},
                              f"★ {propia['nombre']}" + ("  ⚠" if delicada else ""),
-                             f"{pasos} paso{'s' if pasos != 1 else ''}: " +
-                             " → ".join(acciones.nombre_accion(p) for p in propia["pasos"][:4]))
+                             tr("{n} pasos", n=pasos) + ": " +
+                             " → ".join(nombre_accion(p) for p in propia["pasos"][:4]))
         if contexto == "paso":
             self._grupo("Pasos")
             self._opcion({"tipo": "esperar", "valor": "1"}, "Esperar", "Pausa entre dos pasos.")
@@ -211,7 +212,7 @@ class SelectorAccion(QDialog):
     def _grupo(self, nombre):
         item = QListWidgetItem()
         item.setFlags(Qt.NoItemFlags)  # los títulos no se pueden elegir
-        etiqueta = QLabel(nombre.upper(), objectName="grupo_selector")
+        etiqueta = QLabel(tr(nombre).upper(), objectName="grupo_selector")
         item.setSizeHint(etiqueta.sizeHint())
         self.lista.addItem(item)
         self.lista.setItemWidget(item, etiqueta)
@@ -219,8 +220,9 @@ class SelectorAccion(QDialog):
     def _opcion(self, accion, titulo, descripcion):
         item = QListWidgetItem()
         item.setData(Qt.UserRole, accion)
-        item.setData(Qt.UserRole + 1, f"{titulo} {descripcion}".lower())
-        fila = FilaAccion(titulo, descripcion)
+        # Se busca en el idioma de la interfaz y también en castellano
+        item.setData(Qt.UserRole + 1, f"{titulo} {descripcion} {tr(titulo)} {tr(descripcion)}".lower())
+        fila = FilaAccion(tr(titulo), tr(descripcion))
         item.setSizeHint(fila.sizeHint())
         self.lista.addItem(item)
         self.lista.setItemWidget(item, fila)
@@ -270,7 +272,7 @@ class EditorAccion(QWidget):
         fila_actual = QHBoxLayout()
         self.actual = QLabel(objectName="accion_actual", wordWrap=True)
         self.grupo = QLabel(objectName="chip")
-        self.boton_cambiar = Boton("Cambiar…", None)
+        self.boton_cambiar = Boton(tr("Cambiar…"), None)
         self.boton_cambiar.setCursor(Qt.PointingHandCursor)
         fila_actual.addWidget(self.actual, stretch=1)
         fila_actual.addWidget(self.grupo)
@@ -288,8 +290,8 @@ class EditorAccion(QWidget):
         self.segundos = QDoubleSpinBox(minimum=0.1, maximum=30.0, value=1.0, singleStep=0.5,
                                        decimals=1, suffix=" s")
         self.captura = CapturaTeclas()
-        self.boton_lista = Boton("Elegir de la lista…", "gamepad-2")
-        self.boton_examinar = Boton("Examinar…", "folder")
+        self.boton_lista = Boton(tr("Elegir de la lista…"), "gamepad-2")
+        self.boton_examinar = Boton(tr("Examinar…"), "folder")
         for w in (self.valor, self.numero, self.segundos, self.captura, self.boton_lista, self.boton_examinar):
             fila.addWidget(w)
         fila.setStretch(0, 1)
@@ -336,14 +338,13 @@ class EditorAccion(QWidget):
         datos = self._datos()
         parametro = datos["parametro"]
         tipo = parametro["tipo"] if parametro else None
-        self.actual.setText(acciones.nombre_accion({"tipo": self.accion["tipo"],
-                                                    "valor": self.accion.get("valor")})
-                            if tipo in ("mi_accion", "segundos") else datos["nombre"])
-        self.grupo.setText(datos["grupo"] if self.accion["tipo"] != "ninguna" else "")
+        self.actual.setText(nombre_accion({"tipo": self.accion["tipo"], "valor": self.accion.get("valor")})
+                            if tipo in ("mi_accion", "segundos") else tr(datos["nombre"]))
+        self.grupo.setText(tr(datos["grupo"]) if self.accion["tipo"] != "ninguna" else "")
         self.grupo.setVisible(self.accion["tipo"] != "ninguna")
         delicada = acciones.es_delicada(self.accion)
-        extra = "  ⚠ Delicada: hay que mantener el gesto más tiempo." if delicada else ""
-        self.descripcion.setText(datos["descripcion"] + extra)
+        extra = "  " + tr("⚠ Delicada: hay que mantener el gesto más tiempo.") if delicada else ""
+        self.descripcion.setText(tr(datos["descripcion"]) + extra)
         self.descripcion.setVisible(bool(datos["descripcion"] or extra))
 
         con_valor = tipo not in (None, "mi_accion")
@@ -357,7 +358,7 @@ class EditorAccion(QWidget):
         ejemplos = {"teclas": "o escríbelas: <ctrl>+<shift>+t", "texto": "Texto que se escribirá",
                     "programa": "Ruta del .exe o acceso directo", "carpeta": "Ruta de la carpeta",
                     "web": "p. ej. youtube.com", "comando": "p. ej. notepad.exe"}
-        self.valor.setPlaceholderText(ejemplos.get(tipo, ""))
+        self.valor.setPlaceholderText(tr(ejemplos.get(tipo, "")))
         valor = str(self.accion.get("valor", ""))
         for control in (self.numero, self.segundos):
             control.blockSignals(True)
@@ -380,7 +381,7 @@ class EditorAccion(QWidget):
                 acciones.interpretar_teclas(valor)
                 texto = f"Pulsará:  {acciones.legible_teclas(valor)}"
             except ValueError as error:
-                texto = f"⚠ Combinación no válida: {error}"
+                texto = tr("⚠ Combinación no válida: {error}", error=error)
         elif parametro and parametro["tipo"] == "programa" and self.accion.get("nombre"):
             texto = f"Abrirá:  {self.accion['nombre']}"
         self.vista_previa.setText(texto)
@@ -412,7 +413,7 @@ class EditorAccion(QWidget):
             ruta = QFileDialog.getExistingDirectory(self, "Elegir carpeta")
         else:
             ruta, _ = QFileDialog.getOpenFileName(
-                self, "Elegir programa o juego", "",
+                self, tr("Elegir programa o juego"), "",
                 "Programas y accesos directos (*.exe *.lnk *.url *.bat);;Todos los archivos (*)")
         if ruta:
             ruta = ruta.replace("/", "\\")

@@ -18,6 +18,7 @@ from atajos import legible
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
 from motor.modo_pantalla import ControlPuntero, zona_util
+from interfaz.idioma import tr
 
 
 class Superposicion(QWidget):
@@ -118,7 +119,7 @@ class Superposicion(QWidget):
             "scroll": "Scroll · sube o baja la mano",
             "pausa": "En pausa · abre la mano para seguir",
         }
-        texto = f"{textos.get(self.estado if self.hay_mano else 'sin_mano', '')}     {atajo} para salir"
+        texto = f"{tr(textos.get(self.estado if self.hay_mano else 'sin_mano', ''))}     " + tr("{atajo} para salir", atajo=atajo)
         fuente = QFont("Segoe UI Variable Text", 11, QFont.DemiBold)
         p.setFont(fuente)
         ancho = p.fontMetrics().horizontalAdvance(texto) + 48
@@ -226,23 +227,23 @@ class PaginaModoPantalla(QWidget):
         super().__init__()
         self.config = config
         opciones = config["modo_pantalla"]
-        pagina, capa = pagina_con_scroll("Modo pantalla", "Experimental: la mano mueve el ratón.")
+        pagina, capa = pagina_con_scroll(tr("Modo pantalla"), tr("Experimental: la mano mueve el ratón."))
         QVBoxLayout(self).setContentsMargins(0, 0, 0, 0)
         self.layout().addWidget(pagina)
 
         marco, f = seccion(
-            "Controla el ordenador con la mano",
-            "Tu imagen ocupa toda la pantalla, semitransparente y siempre visible, pero no estorba: "
+            tr("Controla el ordenador con la mano"),
+            tr("Tu imagen ocupa toda la pantalla, semitransparente y siempre visible, pero no estorba: "
             "los clics la atraviesan. Tu mano mueve el puntero. Mientras está activo, los gestos "
-            "normales no ejecutan acciones.")
-        self.boton = Boton("Activar el modo pantalla", "mouse-pointer-2", "boton_principal")
+            "normales no ejecutan acciones."))
+        self.boton = Boton(tr("Activar el modo pantalla"), "mouse-pointer-2", "boton_principal")
         self.boton.clicked.connect(self.alternar)
         f.addRow(self.boton)
         self.ayuda_atajo = QLabel(objectName="secundario")
         f.addRow(self.ayuda_atajo)
         capa.addWidget(marco)
 
-        marco, f = seccion("Cómo se usa")
+        marco, f = seccion(tr("Cómo se usa"))
         for gesto, accion in (("✋  Mueve la mano", "Mueve el puntero (sigue al nudillo del índice: no se "
                                                    "desvía al pellizcar)."),
                               ("👌  Pulgar + índice", "Clic. El aro se va cerrando al juntar los dedos. Mantén "
@@ -252,20 +253,20 @@ class PaginaModoPantalla(QWidget):
                               ("✌  Índice y corazón estirados", "Scroll: sube o baja la mano desde donde empezaste "
                                                                "(más lejos = más rápido)."),
                               ("✊  Puño", "Pausa: el puntero se queda quieto. Abre la mano para seguir.")):
-            f.addRow(QLabel(gesto, objectName="nombre_fila"), QLabel(accion, wordWrap=True))
+            f.addRow(QLabel(tr(gesto), objectName="nombre_fila"), QLabel(tr(accion), wordWrap=True))
         capa.addWidget(marco)
 
-        marco, f = seccion("Ajustes")
+        marco, f = seccion(tr("Ajustes"))
         self.opacidad = Deslizador(0.0, 0.8, 0.02, "{:.0%}")
         self.suavizado = Deslizador(0.0, 1.0, 0.05, "{:.0%}")
         self.margen = Deslizador(0.0, 0.3, 0.01, "{:.0%}")
-        self.esqueleto = CasillaInterruptor("Dibujar el esqueleto de la mano")
-        self.derecho = CasillaInterruptor("Pulgar + corazón = clic derecho")
-        self.scroll = CasillaInterruptor("Índice y corazón estirados = scroll")
-        f.addRow("Cuánto se ve tu imagen", self.opacidad)
-        f.addRow("Suavizado del puntero", self.suavizado)
-        f.addRow("Margen de la cámara", self.margen)
-        f.addRow(QLabel("Más margen = llegas a las esquinas moviendo menos la mano.",
+        self.esqueleto = CasillaInterruptor(tr("Dibujar el esqueleto de la mano"))
+        self.derecho = CasillaInterruptor(tr("Pulgar + corazón = clic derecho"))
+        self.scroll = CasillaInterruptor(tr("Índice y corazón estirados = scroll"))
+        f.addRow(tr("Cuánto se ve tu imagen"), self.opacidad)
+        f.addRow(tr("Suavizado del puntero"), self.suavizado)
+        f.addRow(tr("Margen de la cámara"), self.margen)
+        f.addRow(QLabel(tr("Más margen = llegas a las esquinas moviendo menos la mano."),
                         objectName="secundario", wordWrap=True))
         for w in (self.esqueleto, self.derecho, self.scroll):
             f.addRow(w)
@@ -289,10 +290,10 @@ class PaginaModoPantalla(QWidget):
         self.cambiado.emit()
 
     def mostrar_activo(self, activo):
-        self.boton.setText("Salir del modo pantalla" if activo else "Activar el modo pantalla")
+        self.boton.setText(tr("Salir del modo pantalla") if activo else tr("Activar el modo pantalla"))
         self.boton.setObjectName("boton_peligro" if activo else "boton_principal")
         self.boton.poner_icono("x" if activo else "mouse-pointer-2")
         self.boton.style().unpolish(self.boton)
         self.boton.style().polish(self.boton)
         atajo = legible(self.config["atajos"]["modo_pantalla"])
-        self.ayuda_atajo.setText(f"Atajo para entrar y salir en cualquier momento: {atajo}")
+        self.ayuda_atajo.setText(tr("Atajo para entrar y salir en cualquier momento: {atajo}", atajo=atajo))

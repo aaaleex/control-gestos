@@ -13,6 +13,7 @@ from interfaz.componentes.animaciones import animar_valor
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
+from interfaz.idioma import tr
 
 ALTO_FILA = 50
 MAXIMO = 200
@@ -51,7 +52,7 @@ class ListaHistorial(QWidget):
             p.drawPixmap(QPointF(self.width() / 2 - 18, self.height() / 2 - 44), pixmap("history", c["tenue"], 36, 1.6))
             p.setPen(QColor(c["secundario"]))
             p.drawText(QRectF(16, self.height() / 2, self.width() - 32, 60), Qt.AlignHCenter | Qt.TextWordWrap,
-                       "Aquí verás las acciones que hagas con gestos.")
+                       tr("Aquí verás las acciones que hagas con gestos."))
             return
         fuente = QFont(self.font())
         negrita = QFont(fuente)

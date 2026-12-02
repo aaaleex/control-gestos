@@ -7,4 +7,6 @@ PySideSix-Frameless-Window==0.8.2
 pynput==1.8.2
 pywin32==312
 pillow==13.0.0
+# Solo para desarrollo: pruebas y medir el consumo (herramientas/medir_consumo.py)
 pytest==9.2.0
+psutil==7.2.2

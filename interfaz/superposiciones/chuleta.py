@@ -13,6 +13,7 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto, pixmap
 from interfaz.componentes.superposicion import Superposicion
 from servicios.lista_gestos import descripcion
+from interfaz.idioma import nombre_accion, nombre_gesto, tr
 
 
 class FichaGesto(QWidget):
@@ -26,8 +27,8 @@ class FichaGesto(QWidget):
         self.setFixedHeight(74)
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setToolTip("Pincha para editarlo")
-        self.setAccessibleName(f"{gesto['nombre']}: {acciones.nombre_accion(gesto['accion'])}")
+        self.setToolTip(tr("Pincha para editarlo"))
+        self.setAccessibleName(f"{nombre_gesto(gesto)}: {nombre_accion(gesto['accion'])}")
 
     def sizeHint(self):
         return QSize(300, 74)
@@ -67,14 +68,14 @@ class FichaGesto(QWidget):
         p.setPen(QColor(TEMA.c["texto"]))
         texto = r.adjusted(64, 10, -10, -r.height() / 2)
         p.drawText(texto, Qt.AlignLeft | Qt.AlignVCenter,
-                   p.fontMetrics().elidedText(acciones.nombre_accion(self.gesto["accion"]), Qt.ElideRight, int(texto.width())))
+                   p.fontMetrics().elidedText(nombre_accion(self.gesto["accion"]), Qt.ElideRight, int(texto.width())))
         fuente.setWeight(QFont.Normal)
         fuente.setPointSizeF(tokens.TAMANO["pequeno"])
         p.setFont(fuente)
         p.setPen(QColor(TEMA.c["secundario"]))
         abajo = r.adjusted(64, r.height() / 2, -10, -10)
         p.drawText(abajo, Qt.AlignLeft | Qt.AlignVCenter,
-                   p.fontMetrics().elidedText(f"{self.gesto['nombre']} · {descripcion(self.gesto)}", Qt.ElideRight, int(abajo.width())))
+                   p.fontMetrics().elidedText(f"{nombre_gesto(self.gesto)} · {descripcion(self.gesto, tr)}", Qt.ElideRight, int(abajo.width())))
 
 
 class Chuleta(Superposicion):
@@ -87,11 +88,11 @@ class Chuleta(Superposicion):
         textos = QWidget()
         capa_textos = QGridLayout(textos)
         capa_textos.setContentsMargins(0, 0, 0, 0)
-        capa_textos.addWidget(QLabel("Tus gestos", objectName="titulo_seccion"), 0, 0)
+        capa_textos.addWidget(QLabel(tr("Tus gestos"), objectName="titulo_seccion"), 0, 0)
         self.subtitulo = QLabel(objectName="secundario")
         capa_textos.addWidget(self.subtitulo, 1, 0)
         cabecera.addWidget(textos, stretch=1)
-        cerrar = Boton("", "x", "boton_icono", ayuda="Cerrar (Esc)")
+        cerrar = Boton("", "x", "boton_icono", ayuda=tr("Cerrar (Esc)"))
         cerrar.clicked.connect(self.cerrar)
         cabecera.addWidget(cerrar, alignment=Qt.AlignTop)
         self.capa.addLayout(cabecera)
@@ -104,7 +105,7 @@ class Chuleta(Superposicion):
         self.rejilla.setAlignment(Qt.AlignTop)
         desplazable.setWidget(self.contenido)
         self.capa.addWidget(desplazable, stretch=1)
-        self.vacio = QLabel("No tienes ningún gesto activo. Actívalos en «Gestos».", objectName="secundario",
+        self.vacio = QLabel(tr("No tienes ningún gesto activo. Actívalos en «Gestos»."), objectName="secundario",
                             alignment=Qt.AlignCenter)
         self.capa.addWidget(self.vacio)
         self.fichas = []
@@ -116,8 +117,8 @@ class Chuleta(Superposicion):
         activos = [g for g in self.config["gestos"] if g["activo"]]
         atajo = self.config["atajos"].get("chuleta", "")
         from atajos import legible
-        self.subtitulo.setText(f"{len(activos)} gestos activos · pincha uno para editarlo"
-                               + (f" · atajo {legible(atajo)}" if atajo else ""))
+        self.subtitulo.setText(tr("{n} gestos activos · pincha uno para editarlo", n=len(activos))
+                               + (" · " + tr("atajo {atajo}", atajo=legible(atajo)) if atajo else ""))
         self.vacio.setVisible(not activos)
         for i, g in enumerate(activos):
             ficha = FichaGesto(g)

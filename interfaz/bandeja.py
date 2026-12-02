@@ -19,6 +19,7 @@ from interfaz.tema.iconos import icono, pixmap
 from interfaz.tema.ventana_cristal import (DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE,
                                            DWMWA_WINDOW_CORNER_PREFERENCE, ESQUINAS_REDONDAS, FONDO_ACRILICO,
                                            atributo_dwm)
+from interfaz.idioma import tr
 
 GRIS = "#8e8e96"
 AMBAR = "#ff9f0a"
@@ -102,17 +103,17 @@ class Bandeja(QSystemTrayIcon):
         self.config = config
         self.estado = "apagado"
         menu = MenuCristal()
-        self.titulo = QAction("control-gestos")
+        self.titulo = QAction(tr("control-gestos"))
         self.titulo.setEnabled(False)
-        self.accion_alternar = QAction("Activar")
+        self.accion_alternar = QAction(tr("Activar"))
         self.accion_alternar.triggered.connect(self.pedir_alternar)
-        abrir = QAction("Abrir control-gestos")
+        abrir = QAction(tr("Abrir control-gestos"))
         abrir.triggered.connect(self.pedir_mostrar)
-        practicar = QAction("Practicar gestos")
+        practicar = QAction(tr("Practicar gestos"))
         practicar.triggered.connect(lambda: self.pedir_pantalla.emit("practica"))
-        chuleta = QAction("Ver mis gestos")
+        chuleta = QAction(tr("Ver mis gestos"))
         chuleta.triggered.connect(self.pedir_chuleta)
-        salir = QAction("Salir")
+        salir = QAction(tr("Salir"))
         salir.triggered.connect(self.pedir_salir)
         for accion in (self.titulo, None, self.accion_alternar, abrir, practicar, chuleta, None, salir):
             menu.addSeparator() if accion is None else menu.addAction(accion)
@@ -140,10 +141,10 @@ class Bandeja(QSystemTrayIcon):
         self.estado = estado
         color = {"activo": self.config["interfaz"]["color"], "pausado": AMBAR}.get(estado, GRIS)
         self.setIcon(crear_icono(color))
-        self.setToolTip(f"control-gestos · {TEXTOS_ESTADO[estado]}")
-        self.titulo.setText(f"control-gestos · {TEXTOS_ESTADO[estado]}")
+        self.setToolTip(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
+        self.titulo.setText(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
         encendido = estado != "apagado"
-        self.accion_alternar.setText("Desactivar" if encendido else "Activar")
+        self.accion_alternar.setText(tr("Desactivar") if encendido else tr("Activar"))
         self.accion_alternar.setIcon(icono("pause" if encendido else "play", TEMA.acento, 16))
 
     def mostrar_activo(self, activo):

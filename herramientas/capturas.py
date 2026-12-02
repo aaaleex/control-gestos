@@ -1,0 +1,135 @@
+"""Genera las capturas del README (docs/capturas/*.png) (herramienta de desarrollo).
+
+    .venv\\Scripts\\python -m herramientas.capturas
+
+Usa la configuración POR DEFECTO en una carpeta temporal (no sale nada tuyo), una cámara
+simulada y acciones falsas. Las capturas son solo de la ventana (lo que pinta Qt), sobre un
+fondo neutro: nunca se fotografía la pantalla.
+"""
+import math
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+SALIDA = RAIZ / "docs" / "capturas"
+
+
+def main():
+    import config as configuracion
+    tmp = Path(tempfile.mkdtemp(prefix="control-gestos-capturas-"))
+    for nombre, ruta in (("CARPETA_DATOS", tmp), ("RUTA_CONFIG", tmp / "config.json"),
+                         ("RUTA_PERSONALIZADOS", tmp / "p.json"), ("RUTA_COPIA_V4", tmp / "c.json"),
+                         ("RUTA_CONFIG_V1", tmp / "no.json"), ("RUTA_ESTADISTICAS", tmp / "e.json")):
+        setattr(configuracion, nombre, ruta)
+    import acciones
+    acciones.ejecutar = lambda accion: acciones.ACCIONES[accion["tipo"]]["nombre"]
+    from PySide6.QtCore import QObject, QPointF, QTimer, Signal
+    from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QRadialGradient
+    from PySide6.QtWidgets import QApplication
+
+    import main as programa
+    from herramientas.demo_tema import capturar
+
+    class SinServidor(QObject):
+        newConnection = Signal()
+
+        @staticmethod
+        def removeServer(nombre):
+            pass
+
+        def listen(self, nombre):
+            return True
+    programa.QLocalServer = SinServidor
+    app = QApplication(sys.argv)
+    a = programa.Aplicacion(app, "capturas")
+    c = a.config
+    c["interfaz"].update(tutorial_visto=True, idioma="es", color_propio="", paleta="Océano")
+    a.hilo.activar = lambda activo: None
+    for gesto_id in ("pulgar_arriba", "pulgar_abajo", "victoria", "deslizar_derecha", "deslizar_izquierda"):
+        configuracion.buscar_gesto(c, gesto_id)["activo"] = True
+    # Estadísticas de ejemplo
+    ahora = time.time()
+    for i in range(60):
+        g = ("pulgar_arriba", "victoria", "deslizar_derecha", "pulgar_abajo")[i % 4 if i % 3 else 0]
+        a.estadisticas.registrar_uso(g, configuracion.buscar_gesto(c, g)["nombre"], ahora - (i % 9) * 86400 - (i % 7) * 3600)
+    a.estadisticas.registrar_fallo("victoria")
+    a.estadisticas.registrar_practica(True, 6)
+    v = a.ventana
+    v.pausar_si_inactiva = False
+    SALIDA.mkdir(parents=True, exist_ok=True)
+
+    imagen = QImage(640, 480, QImage.Format_RGB888)
+    p = QPainter(imagen)
+    fondo = QLinearGradient(0, 0, 640, 480)
+    fondo.setColorAt(0, QColor("#6d5a4b"))
+    fondo.setColorAt(1, QColor("#2d3440"))
+    p.fillRect(imagen.rect(), fondo)
+    luz = QRadialGradient(QPointF(330, 250), 170)
+    luz.setColorAt(0, QColor("#d9a888"))
+    luz.setColorAt(1, QColor(0, 0, 0, 0))
+    p.fillRect(imagen.rect(), luz)
+    p.end()
+    base = (0.52, 0.80)
+    puntos = [base] + [(base[0] + math.cos(math.radians(an - 90)) * l * k / 4 * 0.9, base[1] + math.sin(math.radians(an - 90)) * l * k / 4)
+                       for an, l in [(-60, 0.2), (-25, 0.32), (-5, 0.35), (15, 0.33), (35, 0.27)] for k in range(1, 5)]
+
+    def fotograma():
+        a.hilo.fotograma.emit(imagen)
+        a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha"}, "poses": {}})
+        a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30})
+    camara = QTimer(interval=33)
+    camara.timeout.connect(fotograma)
+
+    def modo(nombre):
+        c["interfaz"]["modo"] = nombre
+        a.aplicar_apariencia()
+        a.inicio.mostrar_activo(True)   # la cámara simulada no "enciende" el hilo
+
+    def foto(nombre):
+        capturar(v, str(SALIDA / f"{nombre}.png"))
+
+    pasos = [
+        (lambda: (v.show(), v.aplicar_tema(), modo("claro"), a.inicio.mostrar_activo(True), camara.start()), 400),
+        (lambda: [a.hilo.gesto_disparado.emit("pulgar_arriba") for _ in range(2)] + [a.hilo.gesto_disparado.emit("victoria")], 1200),
+        (lambda: foto("inicio_claro"), 100),
+        (lambda: modo("oscuro"), 900),
+        (lambda: foto("inicio_oscuro"), 100),
+        (lambda: (modo("claro"), v.ir_a("gestos")), 1000),
+        (lambda: foto("gestos"), 100),
+        (lambda: (v.ir_a("crear"), v.asistente.nombre.setText("Rock"), v.asistente._al_siguiente()), 600),
+        (lambda: v.asistente._empezar_cuenta_atras(3), 450),
+        (lambda: foto("crear_gesto"), 100),
+        (lambda: (v.asistente.al_salir(), v.ir_a("practica")), 300),
+        (lambda: (v.practica.empezar(), a.hilo.gesto_disparado.emit(v.practica.juego.objetivo["id"])), 700),
+        (lambda: foto("practica"), 100),
+        (lambda: (v.practica.parar(), v.ir_a("estadisticas")), 1100),
+        (lambda: foto("estadisticas"), 100),
+        (lambda: (modo("oscuro"), v.ir_a("apariencia")), 1100),
+        (lambda: foto("apariencia_oscuro"), 100),
+        (lambda: (modo("claro"), v.ir_a("inicio"), v.paleta.abrir()), 600),
+        (lambda: v.paleta.campo.setText("vol"), 500),
+        (lambda: foto("paleta_comandos"), 100),
+        (lambda: (v.paleta.cerrar(), a.abrir_chuleta()), 700),
+        (lambda: foto("chuleta"), 100),
+    ]
+
+    def ejecutar(i=0):
+        if i >= len(pasos):
+            camara.stop()
+            v.saliendo = True
+            a.temporizador_guardar.stop()
+            print(f"Capturas en {SALIDA}")
+            app.quit()
+            return
+        funcion, espera = pasos[i]
+        funcion()
+        QTimer.singleShot(espera, lambda: ejecutar(i + 1))
+    QTimer.singleShot(500, ejecutar)
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()

@@ -21,6 +21,7 @@ from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
 from servicios.presets import PRESETS
+from interfaz.idioma import tr
 
 PASOS = ["Hola", "Cámara", "Luz y distancia", "Primer gesto", "Perfil"]
 GESTO_PRUEBA = "Thumb_Up"
@@ -52,25 +53,25 @@ class Tutorial(Superposicion):
         self.prueba_desde = None
         self.prueba_hecha = False
         cabecera = QHBoxLayout()
-        cabecera.addWidget(QLabel("Bienvenido a control-gestos", objectName="titulo_seccion"), stretch=1)
-        saltar = Boton("Saltar el tutorial", None, "boton_plano")
+        cabecera.addWidget(QLabel(tr("Bienvenido a control-gestos"), objectName="titulo_seccion"), stretch=1)
+        saltar = Boton(tr("Saltar el tutorial"), None, "boton_plano")
         saltar.clicked.connect(self._terminar)
         cabecera.addWidget(saltar)
         self.capa.addLayout(cabecera)
-        self.indicador = IndicadorPasos(PASOS)
+        self.indicador = IndicadorPasos([tr(p) for p in PASOS])
         self.capa.addWidget(self.indicador)
         self.pila = PilaAnimada()
         self.capa.addWidget(self.pila, stretch=1)
-        self.camara = VistaCamara("La cámara se enciende en el paso 2", minimo=(320, 240), radio=20)
+        self.camara = VistaCamara(tr("La cámara se enciende en el paso 2"), minimo=(320, 240), radio=20)
         self.pila.addWidget(self._paso_hola())
         self.pila.addWidget(self._paso_camara())
         self.pila.addWidget(self._paso_luz())
         self.pila.addWidget(self._paso_gesto())
         self.pila.addWidget(self._paso_perfil())
         pie = QHBoxLayout()
-        self.atras = Boton("Atrás", "arrow-left")
+        self.atras = Boton(tr("Atrás"), "arrow-left")
         self.atras.clicked.connect(lambda: self._ir(self.paso - 1))
-        self.siguiente = Boton("Empezar", "chevron-right", "boton_principal")
+        self.siguiente = Boton(tr("Empezar"), "chevron-right", "boton_principal")
         self.siguiente.poner_icono_a_la_derecha()
         self.siguiente.clicked.connect(self._al_siguiente)
         pie.addWidget(self.atras)
@@ -110,58 +111,58 @@ class Tutorial(Superposicion):
         icono.setPixmap(pixmap("hand", TEMA.acento, 72, grosor=1.6))
         capa.addStretch(1)
         capa.addWidget(icono)
-        capa.addWidget(texto("Controla tu PC con gestos de la mano", "titulo_seccion"), alignment=Qt.AlignHCenter)
-        capa.addWidget(texto("En un minuto lo dejamos listo: comprobamos la cámara, la luz y la distancia, "
-                             "pruebas tu primer gesto y eliges con qué empezar."), alignment=Qt.AlignHCenter)
-        capa.addWidget(texto("🔒  Todo se procesa en tu PC. Nunca se guarda ni se envía ninguna imagen de la cámara.",
+        capa.addWidget(texto(tr("Controla tu PC con gestos de la mano"), "titulo_seccion"), alignment=Qt.AlignHCenter)
+        capa.addWidget(texto(tr("En un minuto lo dejamos listo: comprobamos la cámara, la luz y la distancia, "
+                             "pruebas tu primer gesto y eliges con qué empezar.")), alignment=Qt.AlignHCenter)
+        capa.addWidget(texto(tr("🔒  Todo se procesa en tu PC. Nunca se guarda ni se envía ninguna imagen de la cámara."),
                              "tenue"), alignment=Qt.AlignHCenter)
         capa.addStretch(2)
         return w
 
     def _paso_camara(self):
-        self.estado_camara = comprobacion("Encendiendo la cámara…")
+        self.estado_camara = comprobacion(tr("Encendiendo la cámara…"))
         return self._con_camara([
-            texto("La cámara", "titulo_seccion"),
-            texto("control-gestos solo usa la cámara mientras el reconocimiento está activo (la luz de la "
-                  "cámara te lo indica). Si Windows pregunta, permite el acceso a la cámara."),
+            texto(tr("La cámara"), "titulo_seccion"),
+            texto(tr("control-gestos solo usa la cámara mientras el reconocimiento está activo (la luz de la "
+                  "cámara te lo indica). Si Windows pregunta, permite el acceso a la cámara.")),
             self.estado_camara,
-            texto("¿No funciona? Cierra otras aplicaciones que la estén usando (Teams, Zoom…) o elige "
-                  "otra cámara en Ajustes.", "tenue")])
+            texto(tr("¿No funciona? Cierra otras aplicaciones que la estén usando (Teams, Zoom…) o elige "
+                  "otra cámara en Ajustes."), "tenue")])
 
     def _paso_luz(self):
-        self.estado_mano = comprobacion("Pon la mano delante de la cámara")
-        self.estado_luz = comprobacion("Luz")
-        self.estado_distancia = comprobacion("Distancia")
+        self.estado_mano = comprobacion(tr("Pon la mano delante de la cámara"))
+        self.estado_luz = comprobacion(tr("Luz"))
+        self.estado_distancia = comprobacion(tr("Distancia"))
         return self._con_camara([
-            texto("Luz y distancia", "titulo_seccion"),
-            texto("Pon la mano abierta delante de la cámara, a la altura del pecho."),
+            texto(tr("Luz y distancia"), "titulo_seccion"),
+            texto(tr("Pon la mano abierta delante de la cámara, a la altura del pecho.")),
             self.estado_mano, self.estado_luz, self.estado_distancia,
-            texto("Consejo: con la luz detrás (una ventana a tu espalda) se reconoce peor.", "tenue")])
+            texto(tr("Consejo: con la luz detrás (una ventana a tu espalda) se reconoce peor."), "tenue")])
 
     def _paso_gesto(self):
-        self.estado_gesto = comprobacion("Haz un pulgar arriba 👍 y mantenlo un momento")
+        self.estado_gesto = comprobacion(tr("Haz un pulgar arriba 👍 y mantenlo un momento"))
         return self._con_camara([
-            texto("Tu primer gesto", "titulo_seccion"),
-            texto("Levanta el pulgar con el puño cerrado, mirando a la cámara. Ahora no se ejecuta ninguna "
-                  "acción: es solo para probar."),
+            texto(tr("Tu primer gesto"), "titulo_seccion"),
+            texto(tr("Levanta el pulgar con el puño cerrado, mirando a la cámara. Ahora no se ejecuta ninguna "
+                  "acción: es solo para probar.")),
             self.estado_gesto])
 
     def _paso_perfil(self):
         w, capa = self._columna()
-        capa.addWidget(texto("¿Con qué empiezas?", "titulo_seccion"))
-        capa.addWidget(texto("Activa un grupo de gestos listo para usar. Luego puedes cambiarlos todos en «Gestos»."))
+        capa.addWidget(texto(tr("¿Con qué empiezas?"), "titulo_seccion"))
+        capa.addWidget(texto(tr("Activa un grupo de gestos listo para usar. Luego puedes cambiarlos todos en «Gestos».")))
         rejilla = QGridLayout()
         rejilla.setSpacing(10)
         self.botones_perfil = {}
         for i, (clave, preset) in enumerate(list(PRESETS.items()) + [("ninguno", {
                 "nombre": "Dejarlo como está", "icono": "check", "descripcion": "No cambia tus gestos."})]):
-            boton = Boton(preset["nombre"], preset["icono"])
+            boton = Boton(tr(preset["nombre"]), preset["icono"])
             boton.setCheckable(True)
             boton.setAutoExclusive(True)
             boton.setMinimumHeight(48)
             boton.clicked.connect(lambda _=False, c=clave: self._elegir_perfil(c))
             rejilla.addWidget(boton, i, 0)
-            rejilla.addWidget(texto(preset["descripcion"]), i, 1)
+            rejilla.addWidget(texto(tr(preset["descripcion"])), i, 1)
             self.botones_perfil[clave] = boton
         rejilla.setColumnStretch(1, 1)
         capa.addLayout(rejilla)
@@ -192,7 +193,7 @@ class Tutorial(Superposicion):
         self.pila.mostrar(pagina)
         self.indicador.poner(paso)
         self.atras.setVisible(paso > 0)
-        self.siguiente.setText({0: "Empezar", len(PASOS) - 1: "Terminar"}.get(paso, "Siguiente"))
+        self.siguiente.setText(tr({0: "Empezar", len(PASOS) - 1: "Terminar"}.get(paso, "Siguiente")))
         self.siguiente.poner_icono("check" if paso == len(PASOS) - 1 else "chevron-right")
         if paso == 3:
             self.prueba_desde, self.prueba_hecha = None, False
@@ -225,13 +226,13 @@ class Tutorial(Superposicion):
             datos = bytes(pequena.constBits())[:32 * 24]
             brillo = sum(datos) / max(1, len(datos))
             if brillo < 60:
-                self._marcar(self.estado_luz, False, "Hay poca luz: enciende una lámpara o acércate a la ventana")
+                self._marcar(self.estado_luz, False, tr("Hay poca luz: enciende una lámpara o acércate a la ventana"))
             elif brillo > 215:
-                self._marcar(self.estado_luz, False, "Hay demasiada luz de frente o detrás")
+                self._marcar(self.estado_luz, False, tr("Hay demasiada luz de frente o detrás"))
             else:
-                self._marcar(self.estado_luz, True, "Luz suficiente")
+                self._marcar(self.estado_luz, True, tr("Luz suficiente"))
         if self.paso == 1:
-            self._marcar(self.estado_camara, True, "La cámara funciona")
+            self._marcar(self.estado_camara, True, tr("La cámara funciona"))
 
     def al_cambiar_camara(self, encendida):
         if not encendida and self.isVisible():
@@ -248,18 +249,18 @@ class Tutorial(Superposicion):
         if self.paso != 2:
             return
         if not datos:
-            self._marcar(self.estado_mano, False, "No se ve la mano: ponla delante de la cámara")
-            self.estado_distancia.setText("…  Distancia")
+            self._marcar(self.estado_mano, False, tr("No se ve la mano: ponla delante de la cámara"))
+            self.estado_distancia.setText(tr("…  Distancia"))
             return
-        self._marcar(self.estado_mano, True, f"Mano {datos['lectura']['mano']} detectada")
+        self._marcar(self.estado_mano, True, tr("Mano {mano} detectada", mano=tr(datos["lectura"]["mano"])))
         ys = [y for _, y, *_ in datos["lectura"]["puntos"]]
         alto = max(ys) - min(ys)
         if alto < 0.22:
-            self._marcar(self.estado_distancia, False, "Acércate un poco más a la cámara")
+            self._marcar(self.estado_distancia, False, tr("Acércate un poco más a la cámara"))
         elif alto > 0.75:
-            self._marcar(self.estado_distancia, False, "Aléjate un poco: la mano casi no cabe")
+            self._marcar(self.estado_distancia, False, tr("Aléjate un poco: la mano casi no cabe"))
         else:
-            self._marcar(self.estado_distancia, True, "Buena distancia")
+            self._marcar(self.estado_distancia, True, tr("Buena distancia"))
 
     def al_deteccion(self, datos):
         if not self.isVisible() or self.paso != 3 or self.prueba_hecha:
@@ -268,11 +269,11 @@ class Tutorial(Superposicion):
         if datos["etiqueta"] == GESTO_PRUEBA and datos["confianza"] >= 0.5:
             self.prueba_desde = self.prueba_desde or ahora
             progreso = min(1.0, (ahora - self.prueba_desde) / SEGUNDOS_PRUEBA)
-            self.camara.poner_gesto("Pulgar arriba", "thumbs-up", progreso)
+            self.camara.poner_gesto(tr("Pulgar arriba"), "thumbs-up", progreso)
             if progreso >= 1:
                 self.prueba_hecha = True
-                self._marcar(self.estado_gesto, True, "¡Reconocido! Así de fácil. Pulsa «Siguiente».")
-                self.camara.poner_gesto("¡Reconocido!", "circle-check", 1.0)
+                self._marcar(self.estado_gesto, True, tr("¡Reconocido! Así de fácil. Pulsa «Siguiente»."))
+                self.camara.poner_gesto(tr("¡Reconocido!"), "circle-check", 1.0)
         else:
             self.prueba_desde = None
             self.camara.poner_gesto(None)

@@ -25,6 +25,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono, icono_de_gesto, pixmap
 from servicios import lista_gestos as lg
+from interfaz.idioma import nombre_gesto, tr
 
 MANOS = [("cualquiera", "Cualquiera"), ("izquierda", "Izquierda"), ("derecha", "Derecha")]
 ANCHO_DETALLE = 340
@@ -70,15 +71,15 @@ class PantallaGestos(QWidget):
         cabecera = QHBoxLayout()
         textos = QVBoxLayout()
         textos.setSpacing(0)
-        textos.addWidget(QLabel("Gestos", objectName="titulo_pagina"))
+        textos.addWidget(QLabel(tr("Gestos"), objectName="titulo_pagina"))
         self.subtitulo = QLabel(objectName="subtitulo_pagina")
         textos.addWidget(self.subtitulo)
         cabecera.addLayout(textos, stretch=1)
-        importar = Boton("", "download", "boton_icono", ayuda="Importar gestos de un archivo")
-        exportar = Boton("", "upload", "boton_icono", ayuda="Exportar mis gestos a un archivo")
+        importar = Boton("", "download", "boton_icono", ayuda=tr("Importar gestos de un archivo"))
+        exportar = Boton("", "upload", "boton_icono", ayuda=tr("Exportar mis gestos a un archivo"))
         importar.clicked.connect(self._importar)
         exportar.clicked.connect(self._exportar)
-        nuevo = Boton("Nuevo gesto", "plus", "boton_principal")
+        nuevo = Boton(tr("Nuevo gesto"), "plus", "boton_principal")
         nuevo.clicked.connect(self.pedir_nuevo)
         for b in (importar, exportar, nuevo):
             cabecera.addWidget(b, alignment=Qt.AlignVCenter)
@@ -86,12 +87,12 @@ class PantallaGestos(QWidget):
 
         filtros = QHBoxLayout()
         filtros.setSpacing(10)
-        self.buscador = QLineEdit(objectName="buscador", placeholderText="Buscar gesto o acción…")
+        self.buscador = QLineEdit(objectName="buscador", placeholderText=tr("Buscar gesto o acción…"))
         self.buscador.setClearButtonEnabled(True)
         self.buscador.setFixedWidth(260)
         self.accion_buscar = self.buscador.addAction(icono("search", TEMA.c["tenue"], 16), QLineEdit.LeadingPosition)
         filtros.addWidget(self.buscador)
-        self.filtro = Segmentado([], nombre_accesible="Categoría")
+        self.filtro = Segmentado([], nombre_accesible=tr("Categoría"))
         filtros.addWidget(self.filtro, stretch=1)
         capa.addLayout(filtros)
 
@@ -108,7 +109,7 @@ class PantallaGestos(QWidget):
         self.rejilla.setSpacing(2)
         self.rejilla.setAlignment(Qt.AlignTop)
         self.desplazable.setWidget(self.contenido)
-        self.vacio = QLabel("Ningún gesto coincide con la búsqueda.", objectName="secundario", alignment=Qt.AlignCenter)
+        self.vacio = QLabel(tr("Ningún gesto coincide con la búsqueda."), objectName="secundario", alignment=Qt.AlignCenter)
         self.vacio.hide()
         izquierda = QVBoxLayout()
         izquierda.addWidget(self.vacio)
@@ -162,24 +163,24 @@ class PantallaGestos(QWidget):
 
         self.nombre = QLineEdit()
         self.nombre.setMaxLength(40)
-        self.bloque_nombre = campo("Nombre", self.nombre)
+        self.bloque_nombre = campo(tr("Nombre"), self.nombre)
         capa.addWidget(self.bloque_nombre)
-        self.mano = Segmentado([t for _, t in MANOS], nombre_accesible="Mano")
-        capa.addWidget(campo("Mano", self.mano))
+        self.mano = Segmentado([tr(t) for _, t in MANOS], nombre_accesible=tr("Mano"))
+        capa.addWidget(campo(tr("Mano"), self.mano))
         self.editor_accion = EditorAccion()
-        capa.addWidget(campo("Acción", self.editor_accion))
-        self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible="Sensibilidad")
-        capa.addWidget(campo("Sensibilidad", self.sensibilidad, "Más alta: se reconoce antes, pero se confunde más."))
-        self.tiempo = Deslizador(0.0, 3.0, 0.05, "{:.2f} s", nombre_accesible="Tiempo mantenido")
-        self.bloque_tiempo = campo("Tiempo mantenido", self.tiempo)
+        capa.addWidget(campo(tr("Acción"), self.editor_accion))
+        self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Sensibilidad"))
+        capa.addWidget(campo(tr("Sensibilidad"), self.sensibilidad, tr("Más alta: se reconoce antes, pero se confunde más.")))
+        self.tiempo = Deslizador(0.0, 3.0, 0.05, "{:.2f} s", nombre_accesible=tr("Tiempo mantenido"))
+        self.bloque_tiempo = campo(tr("Tiempo mantenido"), self.tiempo)
         capa.addWidget(self.bloque_tiempo)
-        self.pausa = Deslizador(0.0, 5.0, 0.1, "{:.1f} s", nombre_accesible="Pausa después")
-        capa.addWidget(campo("Pausa después", self.pausa))
-        self.repetir = Interruptor(nombre_accesible="Repetir mientras se mantiene")
+        self.pausa = Deslizador(0.0, 5.0, 0.1, "{:.1f} s", nombre_accesible=tr("Pausa después"))
+        capa.addWidget(campo(tr("Pausa después"), self.pausa))
+        self.repetir = Interruptor(nombre_accesible=tr("Repetir mientras se mantiene"))
         self.fila_repetir = QWidget()
         fila = QHBoxLayout(self.fila_repetir)
         fila.setContentsMargins(0, 0, 0, 0)
-        fila.addWidget(QLabel("Repetir mientras se mantiene", objectName="nombre_fila"), stretch=1)
+        fila.addWidget(QLabel(tr("Repetir mientras se mantiene"), objectName="nombre_fila"), stretch=1)
         fila.addWidget(self.repetir)
         capa.addWidget(self.fila_repetir)
 
@@ -188,17 +189,17 @@ class PantallaGestos(QWidget):
         capa.addWidget(self.aviso)
         capa.addStretch(1)
 
-        self.boton_probar = Boton("Probar la acción", "play")
+        self.boton_probar = Boton(tr("Probar la acción"), "play")
         capa.addWidget(self.boton_probar)
         botones = QHBoxLayout()
-        self.boton_regrabar = Boton("Regrabar", "refresh-cw")
-        self.boton_duplicar = Boton("Duplicar", "copy")
-        self.boton_borrar = Boton("Borrar", "trash-2", "boton_peligro")
+        self.boton_regrabar = Boton(tr("Regrabar"), "refresh-cw")
+        self.boton_duplicar = Boton(tr("Duplicar"), "copy")
+        self.boton_borrar = Boton(tr("Borrar"), "trash-2", "boton_peligro")
         for b in (self.boton_regrabar, self.boton_duplicar, self.boton_borrar):
             botones.addWidget(b)
         capa.addLayout(botones)
 
-        self.vacio_detalle = QLabel("Elige un gesto para ver y cambiar sus ajustes.", objectName="secundario")
+        self.vacio_detalle = QLabel(tr("Elige un gesto para ver y cambiar sus ajustes."), objectName="secundario")
         self.vacio_detalle.setWordWrap(True)
         self.vacio_detalle.setAlignment(Qt.AlignCenter)
         exterior.insertWidget(0, self.vacio_detalle)
@@ -227,9 +228,9 @@ class PantallaGestos(QWidget):
         self.nombre.blockSignals(True)
         self.repetir.blockSignals(True)
         self.icono_detalle.setPixmap(pixmap(icono_de_gesto(g), TEMA.acento, 30))
-        self.titulo.setText(g["nombre"])
+        self.titulo.setText(nombre_gesto(g))
         origen = "Personalizado" if g.get("personalizado") else ("Predefinido" if g["predefinido"] else "Creado por ti")
-        self.subtitulo_detalle.setText(f"{lg.TIPOS[g['tipo']]}: {lg.descripcion(g)} · {origen}")
+        self.subtitulo_detalle.setText(f"{tr(lg.TIPOS[g['tipo']])}: {lg.descripcion(g, tr)} · {tr(origen)}")
         self.nombre.setText(g["nombre"])
         self.bloque_nombre.setVisible(not g["predefinido"])
         self.boton_regrabar.setVisible(bool(g.get("personalizado")))
@@ -243,7 +244,7 @@ class PantallaGestos(QWidget):
         self.pausa.poner(g["pausa"])
         self.repetir.setChecked(g["repetir"])
         self.bloque_tiempo.setVisible(g["tipo"] != "movimiento")
-        self.bloque_tiempo.findChild(QLabel).setText("Mantener cada pose" if g["tipo"] == "secuencia" else "Tiempo mantenido")
+        self.bloque_tiempo.findChild(QLabel).setText(tr("Mantener cada pose") if g["tipo"] == "secuencia" else tr("Tiempo mantenido"))
         self.fila_repetir.setVisible(g["tipo"] == "pose")
         self.nombre.blockSignals(False)
         self.repetir.blockSignals(False)
@@ -255,8 +256,8 @@ class PantallaGestos(QWidget):
             avisos.append("⚠ Este gesto se importó: revisa la acción antes de activarlo.")
         if acciones.es_delicada(self.gesto["accion"]):
             extra = self.config["deteccion"]["extra_delicadas"]
-            avisos.append(f"Acción delicada: hay que mantener el gesto {extra:.1f} s más.")
-        self.aviso.setText("\n".join(avisos))
+            avisos.append(tr("Acción delicada: hay que mantener el gesto {s} s más.", s=f"{extra:.1f}"))
+        self.aviso.setText(tr("\n").join(avisos))
         self.aviso.setVisible(bool(avisos))
 
     # ---------- Cambios ----------
@@ -338,10 +339,10 @@ class PantallaGestos(QWidget):
             return
         clave = f"custom:{g['id']}"
         usan = [s["nombre"] for s in self.config["gestos"] if clave in (s.get("desde"), s.get("hasta"))]
-        texto = f"¿Borrar el gesto «{g['nombre']}»? No se puede deshacer."
+        texto = tr("¿Borrar el gesto «{nombre}»? No se puede deshacer.", nombre=g["nombre"])
         if usan:
             texto += "\n\nTambién se borrarán las secuencias que lo usan: " + ", ".join(usan)
-        if QMessageBox.question(self, "Borrar gesto", texto) != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Borrar gesto"), texto) != QMessageBox.Yes:
             return
         self.config["gestos"][:] = [s for s in self.config["gestos"]
                                     if s is not g and clave not in (s.get("desde"), s.get("hasta"))]
@@ -356,18 +357,18 @@ class PantallaGestos(QWidget):
     def _exportar(self):
         propios = [g for g in self.config["gestos"] if not g["predefinido"]]
         if not propios:
-            QMessageBox.information(self, "Exportar", "Todavía no has creado ni duplicado ningún gesto.")
+            QMessageBox.information(self, tr("Exportar"), tr("Todavía no has creado ni duplicado ningún gesto."))
             return
-        ruta, _ = QFileDialog.getSaveFileName(self, "Exportar mis gestos",
+        ruta, _ = QFileDialog.getSaveFileName(self, tr("Exportar mis gestos"),
                                               str(Path.home() / "mis_gestos.json"), "Gestos (*.json)")
         if not ruta:
             return
         with open(ruta, "w", encoding="utf-8") as f:
             json.dump(intercambio.exportar(propios, self.config["acciones_propias"]), f, ensure_ascii=False)
-        QMessageBox.information(self, "Exportar", f"Exportados {len(propios)} gestos.")
+        QMessageBox.information(self, tr("Exportar"), tr("Exportados {n} gestos.", n=len(propios)))
 
     def _importar(self):
-        ruta, _ = QFileDialog.getOpenFileName(self, "Importar gestos", str(Path.home()), "Gestos (*.json)")
+        ruta, _ = QFileDialog.getOpenFileName(self, tr("Importar gestos"), str(Path.home()), "Gestos (*.json)")
         if not ruta:
             return
         try:
@@ -377,16 +378,16 @@ class PantallaGestos(QWidget):
                 datos = json.load(f)
             importados, descartados = intercambio.importar(datos, self.config)
         except (OSError, ValueError, intercambio.ErrorImportar) as error:
-            QMessageBox.warning(self, "Importar", f"No se ha podido importar: {error}")
+            QMessageBox.warning(self, tr("Importar"), tr("No se ha podido importar: {error}", error=error))
             return
         registrar_nombres(self.config)
-        texto = f"Importados {len(importados)} gestos. Llegan desactivados."
+        texto = tr("Importados {n} gestos. Llegan desactivados.", n=len(importados))
         if any(g["revisar"] for g in importados):
-            texto += ("\n\nAlgunos abren programas, carpetas o webs, o pulsan atajos: están marcados "
-                      "con ⚠. Revisa su acción antes de activarlos (filtro «Por revisar»).")
+            texto += "\n\n" + tr("Algunos abren programas, carpetas o webs, o pulsan atajos: están marcados "
+                                   "con ⚠. Revisa su acción antes de activarlos (filtro «Por revisar»).")
         if descartados:
-            texto += f"\n\n{descartados} gestos no eran válidos y se han descartado."
-        QMessageBox.information(self, "Importar", texto)
+            texto += "\n\n" + tr("{n} gestos no eran válidos y se han descartado.", n=descartados)
+        QMessageBox.information(self, tr("Importar"), texto)
         self.cambiado.emit()
         self._poner_categorias()
         if importados:
@@ -429,7 +430,7 @@ class PantallaGestos(QWidget):
             return
         actual = self.categorias[self.filtro.indice][0] if self.categorias else "todos"
         self.categorias = nuevas
-        self.filtro.opciones = [t for _, t in nuevas]
+        self.filtro.opciones = [tr(t) for _, t in nuevas]
         claves = [c for c, _ in nuevas]
         self.filtro.indice = -1
         self.filtro.poner(claves.index(actual) if actual in claves else 0, animar=False)
@@ -439,7 +440,7 @@ class PantallaGestos(QWidget):
     def _actualizar_subtitulo(self):
         total = len(self.config["gestos"])
         activos = sum(1 for g in self.config["gestos"] if g["activo"])
-        self.subtitulo.setText(f"{total} gestos · {activos} activos · arrastra ⠿ para cambiar el orden")
+        self.subtitulo.setText(tr("{total} gestos · {activos} activos · arrastra ⠿ para cambiar el orden", total=total, activos=activos))
 
     def rellenar(self, animar=True):
         """Vuelve a construir las tarjetas según el buscador y el filtro."""

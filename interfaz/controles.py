@@ -1,18 +1,8 @@
-"""Controles pequeños reutilizables: captura de atajos y (por compatibilidad) el
-interruptor y el deslizador, que ahora son los del sistema de diseño (componentes/)."""
+"""Captura de atajos de teclado (el resto de controles están en componentes/controles.py)."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QPushButton
 
-from interfaz.componentes.controles import Deslizador as _Deslizador
-from interfaz.componentes.controles import Interruptor as _Interruptor
-
-
-class Interruptor(_Interruptor):
-    """Compatibilidad con las páginas antiguas: Interruptor(color, padre). El color ya lo
-    pone el tema (componentes/controles.Interruptor)."""
-
-    def __init__(self, color=None, parent=None):
-        super().__init__(parent)
+from interfaz.idioma import tr
 
 
 class CapturaAtajo(QPushButton):
@@ -38,7 +28,7 @@ class CapturaAtajo(QPushButton):
 
     def _mostrar(self):
         from atajos import legible
-        self.setText("Pulsa la combinación…  (Esc cancela)" if self.esperando else legible(self.atajo))
+        self.setText(tr("Pulsa la combinación…  (Esc cancela)") if self.esperando else legible(self.atajo))
 
     def poner(self, atajo):
         self.atajo = atajo
@@ -82,7 +72,3 @@ class CapturaAtajo(QPushButton):
         self.atajo = "+".join(partes + [final])
         self._terminar()
         self.capturado.emit(self.atajo)
-
-
-# Compatibilidad: el deslizador nuevo tiene la misma forma de uso
-Deslizador = _Deslizador

@@ -12,8 +12,9 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidg
 import acciones
 from config import nuevo_id_accion
 from interfaz.componentes.controles import Boton
-from interfaz.panel_cristal import PanelCristal
+from interfaz.componentes.panel import Panel
 from interfaz.editor_accion import EditorAccion
+from interfaz.idioma import nombre_accion, tr
 
 # Ideas para empezar (se crean con un clic y luego se cambian a tu gusto)
 PLANTILLAS = {
@@ -53,15 +54,15 @@ class PaginaAcciones(QWidget):
         capa.setSpacing(16)
 
         cabecera = QHBoxLayout()
-        cabecera.addWidget(QLabel("Acciones", objectName="titulo_pagina"))
+        cabecera.addWidget(QLabel(tr("Acciones"), objectName="titulo_pagina"))
         cabecera.addStretch()
-        boton_nueva = Boton("Nueva acción", "plus", "boton_principal")
+        boton_nueva = Boton(tr("Nueva acción"), "plus", "boton_principal")
         boton_nueva.setMinimumWidth(190)
         boton_nueva.clicked.connect(lambda: self._crear("Nueva acción", [{"tipo": "ninguna"}]))
         cabecera.addWidget(boton_nueva)
         capa.addLayout(cabecera)
-        capa.addWidget(QLabel("Crea acciones de varios pasos y asígnalas a un gesto en «Gestos» → "
-                              "Acción → Cambiar… (salen arriba, con ★).", objectName="secundario",
+        capa.addWidget(QLabel(tr("Crea acciones de varios pasos y asígnalas a un gesto en «Gestos» → "
+                              "Acción → Cambiar… (salen arriba, con ★)."), objectName="secundario",
                               wordWrap=True))
 
         cuerpo = QHBoxLayout()
@@ -71,7 +72,7 @@ class PaginaAcciones(QWidget):
         izquierda = QVBoxLayout()
         self.lista = QListWidget(objectName="lista_acciones")
         izquierda.addWidget(self.lista, stretch=1)
-        izquierda.addWidget(QLabel("Ideas para empezar", objectName="titulo_tarjeta"))
+        izquierda.addWidget(QLabel(tr("Ideas para empezar"), objectName="titulo_tarjeta"))
         for nombre, pasos in PLANTILLAS.items():
             boton = Boton(nombre, "plus")
             boton.clicked.connect(lambda _=False, n=nombre, p=pasos: self._crear(n, p))
@@ -85,11 +86,11 @@ class PaginaAcciones(QWidget):
     # ---------- Panel ----------
 
     def _crear_panel(self):
-        panel = PanelCristal(objectName="tarjeta")
+        panel = Panel()
         capa = QVBoxLayout(panel)
         capa.setContentsMargins(20, 18, 20, 18)
         capa.setSpacing(10)
-        self.vacio = QLabel("Crea una acción con «Nueva acción» o con una de las ideas.",
+        self.vacio = QLabel(tr("Crea una acción con «Nueva acción» o con una de las ideas."),
                             objectName="secundario", wordWrap=True, alignment=Qt.AlignCenter)
         capa.addWidget(self.vacio)
 
@@ -97,35 +98,35 @@ class PaginaAcciones(QWidget):
         c = QVBoxLayout(self.contenido)
         c.setContentsMargins(0, 0, 0, 0)
         c.setSpacing(10)
-        self.nombre = QLineEdit(placeholderText="Nombre de la acción", objectName="nombre_accion")
+        self.nombre = QLineEdit(placeholderText=tr("Nombre de la acción"), objectName="nombre_accion")
         self.nombre.setMaxLength(40)
-        c.addWidget(QLabel("Nombre", objectName="titulo_tarjeta"))
+        c.addWidget(QLabel(tr("Nombre"), objectName="titulo_tarjeta"))
         c.addWidget(self.nombre)
         self.usada = QLabel(objectName="secundario", wordWrap=True)
         c.addWidget(self.usada)
 
-        c.addWidget(QLabel("Pasos (se hacen en este orden)", objectName="titulo_tarjeta"))
+        c.addWidget(QLabel(tr("Pasos (se hacen en este orden)"), objectName="titulo_tarjeta"))
         self.pasos = QListWidget(objectName="lista_pasos")
         self.pasos.setMinimumHeight(150)
         c.addWidget(self.pasos, stretch=1)
         fila = QHBoxLayout()
-        self.boton_paso = Boton("Paso", "plus")
-        self.boton_espera = Boton("Esperar", "hourglass")
-        self.boton_subir = Boton("", "move-up", "boton_icono", ayuda="Subir el paso")
-        self.boton_bajar = Boton("", "move-down", "boton_icono", ayuda="Bajar el paso")
-        self.boton_quitar = Boton("Quitar", "x", "boton_peligro")
+        self.boton_paso = Boton(tr("Paso"), "plus")
+        self.boton_espera = Boton(tr("Esperar"), "hourglass")
+        self.boton_subir = Boton("", "move-up", "boton_icono", ayuda=tr("Subir el paso"))
+        self.boton_bajar = Boton("", "move-down", "boton_icono", ayuda=tr("Bajar el paso"))
+        self.boton_quitar = Boton(tr("Quitar"), "x", "boton_peligro")
         for b in (self.boton_paso, self.boton_espera, self.boton_subir, self.boton_bajar, self.boton_quitar):
             fila.addWidget(b)
         c.addLayout(fila)
 
-        c.addWidget(QLabel("Paso elegido", objectName="titulo_tarjeta"))
+        c.addWidget(QLabel(tr("Paso elegido"), objectName="titulo_tarjeta"))
         self.editor = EditorAccion(contexto="paso")
         c.addWidget(self.editor)
 
         abajo = QHBoxLayout()
-        self.boton_probar = Boton("Probar ahora", "play")
-        self.boton_duplicar = Boton("Duplicar", "copy")
-        self.boton_borrar = Boton("Borrar acción", "trash-2", "boton_peligro")
+        self.boton_probar = Boton(tr("Probar ahora"), "play")
+        self.boton_duplicar = Boton(tr("Duplicar"), "copy")
+        self.boton_borrar = Boton(tr("Borrar acción"), "trash-2", "boton_peligro")
         for b in (self.boton_probar, self.boton_duplicar, self.boton_borrar):
             abajo.addWidget(b)
         c.addLayout(abajo)
@@ -155,8 +156,8 @@ class PaginaAcciones(QWidget):
     def _resumen(self, propia):
         n = len(propia["pasos"])
         usos = len(self._gestos_que_la_usan(propia))
-        texto = f"{n} paso{'s' if n != 1 else ''}"
-        return texto + (f" · en {usos} gesto{'s' if usos != 1 else ''}" if usos else " · sin asignar")
+        texto = tr("{n} pasos", n=n)
+        return texto + (" · " + tr("en {n} gestos", n=usos) if usos else " · " + tr("sin asignar"))
 
     def rellenar(self):
         seleccionada = self.propia["id"] if self.propia else None
@@ -184,8 +185,8 @@ class PaginaAcciones(QWidget):
         if self.propia:
             self.nombre.setText(self.propia["nombre"])
             usan = self._gestos_que_la_usan(self.propia)
-            self.usada.setText("La usan: " + ", ".join(usan) if usan
-                               else "Todavía no la usa ningún gesto.")
+            self.usada.setText(tr("La usan: ") + ", ".join(usan) if usan
+                               else tr("Todavía no la usa ningún gesto."))
             self._rellenar_pasos(0)
 
     def _crear(self, nombre, pasos):
@@ -222,10 +223,10 @@ class PaginaAcciones(QWidget):
         if not self.propia:
             return
         usan = self._gestos_que_la_usan(self.propia)
-        texto = f"¿Borrar la acción «{self.propia['nombre']}»?"
+        texto = tr("¿Borrar la acción «{nombre}»?", nombre=self.propia["nombre"])
         if usan:
             texto += "\n\nLos gestos que la usan se quedarán sin acción: " + ", ".join(usan)
-        if QMessageBox.question(self, "Borrar acción", texto) != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Borrar acción"), texto) != QMessageBox.Yes:
             return
         for g in self.config["gestos"]:
             if g["accion"]["tipo"] == "mi_accion" and g["accion"].get("valor") == self.propia["id"]:
@@ -269,7 +270,7 @@ class PaginaAcciones(QWidget):
         if self.propia and 0 <= fila < len(self.propia["pasos"]):
             self.propia["pasos"][fila] = accion
             icono = "⏱" if accion["tipo"] == "esperar" else "▸"
-            self.pasos.item(fila).setText(f"{fila + 1}.  {icono}  {acciones.nombre_accion(accion)}")
+            self.pasos.item(fila).setText(f"{fila + 1}.  {icono}  {nombre_accion(accion)}")
             self.cambiado.emit()
 
     def _mover(self, direccion):

@@ -11,6 +11,7 @@ from interfaz.componentes.panel import pintar_cristal
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
+from interfaz.idioma import tr
 
 
 class VistaPrevia(QWidget):
@@ -18,7 +19,7 @@ class VistaPrevia(QWidget):
         super().__init__()
         self.setMinimumHeight(190)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setAccessibleName("Vista previa del aspecto")
+        self.setAccessibleName(tr("Vista previa del aspecto"))
         TEMA.registrar(self)
 
     def sizeHint(self):
@@ -74,12 +75,12 @@ class VistaPrevia(QWidget):
         p.setFont(fuente)
         p.setPen(QColor(c["texto"]))
         p.drawText(QRectF(panel.left() + 12, panel.top() + 8, panel.width() - 24, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   "Reconocimiento")
+                   tr("Reconocimiento"))
         fuente.setWeight(QFont.Normal)
         p.setFont(fuente)
         p.setPen(QColor(c["secundario"]))
         p.drawText(QRectF(panel.left() + 12, panel.top() + 28, panel.width() - 80, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   "Activo")
+                   tr("Activo"))
         interruptor = QRectF(panel.right() - 52, panel.top() + 14, 40, 24)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(TEMA.acento))
@@ -90,7 +91,7 @@ class VistaPrevia(QWidget):
         p.setBrush(QColor(TEMA.acento))
         p.drawRoundedRect(boton, 12, 12)
         p.setPen(QColor(tokens.texto_sobre(TEMA.acento)))
-        p.drawText(boton, Qt.AlignCenter, "Activar")
+        p.drawText(boton, Qt.AlignCenter, tr("Activar"))
         # Aviso flotante (cápsula) abajo a la derecha
         aviso = QRectF(lateral.right() + 30, r.bottom() - 52, min(190, panel.width() - 20), 38)
         sombra = QColor(0, 0, 0, 30 if TEMA.claro else 70)
@@ -110,7 +111,7 @@ class VistaPrevia(QWidget):
         p.setPen(QColor(c["texto"]))
         fuente.setWeight(QFont.DemiBold)
         p.setFont(fuente)
-        p.drawText(aviso.adjusted(40, 0, -10, 0), Qt.AlignLeft | Qt.AlignVCenter, "Volumen +")
+        p.drawText(aviso.adjusted(40, 0, -10, 0), Qt.AlignLeft | Qt.AlignVCenter, tr("Volumen +"))
         p.setClipping(False)
         p.setPen(QPen(QColor(255, 255, 255, 120 if TEMA.claro else 40), 1))
         p.setBrush(Qt.NoBrush)

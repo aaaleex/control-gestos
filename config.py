@@ -163,6 +163,7 @@ POR_DEFECTO = {
         "al_cerrar": "preguntar",       # la ✕: "preguntar", "bandeja" o "salir"
         "accesos_creados": False,       # accesos directos creados la primera vez
         "tutorial_visto": False,        # el tutorial de primera vez ya se ha visto (o saltado)
+        "idioma": "auto",               # "auto" (el de Windows), "es", "ca" o "en"
     },
     "gestos": GESTOS_PREDEFINIDOS,
 }

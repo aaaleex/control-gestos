@@ -14,16 +14,17 @@ CATEGORIAS = [("todos", "Todos"), ("activos", "Activos"), ("pose", "Poses"), ("m
               ("secuencia", "Secuencias"), ("mios", "Míos"), ("revisar", "Por revisar")]
 
 
-def descripcion(gesto):
-    """Texto corto de qué hay que hacer: "Palma abierta → Puño", "Deslizar →"..."""
+def descripcion(gesto, tr=lambda texto, **valores: texto.format(**valores)):
+    """Texto corto de qué hay que hacer: "Palma abierta → Puño", "Deslizar →"...
+    `tr`: traductor de la interfaz (por defecto, en castellano)."""
     if gesto["tipo"] == "secuencia":
-        return f"{nombre_gesto(gesto['desde'])} → {nombre_gesto(gesto['hasta'])}"
+        return f"{tr(nombre_gesto(gesto['desde']))} → {tr(nombre_gesto(gesto['hasta']))}"
     if gesto.get("personalizado"):
         que = "Pose grabada" if gesto["tipo"] == "pose" else "Movimiento grabado"
-        return f"{que} ({len(gesto.get('muestras', []))} muestras)"
+        return f"{tr(que)} ({tr('{n} muestras', n=len(gesto.get('muestras', [])))})"
     if gesto["tipo"] == "movimiento":
-        return DIRECCIONES[gesto["movimiento"]]
-    return nombre_gesto(gesto["pose"])
+        return tr(DIRECCIONES[gesto["movimiento"]])
+    return tr(nombre_gesto(gesto["pose"]))
 
 
 def en_categoria(gesto, categoria):

@@ -1,4 +1,4 @@
-﻿"""control-gestos: reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
+"""control-gestos: reconoce gestos de la mano con la webcam y ejecuta acciones en el PC.
 
 - Ventana con interfaz gráfica (PySide6) y un icono en la bandeja del sistema.
 - Arranca DESACTIVADO: la cámara solo se enciende al activarlo.
@@ -11,8 +11,9 @@ import os
 import sys
 import threading
 import traceback
+from pathlib import Path
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from PySide6.QtNetwork import QLocalServer
 from PySide6.QtWidgets import QApplication, QDialog
 
@@ -28,9 +29,13 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto
 from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
+from interfaz import idioma
+from motor.reconocedor import RUTA_MODELO
 from servicios import presets
+from servicios.copias import Copias
 from servicios.deshacer import Deshacer
 from servicios.estadisticas import Estadisticas
+from interfaz.idioma import nombre_accion, nombre_gesto, tr
 
 NOMBRE_INSTANCIA = instancia.NOMBRE
 RUTA_LOG = configuracion.CARPETA_DATOS / "control-gestos.log"
@@ -64,12 +69,21 @@ class Aplicacion(QObject):
         super().__init__()
         self.app = app
         self.huella = huella  # versión del código (para saber si otra copia es más nueva)
+        # Copia de seguridad ANTES de cargar (y quizá migrar) la configuración
+        self.copias = Copias(configuracion.CARPETA_DATOS)
+        try:
+            self.copias.crear()
+        except OSError as error:
+            log.error("No se ha podido hacer la copia de seguridad: %s", error)
         self.config = configuracion.cargar()
+        idioma.cargar(self.config["interfaz"].get("idioma", "auto"))   # antes de crear la interfaz
+        self.reiniciando = False
         self.hilo = HiloCamara(self.config)
         self.hilo.esqueleto_en_imagen = False  # lo dibuja la interfaz, en cristal
         self.estadisticas = Estadisticas(configuracion.RUTA_ESTADISTICAS)
         self.deshacer = Deshacer(acciones.ejecutar)
-        self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo, self.estadisticas)
+        self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo, self.estadisticas, self.copias,
+                                        configuracion.CARPETA_DATOS, RUTA_LOG)
         self.inicio = self.ventana.inicio
         self.bandeja = Bandeja(self.config)
         self.aviso = AvisoFlotante(self.config)
@@ -187,6 +201,8 @@ class Aplicacion(QObject):
         v.ajustes.pausar_atajos.connect(self.pausar_atajos)
         v.ajustes.reiniciar_camara.connect(self.hilo.reiniciar_reconocedor)
         v.ajustes.restablecer.connect(self.restablecer)
+        v.ajustes.pedir_reinicio.connect(self.reiniciar)
+        v.ajustes.restaurar_copia.connect(self.restaurar_copia)
 
         acciones.al_desactivar = lambda: self.hilo.activar(False)
 
@@ -215,6 +231,8 @@ class Aplicacion(QObject):
             self.ventana.aplicar_tema()  # ya existe en Windows: poner su fondo de cristal
             if not self.config["interfaz"]["tutorial_visto"]:
                 QTimer.singleShot(600, self.ventana.tutorial.abrir)
+        if not RUTA_MODELO.exists():
+            QTimer.singleShot(900, self._avisar_modelo)
         self._crear_accesos_la_primera_vez()
         log.info("control-gestos iniciado (desactivado)")
 
@@ -249,7 +267,7 @@ class Aplicacion(QObject):
             self.atajos.iniciar()
         except ValueError as error:
             self.atajos = None
-            self.al_error(f"Atajo no válido: {error}")
+            self.al_error(tr("Atajo no válido: {error}", error=error))
         self.inicio.poner_atajo(legible(atajos["activar_desactivar"]))
 
     def pausar_atajos(self, pausar):
@@ -263,11 +281,16 @@ class Aplicacion(QObject):
     # ---------- Estado ----------
 
     def alternar(self):
+        if not self.hilo.esta_activo() and not RUTA_MODELO.exists():
+            self._avisar_modelo()   # sin el modelo no se puede reconocer nada
+            return
         # a partir de ahora la cámara la controla el usuario
         self.camara_prestada.clear()
         self.hilo.activar(not self.hilo.esta_activo())
 
     def al_cambiar_estado(self, activo):
+        if activo:
+            self.ventana.notificacion.ocultar("camara")   # ya funciona: fuera el aviso
         self.inicio.mostrar_activo(activo)
         self.actualizar_bandeja()
         log.info("Reconocimiento %s", "ACTIVADO" if activo else "DESACTIVADO (cámara liberada)")
@@ -283,8 +306,60 @@ class Aplicacion(QObject):
             self.bandeja.poner_estado("pausado" if self.acciones_en_pausa() else "activo")
 
     def al_error(self, mensaje):
+        """Un problema: aviso dentro de la ventana con botones para arreglarlo (o en la bandeja)."""
         log.error(mensaje)
-        self.bandeja.showMessage("control-gestos", mensaje, Bandeja.Warning, 4000)
+        texto, botones, clave = self._explicar_error(mensaje)
+        if self.ventana.isVisible() and not self.ventana.isMinimized():
+            self.ventana.notificacion.mostrar(texto, botones, clave)
+        else:
+            self.bandeja.showMessage("control-gestos", texto, Bandeja.Warning, 5000)
+
+    def _explicar_error(self, mensaje):
+        """(texto para la persona, [(botón, icono, qué hace)], tipo de problema)"""
+        reintentar = (tr("Reintentar"), "refresh-cw", lambda: self.hilo.activar(True))
+        ajustes_camara = (tr("Ajustes de cámara"), "settings", lambda: self.ventana.ir_a("ajustes"))
+        if mensaje.startswith("No se pudo abrir la cámara"):
+            return (tr("No se puede abrir la cámara. Puede que otra aplicación la esté usando (Teams, Zoom…) "
+                       "o que no sea la cámara correcta."), [reintentar, ajustes_camara], "camara")
+        if "dejado de enviar imagen" in mensaje:
+            return tr("La cámara ha dejado de enviar imagen."), [reintentar, ajustes_camara], "camara"
+        if "imagen negra" in mensaje:
+            return (tr("La cámara envía imagen negra: ¿está tapada o desactivada con la tecla de cámara del "
+                       "portátil?"), [reintentar], "camara")
+        if mensaje.startswith(("Atajo no válido", tr("Atajo no válido: {error}", error="").strip())):
+            return mensaje, [(tr("Revisar los atajos"), "keyboard", lambda: self.ventana.ir_a("ajustes"))], "atajo"
+        return mensaje, [(tr("Abrir el registro"), "file-text", lambda: os.startfile(str(RUTA_LOG)))], "otro"
+
+    def _avisar_modelo(self):
+        carpeta = RUTA_MODELO.parent
+        self.ventana.notificacion.mostrar(
+            tr("Falta el modelo de reconocimiento (models/gesture_recognizer.task). Sin él no se pueden "
+               "reconocer gestos: descárgalo como explica el README."),
+            [(tr("Abrir la carpeta"), "folder", lambda: os.startfile(str(carpeta)) if carpeta.exists() else None)],
+            "modelo")
+        log.error("No se encuentra el modelo: %s", RUTA_MODELO)
+
+    # ---------- Reiniciar (idioma, restaurar una copia) ----------
+
+    def reiniciar(self, guardar=True):
+        """Vuelve a abrir el programa (la copia nueva espera a que esta se cierre)."""
+        if guardar:
+            configuracion.guardar(self.config)
+        self.reiniciando = True
+        argumentos = [str(Path(__file__).resolve()), "--reinicio"]
+        QProcess.startDetached(sys.executable, argumentos, str(Path(__file__).resolve().parent))
+        log.info("Reiniciando control-gestos")
+        self.salir(guardar=guardar)
+
+    def restaurar_copia(self, nombre):
+        try:
+            self.temporizador_guardar.stop()
+            self.copias.restaurar(nombre)
+            log.info("Copia restaurada: %s", nombre)
+        except OSError as error:
+            self.ventana.notificacion.mostrar(tr("No se ha podido restaurar la copia: {error}", error=error))
+            return
+        self.reiniciar(guardar=False)   # ¡no guardar encima de lo restaurado!
 
     # ---------- Gestos ----------
 
@@ -302,14 +377,14 @@ class Aplicacion(QObject):
             return  # en el modo pantalla la mano controla el ratón: nada de acciones
         contexto = self.deshacer.antes_de_ejecutar(gesto["accion"])
         resultado = acciones.ejecutar(gesto["accion"])
-        texto = resultado or f"{acciones.nombre_accion(gesto['accion'])} (sin efecto)"
+        texto = tr(resultado) if resultado else tr("{accion} (sin efecto)", accion=nombre_accion(gesto["accion"]))
         self.deshacer.registrar(gesto["accion"], gesto_id, contexto, resultado)
         self.estadisticas.registrar_uso(gesto_id, gesto["nombre"])
         self.estadisticas_cambiadas = True
-        self.inicio.anadir_historial(gesto["nombre"], texto, icono_de_gesto(gesto), bool(resultado))
+        self.inicio.anadir_historial(nombre_gesto(gesto), texto, icono_de_gesto(gesto), bool(resultado))
         self._actualizar_deshacer()
         if resultado:
-            self.aviso.mostrar(resultado, gesto["nombre"], icono_de_gesto(gesto))
+            self.aviso.mostrar(tr(resultado), nombre_gesto(gesto), icono_de_gesto(gesto))
         log.info("%s -> %s", gesto["nombre"], texto)
 
     # ---------- Deshacer, estadísticas, práctica y tutorial ----------
@@ -317,14 +392,14 @@ class Aplicacion(QObject):
     def deshacer_ultima(self):
         hecho = self.deshacer.deshacer()
         if hecho is None:
-            self.aviso.mostrar("No hay nada que deshacer", "Solo se deshacen acciones como volumen o ventanas", "undo-2")
+            self.aviso.mostrar(tr("No hay nada que deshacer"), tr("Solo se deshacen acciones como volumen o ventanas"), "undo-2")
         else:
             texto, gesto_id, rapido = hecho
             if rapido and gesto_id:   # deshacerlo enseguida = el gesto se disparó sin querer
                 self.estadisticas.registrar_fallo(gesto_id)
                 self.estadisticas_cambiadas = True
-            self.inicio.anadir_historial("Deshacer", texto, "undo-2", True)
-            self.aviso.mostrar(texto, "Deshecho", "undo-2")
+            self.inicio.anadir_historial(tr("Deshacer"), texto, "undo-2", True)
+            self.aviso.mostrar(tr(texto), tr("Deshecho"), "undo-2")
             log.info("Deshecho: %s", texto)
         self._actualizar_deshacer()
 
@@ -365,7 +440,7 @@ class Aplicacion(QObject):
         self.ventana.chuleta.abrir()
 
     def probar_aviso(self):
-        self.aviso.mostrar("Así se verá el aviso", "Gesto de ejemplo", "bell")
+        self.aviso.mostrar(tr("Así se verá el aviso"), tr("Gesto de ejemplo"), "bell")
 
     def ir_a_destino(self, destino):
         """Lo elegido en la paleta de comandos."""
@@ -402,8 +477,8 @@ class Aplicacion(QObject):
         # Pequeño retraso para que dé tiempo a soltar el ratón (p. ej. con Alt+Tab)
         def probar():
             resultado = acciones.ejecutar(accion)
-            texto = resultado or f"{acciones.nombre_accion(accion)} (sin efecto)"
-            self.inicio.anadir_historial("Prueba", texto, "play", bool(resultado))
+            texto = tr(resultado) if resultado else tr("{accion} (sin efecto)", accion=nombre_accion(accion))
+            self.inicio.anadir_historial(tr("Prueba"), texto, "play", bool(resultado))
         QTimer.singleShot(300, probar)
 
     # ---------- Modo pantalla ----------
@@ -465,7 +540,7 @@ class Aplicacion(QObject):
     def al_cerrar_ventana(self):
         if not self.aviso_bandeja_mostrado:
             self.bandeja.showMessage("control-gestos",
-                                     "Sigue funcionando en la bandeja del sistema.",
+                                     tr("Sigue funcionando en la bandeja del sistema."),
                                      Bandeja.Information, 3000)
             self.aviso_bandeja_mostrado = True
 
@@ -492,7 +567,7 @@ class Aplicacion(QObject):
 
         conexion.readyRead.connect(al_recibir)
 
-    def salir(self):
+    def salir(self, guardar=True):
         if self.ventana.saliendo:
             return  # ya se está cerrando
         log.info("Cerrando control-gestos")
@@ -500,7 +575,8 @@ class Aplicacion(QObject):
         self.ventana.saliendo = True
         if self.temporizador_guardar.isActive():
             self.temporizador_guardar.stop()
-            configuracion.guardar(self.config)
+            if guardar:
+                configuracion.guardar(self.config)
         self._guardar_estadisticas()
         self.pausar_atajos(True)
         self.modo.desactivar()  # suelta el ratón si estaba pulsado
@@ -529,6 +605,8 @@ def main():
     app.setWindowIcon(crear_icono("#0a84ff"))
 
     huella = instancia.huella_codigo()
+    if "--reinicio" in sys.argv:
+        instancia.esperar_cierre(10)   # la copia anterior se está cerrando para que se abra esta
     if not instancia.preparar_arranque(huella):
         return  # ya estaba abierto: se ha mostrado su ventana
 

@@ -28,7 +28,43 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
 
 ALTO_CAPSULA = 56
+_mapas = {}   # (ancho, alto) -> mapas de la lente, calculados una vez
 
+
+def _mapas_lente(ancho, alto):
+    """Desplazamientos de una lente con forma de cápsula: cerca del borde se toma la imagen
+    más hacia dentro (como el canto grueso de un cristal), en el centro casi no cambia."""
+    if (ancho, alto) not in _mapas:
+        import numpy as np
+        ys, xs = np.mgrid[0:alto, 0:ancho].astype(np.float32)
+        cx, cy, radio = (ancho - 1) / 2, (alto - 1) / 2, alto / 2
+        # Distancia al borde de la cápsula, de 0 (centro) a 1 (borde)
+        dx = np.clip(np.abs(xs - cx) - (cx - radio), 0, None) / radio
+        dy = np.abs(ys - cy) / radio
+        borde = np.clip(np.sqrt(dx ** 2 + dy ** 2), 0, 1)
+        fuerza = 0.42 * borde ** 3
+        mapa_x = np.clip(np.rint(cx + (xs - cx) * (1 - fuerza * (dx > 0))), 0, ancho - 1).astype(np.intp)
+        mapa_y = np.clip(np.rint(cy + (ys - cy) * (1 - fuerza)), 0, alto - 1).astype(np.intp)
+        _mapas[(ancho, alto)] = (mapa_x, mapa_y)
+    return _mapas[(ancho, alto)]
+
+
+def refractar(trozo):
+    """Refracción real (Efectos avanzados): el trozo de imagen visto a través de la cápsula,
+    con un desenfoque suave. Se hace con NumPy (un solo hilo: con OpenCV, sus hilos internos
+    disparaban la CPU) sobre un trozo pequeño (~250x40 px), y el desenfoque con Qt."""
+    import numpy as np
+    trozo = trozo.convertToFormat(QImage.Format_RGB32)
+    ancho, alto = trozo.width(), trozo.height()
+    if ancho < 8 or alto < 8:
+        return trozo
+    datos = np.frombuffer(trozo.constBits(), np.uint8, trozo.sizeInBytes()).reshape(alto, trozo.bytesPerLine())
+    pixeles = datos[:, :ancho * 4].reshape(alto, ancho, 4)
+    mapa_x, mapa_y = _mapas_lente(ancho, alto)
+    doblado = np.ascontiguousarray(pixeles[mapa_y, mapa_x])
+    imagen = QImage(doblado.data, ancho, alto, ancho * 4, QImage.Format_RGB32).copy()
+    # Desenfoque suave: reducir a 1/3 y volver a ampliar (al pintar)
+    return imagen.scaled(max(1, ancho // 3), max(1, alto // 3), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 class VistaCamara(QWidget):
     def __init__(self, texto_apagada="Cámara apagada", minimo=(420, 300), radio=None, capsula=True):
@@ -202,8 +238,11 @@ class VistaCamara(QWidget):
             origen = QRectF((c.left() - destino.left()) * sx, (c.top() - destino.top()) * sy,
                             c.width() * sx, c.height() * sy).toRect().intersected(imagen.rect())
         if origen is not None and not origen.isEmpty():
-            trozo = imagen.copy(origen).scaled(max(1, origen.width() // 10), max(1, origen.height() // 10),
-                                               Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            if TEMA.efectos_avanzados:
+                trozo = refractar(imagen.copy(origen))   # lente: el borde dobla lo de debajo
+            else:
+                trozo = imagen.copy(origen).scaled(max(1, origen.width() // 10), max(1, origen.height() // 10),
+                                                   Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
             pincel = QBrush(trozo)
             pincel.setTransform(QTransform.fromTranslate(c.left(), c.top()).scale(
                 c.width() / trozo.width(), c.height() / trozo.height()))

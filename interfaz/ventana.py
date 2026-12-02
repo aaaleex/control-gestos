@@ -10,9 +10,11 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMessageBox
 from interfaz.asistente_gesto import AsistenteGesto
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.navegacion import BarraLateral
+from interfaz.componentes.notificacion import Notificacion
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.modo_pantalla import PaginaModoPantalla
 from interfaz.pagina_acciones import PaginaAcciones
+from interfaz.pantallas.acerca import PantallaAcerca
 from interfaz.pantallas.ajustes import PantallaAjustes
 from interfaz.pantallas.apariencia import PantallaApariencia
 from interfaz.pantallas.estadisticas import PantallaEstadisticas
@@ -26,6 +28,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
 from interfaz.tema.ventana_cristal import VentanaCristal
+from interfaz.idioma import tr
 
 VERSION = "3.0"
 # Secciones de la barra lateral: (clave, icono, texto, al pie)
@@ -39,6 +42,7 @@ SECCIONES = [
     ("pantalla", "maximize-2", "Modo pantalla", False),
     ("apariencia", "palette", "Apariencia", False),
     ("ajustes", "settings", "Ajustes", False),
+    ("acerca", "info", "Acerca de", True),
     ("salir", "power", "Salir", True),
 ]
 # Números de página de la versión anterior (ir_a(1) = Gestos...)
@@ -52,11 +56,11 @@ class VentanaPrincipal(VentanaCristal):
     pagina_cambiada = Signal(str)  # clave de la pantalla nueva
     pedir_deshacer = Signal()      # Ctrl+Z dentro de la ventana
 
-    def __init__(self, config, camara_activa, estadisticas=None):
+    def __init__(self, config, camara_activa, estadisticas=None, copias=None, carpeta_datos=None, ruta_log=None):
         super().__init__()
         self.config = config
         self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
-        self.setWindowTitle("control-gestos")
+        self.setWindowTitle(tr("control-gestos"))
         # Tamaño de diseño, pero nunca más grande que la pantalla (portátiles pequeños)
         zona = QGuiApplication.primaryScreen().availableGeometry()
         ancho = min(tokens.TAMANO_VENTANA[0], int(zona.width() * 0.94))
@@ -67,19 +71,19 @@ class VentanaPrincipal(VentanaCristal):
         # Barra de título: logo y nombre a la izquierda
         self.logo = QLabel()
         self.titleBar.izquierda.addWidget(self.logo)
-        self.titleBar.izquierda.addWidget(QLabel("control-gestos", objectName="logo"))
+        self.titleBar.izquierda.addWidget(QLabel(tr("control-gestos"), objectName="logo"))
         self.titleBar.izquierda.addStretch(1)
         # Buscar (paleta de comandos) en la barra de título, como en las apps de macOS
-        self.boton_buscar = Boton("Buscar   Ctrl+K", "search")
+        self.boton_buscar = Boton(tr("Buscar   Ctrl+K"), "search")
         self.boton_buscar.setFixedWidth(220)
-        self.boton_buscar.setToolTip("Buscar pantallas, gestos, ajustes u órdenes (Ctrl+K)")
+        self.boton_buscar.setToolTip(tr("Buscar pantallas, gestos, ajustes u órdenes (Ctrl+K)"))
         self.titleBar.izquierda.addWidget(self.boton_buscar)
         self.titleBar.izquierda.addStretch(1)
 
         fila = QHBoxLayout()
         fila.setContentsMargins(10, 0, 4, 10)
         fila.setSpacing(4)
-        self.barra = BarraLateral(SECCIONES, acciones={"salir"}, pie=f"Versión {VERSION}")
+        self.barra = BarraLateral(SECCIONES, acciones={"salir"}, pie=tr("Versión {v}", v=VERSION))
         fila.addWidget(self.barra)
 
         self.pila = PilaAnimada()
@@ -89,7 +93,7 @@ class VentanaPrincipal(VentanaCristal):
         self.acciones = PaginaAcciones(config)
         self.modo_pantalla = PaginaModoPantalla(config)
         self.apariencia = PantallaApariencia(config, info_fondo=lambda: self.modo_fondo)
-        self.ajustes = PantallaAjustes(config, camara_activa)
+        self.ajustes = PantallaAjustes(config, camara_activa, copias)
         self.practica = PantallaPractica(config)
         self.estadisticas = PantallaEstadisticas(estadisticas) if estadisticas is not None else None
         self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,
@@ -97,6 +101,11 @@ class VentanaPrincipal(VentanaCristal):
                         "apariencia": self.apariencia, "ajustes": self.ajustes}
         if self.estadisticas is not None:
             self.paginas["estadisticas"] = self.estadisticas
+        if carpeta_datos is not None:
+            self.acerca = PantallaAcerca(VERSION, carpeta_datos, ruta_log, info_fondo=lambda: self.modo_fondo)
+            self.paginas["acerca"] = self.acerca
+        else:
+            self.acerca = None
         for pagina in self.paginas.values():
             self.pila.addWidget(pagina)
         fila.addWidget(self.pila, stretch=1)
@@ -111,7 +120,11 @@ class VentanaPrincipal(VentanaCristal):
         self.chuleta = Chuleta(self, config)
         self.paleta = PaletaComandos(self, config, set(self.paginas))
         self.tutorial = Tutorial(self)
+        self.notificacion = Notificacion(self)
         self.chuleta.editar.connect(self.editar_gesto)
+        self.ajustes.pedir_tutorial.connect(self.tutorial.abrir)
+        if self.acerca is not None:
+            self.acerca.pedir_tutorial.connect(self.tutorial.abrir)
         self.boton_buscar.clicked.connect(self.paleta.abrir)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.paleta.abrir, context=Qt.WindowShortcut)
         QShortcut(QKeySequence("Ctrl+Z"), self, activated=self._ctrl_z, context=Qt.WindowShortcut)
@@ -200,14 +213,14 @@ class VentanaPrincipal(VentanaCristal):
 
     def _preguntar_al_cerrar(self):
         caja = QMessageBox(self)
-        caja.setWindowTitle("Cerrar control-gestos")
-        caja.setText("¿Quieres salir del programa o dejarlo funcionando en la bandeja?")
-        caja.setInformativeText("En la bandeja (junto al reloj) sigue funcionando: los atajos y los "
-                                "gestos van igual. Para volver a la ventana, haz clic en su icono.")
-        en_bandeja = caja.addButton("Dejar en la bandeja", QMessageBox.AcceptRole)
-        salir = caja.addButton("Salir del programa", QMessageBox.DestructiveRole)
-        caja.addButton("Cancelar", QMessageBox.RejectRole)
-        recordar = QCheckBox("No volver a preguntar (se puede cambiar en Ajustes)")
+        caja.setWindowTitle(tr("Cerrar control-gestos"))
+        caja.setText(tr("¿Quieres salir del programa o dejarlo funcionando en la bandeja?"))
+        caja.setInformativeText(tr("En la bandeja (junto al reloj) sigue funcionando: los atajos y los "
+                                "gestos van igual. Para volver a la ventana, haz clic en su icono."))
+        en_bandeja = caja.addButton(tr("Dejar en la bandeja"), QMessageBox.AcceptRole)
+        salir = caja.addButton(tr("Salir del programa"), QMessageBox.DestructiveRole)
+        caja.addButton(tr("Cancelar"), QMessageBox.RejectRole)
+        recordar = QCheckBox(tr("No volver a preguntar (se puede cambiar en Ajustes)"))
         caja.setCheckBox(recordar)
         caja.exec()
         pulsado = caja.clickedButton()

@@ -10,6 +10,19 @@ de la cámara; de los gestos personalizados solo se guardan coordenadas de los p
 Con el reconocimiento desactivado, la cámara está liberada (luz apagada) y el consumo de CPU es
 prácticamente nulo.
 
+![Inicio en modo claro](docs/capturas/inicio_claro.png)
+
+Interfaz **Liquid Glass** al estilo de iOS 26 / macOS 26, adaptada a Windows: ventana sin marco
+con el cristal de Windows 11 (acrílico o Mica) detrás, paneles de cristal flotantes, modo claro,
+oscuro o automático, paletas de color, animaciones suaves (respeta *reducir animaciones* de
+Windows) y **transparencia reducida** para quien la prefiera opaca. En castellano, catalán e inglés.
+
+| | |
+|---|---|
+| ![Gestos](docs/capturas/gestos.png) | ![Crear gesto](docs/capturas/crear_gesto.png) |
+| ![Práctica](docs/capturas/practica.png) | ![Estadísticas](docs/capturas/estadisticas.png) |
+| ![Inicio en oscuro](docs/capturas/inicio_oscuro.png) | ![Paleta de comandos](docs/capturas/paleta_comandos.png) |
+
 ## Entrar y salir
 
 **Para abrirlo:** doble clic en el acceso directo **control-gestos** del escritorio o del menú
@@ -19,7 +32,7 @@ quedado colgado, se cierra solo y se abre el nuevo.
 
 **Para cerrarlo del todo**, cualquiera de estas:
 
-- El botón **⏻ Salir del programa** (abajo a la izquierda en la ventana).
+- **Salir** al pie de la barra lateral de la ventana.
 - Clic derecho en el icono de la bandeja (junto al reloj) → **Salir**.
 - El atajo `Ctrl+Alt+Q`.
 - **Cerrar control-gestos** en el menú Inicio, o `cerrar.bat`: lo cierra aunque no responda o
@@ -30,8 +43,12 @@ marcar que no vuelva a preguntar; se cambia en Ajustes → Entrar y salir).
 
 | Mientras está abierto | Qué hace |
 |---|---|
-| `Ctrl+Alt+G` o el botón **Activar** | Activa / desactiva el reconocimiento (la cámara) |
-| Clic en el icono de la bandeja | Muestra la ventana |
+| `Ctrl+Alt+G` o el interruptor de Inicio | Activa / desactiva el reconocimiento (la cámara) |
+| `Ctrl+Alt+Z` | Deshace la última acción reversible |
+| `Ctrl+Alt+H` | Chuleta con tus gestos activos |
+| `Ctrl+Alt+M` | Entra / sale del modo pantalla |
+| `Ctrl+K` (con la ventana delante) | Paleta de comandos: busca lo que sea |
+| Clic en el icono de la bandeja | Muestra la ventana (clic derecho: menú) |
 
 Los atajos se pueden cambiar en **Ajustes**.
 
@@ -97,11 +114,23 @@ y luego **Importar…** en el otro PC (o copia la carpeta `datos\` entera, con e
 - **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
 - **`cerrar.bat`** o **Cerrar control-gestos** (menú Inicio): lo cierra del todo.
 
+### Primera vez: el tutorial
+
+La primera vez se abre un tutorial de 5 pasos: permiso de la cámara, **luz y distancia** (te dice
+en directo si hay poca luz o si la mano está demasiado cerca o lejos), tu **primer gesto** (un
+pulgar arriba) y elegir un **perfil** para empezar (*Música*, *Presentaciones* o *Ventanas*).
+Durante el tutorial no se ejecuta ninguna acción. Se puede volver a ver desde Ajustes → Ayuda,
+Acerca de o `Ctrl+K`.
+
 ### Inicio
 
-Pulsa **Activar**: se enciende la cámara y verás la imagen con el esqueleto de la mano, el gesto
-detectado, si es la mano izquierda o derecha, la confianza, los dedos levantados y el **historial**
-de acciones. El icono de la bandeja se pone de color cuando está activo y gris cuando no.
+El interruptor grande (o `Ctrl+Alt+G`) enciende la cámara: la ves **entera**, con esquinas
+redondas y el **esqueleto de la mano en cristal**. El gesto aparece en una **cápsula** flotante con
+su acción, y un **anillo** se va llenando mientras mantienes una pose hasta que se dispara. A la
+derecha: el estado, lo que se ve ahora (mano, confianza, dedos, fps) y el **historial reciente**,
+con el botón **Deshacer**. Debajo, tus gestos activos. El icono de la bandeja es de color cuando
+está activo, ámbar cuando reconoce sin ejecutar acciones (creando un gesto, practicando, modo
+pantalla) y gris cuando está apagado.
 
 ### Gestos
 
@@ -114,7 +143,10 @@ Viene con palma ↔ puño activado; el resto de gestos están **desactivados** h
 | **Pose mantenida** | Pulgar arriba/abajo, victoria, índice arriba, *I love you*, pellizco, OK, 1–5 dedos |
 | **Movimiento** | Deslizar a la izquierda, derecha, arriba o abajo |
 
-Cada gesto tiene un interruptor y se ajusta al momento:
+Cada gesto es una **tarjeta** con su icono, su acción, un interruptor y la sensibilidad. Arriba hay
+un **buscador** y **filtros** (activos, poses, movimientos, secuencias, tuyos, por revisar), y con
+el asa ⠿ se **arrastran** para cambiar el orden (dentro de un mismo tipo, si dos gestos pudieran
+dispararse a la vez, gana el que va antes). Al pinchar una tarjeta, a la derecha se ajusta todo:
 
 - **Mano:** cualquiera, solo la izquierda o solo la derecha.
 - **Acción** (y su valor si lo necesita, p. ej. la dirección web).
@@ -155,7 +187,9 @@ Reglas para que los gestos no choquen:
 
 ### Crear gesto
 
-Un asistente de cuatro pasos:
+Un asistente de cuatro pasos, con la barra de progreso arriba, la cámara en directo, una cuenta
+atrás grande y un **medidor de parecido** en tiempo real (la marca del anillo es a partir de dónde
+cuenta):
 
 1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (una
    trayectoria, p. ej. un círculo) o *secuencia* de dos poses (predefinidas o tuyas).
@@ -203,20 +237,54 @@ margen si se pierde la mano (no se suelta un arrastre). La zona de la cámara qu
 desplazada hacia arriba para que la muñeca no se salga al apuntar abajo, y es la misma que ves en
 pantalla. Mientras está activo, los gestos normales no ejecutan acciones.
 
+### Práctica
+
+Te propone uno de tus gestos activos y comprueba si lo haces a tiempo, sin ejecutar ninguna
+acción: puntos, **racha** 🔥 y mejor racha, para aprenderlos jugando.
+
+### Estadísticas
+
+Qué gestos usas más, a qué horas, los últimos 14 días, el porcentaje de aciertos y cómo vas en la
+práctica. Cuenta como **fallo** deshacer una acción en los 5 s siguientes (el gesto se disparó sin
+querer). Todo se guarda **solo en tu PC** y se puede borrar.
+
+### Atajos de la ventana
+
+| Atajo | Qué hace |
+|---|---|
+| `Ctrl+K` (o **Buscar** arriba) | **Paleta de comandos**: busca cualquier pantalla, gesto, ajuste u orden (sin tildes, con iniciales: «mp» → Modo pantalla) |
+| `Ctrl+Alt+H` (global) | **Chuleta**: todos tus gestos activos y lo que hacen; pincha uno para editarlo |
+| `Ctrl+Alt+Z` (global) o `Ctrl+Z` | **Deshacer** la última acción reversible (volumen, canciones, pestañas, zoom, scroll, minimizar/maximizar…). Las repeticiones se deshacen juntas |
+
 ### Apariencia
 
-Tema **Liquid Glass** (el principal, claro e inspirado en iOS: en Windows 11 la ventana es de
-cristal esmerilado y deja ver, desenfocado, lo que hay detrás; en Windows 10 usa un degradado),
-Liquid Glass oscuro, oscuro o claro, color principal (los de iOS), mostrar la cámara y el
-esqueleto de la mano, una **vista
-flotante** de la cámara (tamaño y esquina) y un **aviso flotante** al ejecutar una acción
-(activable, con esquina y duración). Las ventanas flotantes no te quitan el foco.
+Modo **automático** (sigue a Windows al momento), claro u oscuro; seis **paletas** (cambian el
+color principal y las manchas del fondo) o un color tuyo; **fondo animado** (muy lento y en pausa
+cuando no usas la ventana); **transparencia reducida**; **animaciones**; fondo de Windows
+**acrílico** o **Mica** (Windows 11 22H2 o posterior); **efectos avanzados** (refracción real en
+la cápsula del gesto, como una lente). Una **vista previa** en miniatura cambia al momento. Además:
+mostrar la cámara y el esqueleto, la **vista flotante** (tamaño y esquina) y el **aviso flotante**
+(cápsula de cristal con el icono del gesto; esquina y duración).
+
+En **Windows 10** el cristal es el acrílico antiguo (se quita mientras mueves la ventana, que si no
+va a tirones); sin soporte, o con la transparencia de Windows apagada, se usa un degradado opaco.
 
 ### Ajustes
 
-Atajos globales (clic y pulsa la combinación), cámara (con **Buscar cámaras**), fotogramas por
-segundo, ajustes de detección, **iniciar con Windows** (crea un acceso directo en la carpeta
-*Inicio*), **iniciar minimizado** y **restablecer** los valores por defecto (tus gestos se conservan).
+Atajos globales (clic y pulsa la combinación), cámara (**Buscar cámaras** sin congelar la
+ventana) y fotogramas por segundo, detección, qué hace la ✕, **iniciar con Windows**, **iniciar
+minimizado**, **idioma** (automático según Windows, castellano, catalán o inglés), **copias de
+seguridad** y **restablecer** los valores por defecto (tus gestos se conservan).
+
+**Copias de seguridad:** al abrir el programa se hace una copia de la configuración y de tus gestos
+(solo si algo ha cambiado; se guardan las 10 últimas). En Ajustes puedes hacer una ahora o
+**restaurar** cualquiera con un clic (antes se guarda una copia de lo actual).
+
+**Si hay un problema** (cámara ocupada, imagen negra, falta el modelo…), aparece un aviso arriba con
+un botón para arreglarlo (reintentar, ir a los ajustes de cámara, abrir la carpeta…).
+
+**Acerca de:** versión, sistema y fondo en uso, licencias de las librerías y botones para abrir el
+registro de errores y la carpeta de datos.
 
 ---
 
@@ -227,10 +295,14 @@ segundo, ajustes de detección, **iniciar con Windows** (crea un acceso directo 
 | `datos\config.json` | Ajustes, apariencia y gestos (se crea al arrancar; no se sube a git) |
 | `datos\gestos_personalizados.json` | Muestras de tus gestos: solo coordenadas de la mano |
 | `datos\config_v1_copia_seguridad.json` | Copia intacta del `config.json` de la versión 1, si existía |
+| `datos\config_v4_copia_seguridad.json` | Copia intacta del `config.json` de antes del rediseño (versión 4) |
+| `datos\copias\` | Copias de seguridad automáticas (las 10 últimas) |
+| `datos\estadisticas.json` | Estadísticas de uso (solo en tu PC) |
 | `datos\control-gestos.log` | Mensajes de la última ejecución |
 
-**Desde la versión 1:** al arrancar por primera vez, el `config.json` antiguo se convierte al
-formato nuevo conservando atajos, cámara, tiempos y secuencias.
+**Desde versiones anteriores:** al arrancar, el `config.json` se pone al día solo y sin perder
+nada. De la versión 1 se conservan atajos, cámara, tiempos y secuencias; de la 4 (antes del
+rediseño), el tema pasa a modo claro/oscuro + transparencia y un color elegido a mano se conserva.
 
 ---
 
@@ -238,7 +310,7 @@ formato nuevo conservando atajos, cámara, tiempos y secuencias.
 
 ```
 main.py                 arranca la app y une las piezas: ventana, bandeja, atajos, hilo de cámara
-config.py               valores por defecto, gestos predefinidos, cargar/guardar, migración v1
+config.py               valores por defecto, gestos predefinidos, cargar/guardar, migraciones (v1, v5)
 acciones.py             catálogo de acciones (cuáles son delicadas o se revisan al importar)
 atajos.py               atajos globales de teclado (pynput)
 intercambio.py          exportar/importar gestos, validando todo lo que viene de fuera
@@ -257,21 +329,33 @@ motor/
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
   modo_pantalla.py      modo pantalla: puntero con la mano, pellizcos (clic, arrastrar, scroll)
 interfaz/
-  ventana.py            ventana principal con menú lateral
-  pagina_inicio.py, pagina_gestos.py, asistente_gesto.py, pagina_acciones.py,
-  pagina_apariencia.py, pagina_ajustes.py
+  ventana.py            ventana de cristal con la barra lateral, las pantallas y las superposiciones
+  idioma.py             tr("..."): traducciones (idiomas/es.json, ca.json, en.json)
+  tema/                 sistema de diseño Liquid Glass
+    tokens.py           TODOS los valores: colores, radios, sombras, tipografía, duraciones, paletas
+    estado.py           tema actual (modo, color, transparencia, animaciones), sigue a Windows
+    sistema.py          versión de Windows y qué cristal usar; modo, transparencia y animaciones de Windows
+    ventana_cristal.py  ventana sin marco (PySideSix-Frameless-Window), snap layouts, acrílico/Mica
+    fondo.py, qss.py, iconos.py (+ iconos/ de Lucide)
+  componentes/          panel de cristal, controles (botón, interruptor, segmentado...), barra lateral,
+                        pila animada, vista de cámara, esqueleto, tarjeta de gesto, historial,
+                        gráficos, pasos, formularios, superposición, aviso de problemas, vista previa
+  pantallas/            inicio, gestos, apariencia, ajustes, práctica, estadísticas, acerca
+  superposiciones/      tutorial, chuleta, paleta de comandos
+  flotantes/            aviso flotante y vista flotante de la cámara
+  asistente_gesto.py    crear o regrabar un gesto
+  pagina_acciones.py    tus acciones de varios pasos
+  editor_accion.py      selector de acciones (con buscador), captura de teclas, lista de juegos
   modo_pantalla.py      la imagen a pantalla completa (deja pasar el ratón) y su página
-  editor_accion.py      editor y selector de acciones (con buscador), captura de teclas, lista de juegos
-  cristal.py            efecto cristal de Windows 11 para el tema Liquid Glass
-  estilos_cristal.py    tema Liquid Glass (claro y oscuro)
-  panel_cristal.py      paneles de cristal pintados a mano: reflejo, borde de luz y sombra
-  flotantes.py          aviso flotante y vista flotante de la cámara
-  bandeja.py            icono de la bandeja del sistema
-  controles.py          interruptor, deslizador y captura de atajos
-  vista_camara.py       recuadro con la imagen de la cámara
-  estilos.py            tema oscuro/claro y color principal
-tests/                  pruebas sin cámara (manos sintéticas): detector, características,
-                        gestos personalizados, acciones, atajos, configuración, importar/exportar
+  bandeja.py            icono de la bandeja (tres estados) y menú de cristal
+servicios/              lógica de la interfaz sin pantalla: progreso del gesto, lista de gestos,
+                        deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias
+herramientas/           demo_tema (sistema de diseño), medir_consumo (CPU y GPU), capturas (README),
+                        extraer_textos y envolver_textos (traducciones)
+tests/                  pruebas sin cámara ni pantalla: detector, características, gestos
+                        personalizados, acciones, atajos, configuración y migraciones, importar/
+                        exportar, contraste del tema, deshacer, estadísticas, práctica, paleta,
+                        perfiles, copias e idiomas (que no falte ninguna traducción)
 ```
 
 - La cámara y el reconocimiento van en su propio hilo; las acciones se ejecutan en el de la
@@ -309,19 +393,39 @@ ya permite cualquier atajo.)
 
 ---
 
+## Rendimiento
+
+La interfaz se dibuja en la CPU (Qt) y el cristal de la ventana lo compone Windows. Medido con
+`python -m herramientas.medir_consumo` (Windows 11, % de un núcleo):
+
+| Situación | CPU |
+|---|---|
+| Ventana a la vista y en uso (fondo animado) | ~3 % |
+| Sin fondo animado | <1 % |
+| Inicio con la cámara a 30 fps | ~30–45 % (la versión anterior: ~100 %) |
+| Minimizada o en la bandeja | <1 % |
+
+El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
+aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de
+cristal se pintan una vez y se reutilizan. Para equipos lentos: *Transparencia reducida* y sin
+fondo animado.
+
 ## Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
-| Aviso "No se pudo abrir la cámara" | Otra aplicación la está usando, o elige otra en Ajustes → Cámara |
+| Aviso "No se puede abrir la cámara" | Otra aplicación la está usando: pulsa **Reintentar** o elige otra en Ajustes → Cámara |
 | Aviso "La cámara envía imagen negra" | Está tapada o desactivada (muchos portátiles tienen una tecla o tapa de cámara) |
-| Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, o mira en Inicio qué detecta y con qué confianza |
-| Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido |
+| Aviso "Falta el modelo de reconocimiento" | Descarga `gesture_recognizer.task` en la carpeta `models` (ver la instalación) |
+| Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, practícalo en **Práctica** o mira en Inicio qué detecta |
+| Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido; deshazlo con `Ctrl+Alt+Z` |
 | El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en Ajustes |
+| La ventana va lenta o se ve mal el cristal | Apariencia → *Transparencia reducida* y quita el fondo animado |
 | No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^), o vuelve a abrir el acceso directo |
+| Algo se ha desconfigurado | Ajustes → Copias de seguridad → **Restaurar** una copia anterior |
 | No responde o algo raro | Ciérralo con **Cerrar control-gestos** (menú Inicio) o `cerrar.bat` y vuelve a abrirlo |
-| Ver qué está pasando | Arranca con `iniciar_consola.bat` o mira `datos\control-gestos.log` |
+| Ver qué está pasando | Arranca con `iniciar_consola.bat` o Acerca de → *Abrir el registro de errores* |
 
 ## Tecnología
 
-Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · pynput · pywin32 · Pillow
+Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · [PySideSix-Frameless-Window](https://github.com/zhiyiYo/PyQt-Frameless-Window) · pynput · pywin32 · Pillow · iconos [Lucide](https://lucide.dev)

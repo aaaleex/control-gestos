@@ -16,6 +16,7 @@ from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.panel import pintar_cristal
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
+from interfaz.idioma import tr
 
 
 class IndicadorPasos(QWidget):
@@ -27,7 +28,7 @@ class IndicadorPasos(QWidget):
         self.avance = 0.0       # posición animada de la cápsula/línea
         self.setFixedHeight(52)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setAccessibleName("Pasos")
+        self.setAccessibleName(tr("Pasos"))
         TEMA.registrar(self)
 
     def sizeHint(self):
@@ -37,7 +38,7 @@ class IndicadorPasos(QWidget):
         self.saltados = set(saltados)
         desde = self.avance
         self.actual = paso
-        self.setAccessibleDescription(f"Paso {paso + 1} de {len(self.pasos)}: {self.pasos[paso]}")
+        self.setAccessibleDescription(tr("Paso {i} de {n}: {nombre}", i=paso + 1, n=len(self.pasos), nombre=self.pasos[paso]))
         animar_valor(self, desde, paso, "capsula", self._mover, "capsula", clave="avance")
 
     def _mover(self, valor):
@@ -101,7 +102,7 @@ class MedidorParecido(QWidget):
         self.umbral = 0.5
         self.setMinimumSize(150, 150)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-        self.setAccessibleName("Parecido")
+        self.setAccessibleName(tr("Parecido"))
         TEMA.registrar(self)
 
     def sizeHint(self):
@@ -154,4 +155,4 @@ class MedidorParecido(QWidget):
         p.setFont(fuente)
         p.setPen(QColor(TEMA.c["exito"] if reconocido else TEMA.c["secundario"]))
         p.drawText(dentro.adjusted(0, lado * 0.22, 0, 0), Qt.AlignHCenter | Qt.AlignVCenter,
-                   "reconocido" if reconocido else "parecido")
+                   tr("reconocido") if reconocido else tr("parecido"))

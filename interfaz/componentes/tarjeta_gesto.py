@@ -15,6 +15,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto, pixmap
 from servicios.lista_gestos import TIPOS
+from interfaz.idioma import nombre_accion, nombre_gesto, tr
 
 TIPO_ARRASTRE = "application/x-control-gestos-gesto"
 
@@ -27,8 +28,8 @@ class Asa(QLabel):
         self.tarjeta = tarjeta
         self.setFixedSize(18, 36)
         self.setCursor(Qt.OpenHandCursor)
-        self.setToolTip("Arrastra para cambiar el orden")
-        self.setAccessibleName("Arrastrar para cambiar el orden")
+        self.setToolTip(tr("Arrastra para cambiar el orden"))
+        self.setAccessibleName(tr("Arrastrar para cambiar el orden"))
 
     def mousePressEvent(self, e):
         if e.button() != Qt.LeftButton:
@@ -85,7 +86,7 @@ class TarjetaGesto(Panel):
         textos.addWidget(self.nombre)
         textos.addWidget(self.tipo)
         arriba.addLayout(textos, stretch=1)
-        self.interruptor = Interruptor(nombre_accesible=f"Activar {gesto['nombre']}")
+        self.interruptor = Interruptor(nombre_accesible=tr("Activar {nombre}", nombre=nombre_gesto(gesto)))
         self.interruptor.toggled.connect(lambda si: self.interruptor_cambiado.emit(self.gesto["id"], si))
         arriba.addWidget(self.interruptor)
         capa.addLayout(arriba)
@@ -96,9 +97,9 @@ class TarjetaGesto(Panel):
         fila = QHBoxLayout()
         fila.setContentsMargins(26, 0, 0, 0)
         self.icono_sensibilidad = QLabel()
-        self.icono_sensibilidad.setToolTip("Sensibilidad: más alta, se reconoce antes pero se confunde más")
+        self.icono_sensibilidad.setToolTip(tr("Sensibilidad: más alta, se reconoce antes pero se confunde más"))
         fila.addWidget(self.icono_sensibilidad)
-        self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible="Sensibilidad")
+        self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Sensibilidad"))
         self.sensibilidad.cambiado.connect(lambda v: self.sensibilidad_cambiada.emit(self.gesto["id"], v))
         fila.addWidget(self.sensibilidad, stretch=1)
         capa.addLayout(fila)
@@ -115,11 +116,11 @@ class TarjetaGesto(Panel):
         self.interruptor.blockSignals(True)
         self.interruptor.setChecked(g["activo"])
         self.interruptor.blockSignals(False)
-        self.nombre.setText(g["nombre"])
-        origen = "" if g.get("predefinido") else "  ·  creado por ti"
-        self.tipo.setText(TIPOS[g["tipo"]] + origen)
-        accion = acciones.nombre_accion(g["accion"])
-        self.accion.setText(f"⚠ Revisa la acción · {accion}" if g.get("revisar") else accion)
+        self.nombre.setText(nombre_gesto(g))
+        origen = "" if g.get("predefinido") else "  ·  " + tr("creado por ti")
+        self.tipo.setText(tr(TIPOS[g["tipo"]]) + origen)
+        accion = nombre_accion(g["accion"])
+        self.accion.setText(tr("⚠ Revisa la acción · {accion}", accion=accion) if g.get("revisar") else accion)
         self.sensibilidad.poner(g["sensibilidad"])
         self.aplicar_tema()
 

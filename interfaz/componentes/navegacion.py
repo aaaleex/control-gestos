@@ -15,6 +15,7 @@ from interfaz.componentes.panel import Panel, pintar_cristal
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
+from interfaz.idioma import tr
 
 
 class MenuNavegacion(_ConFocoDeTeclado, QWidget):
@@ -36,7 +37,7 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
-        self.setAccessibleName("Secciones")
+        self.setAccessibleName(tr("Secciones"))
         TEMA.registrar(self)
 
     # ---------- Geometría ----------
@@ -118,7 +119,7 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
         i = self._indice_en(e.position())
         if i != self.encima:
             self.encima = i
-            self.setToolTip(self.entradas[i]["texto"] if i >= 0 else "")
+            self.setToolTip(tr(self.entradas[i]["texto"]) if i >= 0 else "")
             self.update()
 
     def leaveEvent(self, e):
@@ -175,7 +176,7 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
             fuente.setWeight(QFont.DemiBold if activa else QFont.Normal)
             p.setFont(fuente)
             p.setPen(QColor(c["texto"] if entrada["clave"] != "salir" else c["error"]))
-            p.drawText(r.adjusted(48, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, entrada["texto"])
+            p.drawText(r.adjusted(48, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, tr(entrada["texto"]))
         if self.hasFocus() and getattr(self, "_foco_teclado", False):
             pintar_foco(p, self._rect(self.foco).adjusted(1, 1, -1, -1), radio)
 

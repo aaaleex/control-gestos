@@ -51,19 +51,22 @@ def normalizar(texto):
     return "".join(c for c in sin_tildes if not unicodedata.combining(c))
 
 
-def construir(config, pantallas_visibles=None):
-    """Todos los comandos disponibles con la configuración actual."""
+def construir(config, pantallas_visibles=None, tr=lambda texto: texto):
+    """Todos los comandos disponibles con la configuración actual. `tr` traduce los títulos
+    (se busca en el idioma de la interfaz; las palabras clave en castellano también valen)."""
     comandos = []
     for clave, titulo, icono, palabras in PANTALLAS:
         if pantallas_visibles is None or clave in pantallas_visibles:
-            comandos.append(Comando(titulo, ("pantalla", clave), "Pantallas", "Ir a la pantalla", icono, palabras))
+            comandos.append(Comando(tr(titulo), ("pantalla", clave), "Pantallas", tr("Ir a la pantalla"), icono,
+                                    palabras + [titulo]))
     for clave, titulo, icono, palabras in ORDENES:
-        comandos.append(Comando(titulo, ("orden", clave), "Órdenes", "", icono, palabras))
+        comandos.append(Comando(tr(titulo), ("orden", clave), "Órdenes", "", icono, palabras + [titulo]))
     for g in config["gestos"]:
-        accion = acciones.nombre_accion(g["accion"])
-        estado = "activo" if g["activo"] else "desactivado"
-        comandos.append(Comando(g["nombre"], ("gesto", g["id"]), "Gestos", f"{accion} · {estado}", "hand",
-                                [accion, g["tipo"]]))
+        accion = tr(acciones.nombre_accion(g["accion"]))
+        estado = tr("activo") if g["activo"] else tr("desactivado")
+        nombre = tr(g["nombre"]) if g.get("predefinido") else g["nombre"]
+        comandos.append(Comando(nombre, ("gesto", g["id"]), "Gestos", f"{accion} · {estado}", "hand",
+                                [accion, g["tipo"], g["nombre"]]))
     return comandos
 
 

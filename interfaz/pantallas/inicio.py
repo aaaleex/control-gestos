@@ -21,6 +21,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import ICONOS_GESTOS, icono_de_gesto, pixmap
 from servicios.progreso import SeguidorProgreso
+from interfaz.idioma import nombre_accion, nombre_gesto, nombre_pose, tr
 
 ANCHO_COLUMNA = 340
 MAX_ACTIVOS = 8
@@ -51,7 +52,7 @@ class PantallaInicio(QWidget):
         cabecera = QHBoxLayout()
         textos = QVBoxLayout()
         textos.setSpacing(0)
-        textos.addWidget(QLabel("Inicio", objectName="titulo_pagina"))
+        textos.addWidget(QLabel(tr("Inicio"), objectName="titulo_pagina"))
         self.subtitulo = QLabel(objectName="subtitulo_pagina")
         textos.addWidget(self.subtitulo)
         cabecera.addLayout(textos, stretch=1)
@@ -66,11 +67,11 @@ class PantallaInicio(QWidget):
         self.columna_camara = QVBoxLayout()
         self.columna_camara.setSpacing(0)
         cuerpo.addLayout(self.columna_camara, stretch=1)
-        self.camara = VistaCamara("Activa el reconocimiento para encender la cámara", minimo=(400, 240))
+        self.camara = VistaCamara(tr("Activa el reconocimiento para encender la cámara"), minimo=(400, 240))
         # Alto fijo (lo calcula resizeEvent según el ancho); ancho, el que haya
         self.camara.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.columna_camara.addWidget(self.camara)
-        self.panel_activos, c = panel_con_capa(titulo="Gestos activos", espacio=4)
+        self.panel_activos, c = panel_con_capa(titulo=tr("Gestos activos"), espacio=4)
         self.rejilla_activos = QGridLayout()
         self.rejilla_activos.setHorizontalSpacing(18)
         self.rejilla_activos.setVerticalSpacing(6)
@@ -84,7 +85,7 @@ class PantallaInicio(QWidget):
         columna.setSpacing(0)
         cuerpo.addLayout(columna)
 
-        self.panel_estado, c = panel_con_capa(titulo="Reconocimiento")
+        self.panel_estado, c = panel_con_capa(titulo=tr("Reconocimiento"))
         fila = QHBoxLayout()
         estado = QVBoxLayout()
         estado.setSpacing(0)
@@ -93,17 +94,17 @@ class PantallaInicio(QWidget):
         estado.addWidget(self.texto_estado)
         estado.addWidget(self.ayuda_atajo)
         fila.addLayout(estado, stretch=1)
-        self.interruptor = Interruptor(grande=True, nombre_accesible="Activar el reconocimiento")
+        self.interruptor = Interruptor(grande=True, nombre_accesible=tr("Activar el reconocimiento"))
         self.interruptor.toggled.connect(self._al_interruptor)
         fila.addWidget(self.interruptor, alignment=Qt.AlignVCenter)
         c.addLayout(fila)
-        self.ayuda_atajo.setText(f"Atajo: {legible(config['atajos']['activar_desactivar'])}")
+        self.ayuda_atajo.setText(tr("Atajo: {atajo}", atajo=legible(config["atajos"]["activar_desactivar"])))
         columna.addWidget(self.panel_estado)
 
-        self.panel_ahora, c = panel_con_capa(titulo="Ahora", sombra=True, espacio=6)
-        self.mano = QLabel("Sin mano", objectName="nombre_fila")
+        self.panel_ahora, c = panel_con_capa(titulo=tr("Ahora"), sombra=True, espacio=6)
+        self.mano = QLabel(tr("Sin mano"), objectName="nombre_fila")
         self.confianza = QProgressBar(maximum=100, textVisible=False)
-        self.confianza.setAccessibleName("Confianza")
+        self.confianza.setAccessibleName(tr("Confianza"))
         self.detalle = QLabel(objectName="secundario")
         for w in (self.mano, self.confianza, self.detalle):
             c.addWidget(w)
@@ -111,8 +112,8 @@ class PantallaInicio(QWidget):
 
         self.panel_reciente, c = panel_con_capa()
         titulo = QHBoxLayout()
-        titulo.addWidget(QLabel("RECIENTE", objectName="titulo_tarjeta"), stretch=1)
-        self.boton_deshacer = Boton("Deshacer", "undo-2", "boton_plano")
+        titulo.addWidget(QLabel(tr("RECIENTE"), objectName="titulo_tarjeta"), stretch=1)
+        self.boton_deshacer = Boton(tr("Deshacer"), "undo-2", "boton_plano")
         self.boton_deshacer.clicked.connect(self.pedir_deshacer)
         titulo.addWidget(self.boton_deshacer)
         c.addLayout(titulo)
@@ -122,7 +123,7 @@ class PantallaInicio(QWidget):
         pie = QHBoxLayout()
         self.texto_activos = QLabel(objectName="secundario")
         pie.addWidget(self.texto_activos, stretch=1)
-        gestionar = Boton("Gestos", "chevron-right", "boton_plano")
+        gestionar = Boton(tr("Gestos"), "chevron-right", "boton_plano")
         gestionar.poner_icono_a_la_derecha()
         gestionar.clicked.connect(self.pedir_gestos)
         pie.addWidget(gestionar)
@@ -170,12 +171,12 @@ class PantallaInicio(QWidget):
 
     def _pintar_estado(self):
         activo = self.activo
-        self.texto_estado.setText("Activo" if activo else "En pausa")
+        self.texto_estado.setText(tr("Activo") if activo else tr("En pausa"))
         self.texto_estado.setStyleSheet(f"color: {TEMA.acento if activo else TEMA.c['secundario']};")
         n = sum(1 for g in self.config["gestos"] if g["activo"])
         self.subtitulo.setText(
-            f"Reconociendo tus gestos · {n} activos" if activo
-            else "La cámara está apagada. Actívalo con el interruptor o con el atajo.")
+            tr("Reconociendo tus gestos · {n} activos", n=n) if activo
+            else tr("La cámara está apagada. Actívalo con el interruptor o con el atajo."))
 
     # ---------- Lo que llega del hilo de la cámara ----------
 
@@ -195,10 +196,10 @@ class PantallaInicio(QWidget):
         # Cápsula flotante: el gesto y, si se está manteniendo uno, su progreso (a ritmo de cámara)
         gesto, progreso = self.progreso.actualizar(etiqueta, datos["mano"], time.monotonic())
         if gesto is not None:
-            texto = f"{gesto['nombre']} · {acciones.nombre_accion(gesto['accion'])}"
+            texto = f"{nombre_gesto(gesto)} · {nombre_accion(gesto['accion'])}"
             self.camara.poner_gesto(texto, icono_de_gesto(gesto), progreso)
         elif hay_pose:
-            self.camara.poner_gesto(nombre_gesto(etiqueta), ICONOS_GESTOS.get(etiqueta, "hand"), 0.0)
+            self.camara.poner_gesto(nombre_pose(etiqueta), ICONOS_GESTOS.get(etiqueta, "hand"), 0.0)
         else:
             self.camara.poner_gesto(None)
 
@@ -211,16 +212,16 @@ class PantallaInicio(QWidget):
         etiqueta = datos["etiqueta"]
         hay_pose = etiqueta not in (None, "None")
         if etiqueta is None:
-            self.mano.setText("Sin mano")
+            self.mano.setText(tr("Sin mano"))
         else:
-            self.mano.setText(f"Mano {datos['mano']}" if datos["mano"] else "Mano a la vista")
+            self.mano.setText(tr("Mano {mano}", mano=tr(datos["mano"])) if datos["mano"] else tr("Mano a la vista"))
         porcentaje = int(datos["confianza"] * 100) if hay_pose else 0
         self.confianza.setValue(porcentaje)
         partes = []
         if hay_pose:
-            partes.append(f"{nombre_gesto(etiqueta)} · {porcentaje} %")
+            partes.append(f"{nombre_pose(etiqueta)} · {porcentaje} %")
         if datos["dedos"] is not None:
-            partes.append(f"{datos['dedos']} dedos")
+            partes.append(tr("{n} dedos", n=datos["dedos"]))
         if datos["fps"]:
             partes.append(f"{datos['fps']:.0f} fps")
         self.detalle.setText("  ·  ".join(partes) or "—")
@@ -239,32 +240,32 @@ class PantallaInicio(QWidget):
             w.deleteLater()
         self.filas_activos = []
         if not activos:
-            vacio = QLabel("Ningún gesto activo. Actívalos en «Gestos».", objectName="secundario")
+            vacio = QLabel(tr("Ningún gesto activo. Actívalos en «Gestos»."), objectName="secundario")
             self.rejilla_activos.addWidget(vacio, 0, 0)
             self.filas_activos.append(vacio)
         for i, g in enumerate(activos[:MAX_ACTIVOS]):
             icono = QLabel()
             icono.setPixmap(pixmap(icono_de_gesto(g), TEMA.acento, 18))
-            texto = TextoRecortado(f"{g['nombre']}  →  {acciones.nombre_accion(g['accion'])}")
+            texto = TextoRecortado(f"{nombre_gesto(g)}  →  {nombre_accion(g['accion'])}")
             fila, col = i // 2, (i % 2) * 2
             self.rejilla_activos.addWidget(icono, fila, col)
             self.rejilla_activos.addWidget(texto, fila, col + 1)
             self.rejilla_activos.setColumnStretch(col + 1, 1)
             self.filas_activos += [icono, texto]
         if n > MAX_ACTIVOS:
-            mas = QLabel(f"y {n - MAX_ACTIVOS} más…", objectName="tenue")
+            mas = QLabel(tr("y {n} más…", n=n - MAX_ACTIVOS), objectName="tenue")
             self.rejilla_activos.addWidget(mas, MAX_ACTIVOS // 2, 1)
             self.filas_activos.append(mas)
-        self.texto_activos.setText("Ningún gesto activo" if n == 0 else f"{n} gesto{'s' if n != 1 else ''} activo{'s' if n != 1 else ''}")
+        self.texto_activos.setText(tr("Ningún gesto activo") if n == 0 else (tr("1 gesto activo") if n == 1 else tr("{n} gestos activos", n=n)))
         self._pintar_estado()
 
     def poner_deshacer(self, disponible, descripcion="", atajo=""):
         self.boton_deshacer.setEnabled(disponible)
-        ayuda = f"Deshacer: {descripcion}" if disponible else "No hay nada que deshacer"
+        ayuda = tr("Deshacer: {que}", que=tr(descripcion)) if disponible else tr("No hay nada que deshacer")
         self.boton_deshacer.setToolTip(ayuda + (f" ({atajo})" if atajo else ""))
 
     def poner_atajo(self, texto):
-        self.ayuda_atajo.setText(f"Atajo: {texto}")
+        self.ayuda_atajo.setText(tr("Atajo: {atajo}", atajo=texto))
 
     def anadir_historial(self, gesto, resultado, icono="zap", correcto=True):
         self.historial.anadir(gesto, resultado, icono, correcto)

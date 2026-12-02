@@ -30,12 +30,13 @@ def compilacion():
 
 
 def nombre_windows(numero=None):
+    from interfaz.idioma import tr
     numero = compilacion() if numero is None else numero
     if numero >= WIN11:
-        return f"Windows 11 (compilación {numero})"
+        return tr("Windows 11 (compilación {n})", n=numero)
     if numero >= WIN10:
-        return f"Windows 10 (compilación {numero})"
-    return "Windows (versión desconocida)"
+        return tr("Windows 10 (compilación {n})", n=numero)
+    return tr("Windows (versión desconocida)")
 
 
 def tipo_fondo(numero, reducida=False, transparencia_windows=True):

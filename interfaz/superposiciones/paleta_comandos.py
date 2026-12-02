@@ -10,6 +10,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono, pixmap
 from servicios import comandos as servicio
+from interfaz.idioma import tr
 
 ALTO_FILA = 50
 
@@ -24,7 +25,7 @@ class ListaResultados(QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.setAccessibleName("Resultados")
+        self.setAccessibleName(tr("Resultados"))
 
     def sizeHint(self):
         return QSize(600, ALTO_FILA * 8)
@@ -66,7 +67,7 @@ class ListaResultados(QWidget):
         c = TEMA.c
         if not self.resultados:
             p.setPen(QColor(c["secundario"]))
-            p.drawText(QRectF(self.rect()), Qt.AlignCenter, "No hay nada que coincida.")
+            p.drawText(QRectF(self.rect()), Qt.AlignCenter, tr("No hay nada que coincida."))
             return
         fuente = QFont(self.font())
         for i, comando in enumerate(self.resultados):
@@ -95,7 +96,7 @@ class ListaResultados(QWidget):
                 abajo = fila.adjusted(50, ALTO_FILA / 2 - 2, -120, -6)
                 p.drawText(abajo, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(comando.subtitulo, Qt.ElideRight, int(abajo.width())))
             p.setPen(QColor(c["tenue"]))
-            p.drawText(fila.adjusted(0, 0, -16, 0), Qt.AlignRight | Qt.AlignVCenter, comando.grupo)
+            p.drawText(fila.adjusted(0, 0, -16, 0), Qt.AlignRight | Qt.AlignVCenter, tr(comando.grupo))
 
 
 class CampoBusqueda(QLineEdit):
@@ -124,7 +125,7 @@ class PaletaComandos(Superposicion):
         super().__init__(ventana, ancho=640, alto=520)
         self.config = config
         self.pantallas_visibles = pantallas_visibles
-        self.campo = CampoBusqueda(objectName="buscador", placeholderText="Buscar pantallas, gestos, ajustes u órdenes…")
+        self.campo = CampoBusqueda(objectName="buscador", placeholderText=tr("Buscar pantallas, gestos, ajustes u órdenes…"))
         self.campo.setMinimumHeight(40)
         self.campo.addAction(icono("search", TEMA.c["tenue"], 18), QLineEdit.LeadingPosition)
         self.capa.addWidget(self.campo)
@@ -138,7 +139,7 @@ class PaletaComandos(Superposicion):
         self.lista.elegido.connect(self._elegir)
 
     def al_abrir(self):
-        self.comandos = servicio.construir(self.config, self.pantallas_visibles)
+        self.comandos = servicio.construir(self.config, self.pantallas_visibles, tr=tr)
         self.campo.clear()
         self.lista.poner(servicio.buscar(self.comandos, ""))
         self.campo.setFocus()
