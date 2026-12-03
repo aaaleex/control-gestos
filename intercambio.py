@@ -2,7 +2,9 @@
 
 Al importar, el archivo puede venir de cualquier sitio, así que se revisa todo:
 - Solo se aceptan tipos de gesto, manos y acciones conocidos; lo demás se descarta.
-- Las muestras tienen que ser listas de números con la forma correcta.
+- Las muestras tienen que ser listas de números con la forma correcta. Los movimientos
+  grabados con el método antiguo (solo trayectoria) se aceptan, pero llegan marcados para
+  regrabarlos.
 - Los gestos importados llegan DESACTIVADOS, y los que abren programas, carpetas o
   webs (o pulsan atajos de teclado) llegan además marcados como "revisar".
 """
@@ -11,6 +13,7 @@ import math
 
 import acciones
 from config import POSES, completar_gesto, nuevo_id, nuevo_id_accion
+from motor.personalizados import marcar_antiguos
 
 FORMATO = "control-gestos"
 VERSION = 1
@@ -28,6 +31,8 @@ CAMPOS_NUMERICOS = {  # campo: (mínimo, máximo)
     "tiempo_mantenido": (0.0, 10.0),
     "pausa": (0.0, 30.0),
     "duracion": (0.1, 10.0),
+    "umbral_forma": (0.05, 0.95),
+    "umbral_recorrido": (0.05, 0.95),
 }
 
 
@@ -40,7 +45,7 @@ def exportar(gestos, acciones_propias=()):
     acciones propias que usan."""
     campos = ("id", "nombre", "tipo", "pose", "desde", "hasta", "movimiento", "mano", "accion",
               "sensibilidad", "tiempo_mantenido", "pausa", "repetir", "personalizado",
-              "muestras", "duracion")
+              "muestras", "duracion", "umbral_forma", "umbral_recorrido")
     usadas = {g["accion"].get("valor") for g in gestos if g["accion"]["tipo"] == "mi_accion"}
     return {"formato": FORMATO, "version": VERSION,
             "gestos": [{c: copy.deepcopy(g[c]) for c in campos if c in g} for g in gestos],
@@ -53,19 +58,36 @@ def _numero(valor):
     return isinstance(valor, (int, float)) and not isinstance(valor, bool) and math.isfinite(valor)
 
 
+def _lista_de_puntos(valor, dimension, minimo, maximo):
+    """¿Es una lista de entre `minimo` y `maximo` puntos de `dimension` números?"""
+    return (isinstance(valor, list) and minimo <= len(valor) <= maximo
+            and all(isinstance(p, list) and len(p) == dimension and all(map(_numero, p)) for p in valor))
+
+
+def _muestra_valida(tipo, m):
+    if tipo == "pose":
+        return _lista_de_puntos(m, 3, 21, 21)
+    if isinstance(m, dict):  # movimiento con forma de la mano: recorrido + formas
+        formas = m.get("formas")
+        return (set(m) == {"recorrido", "formas"}
+                and _lista_de_puntos(m["recorrido"], 2, 2, MAX_PUNTOS_TRAYECTORIA)
+                and isinstance(formas, list) and 1 <= len(formas) <= MAX_PUNTOS_TRAYECTORIA
+                and all(_lista_de_puntos(f, 3, 21, 21) for f in formas))
+    return _lista_de_puntos(m, 2, 2, MAX_PUNTOS_TRAYECTORIA)  # movimiento del método antiguo
+
+
 def _muestras_validas(tipo, muestras):
     if not isinstance(muestras, list) or not 1 <= len(muestras) <= MAX_MUESTRAS:
         return False
-    for m in muestras:
-        if tipo == "pose":
-            if not (isinstance(m, list) and len(m) == 21
-                    and all(isinstance(p, list) and len(p) == 3 and all(map(_numero, p)) for p in m)):
-                return False
-        else:
-            if not (isinstance(m, list) and 2 <= len(m) <= MAX_PUNTOS_TRAYECTORIA
-                    and all(isinstance(p, list) and len(p) == 2 and all(map(_numero, p)) for p in m)):
-                return False
-    return True
+    return all(_muestra_valida(tipo, m) for m in muestras)
+
+
+def _copiar_muestra(m):
+    """Copia con números de verdad (float), sin nada más que lo esperado."""
+    if isinstance(m, dict):
+        return {"recorrido": [[float(x) for x in p] for p in m["recorrido"]],
+                "formas": [[[float(x) for x in p] for p in f] for f in m["formas"]]}
+    return [[float(x) for x in p] for p in m]
 
 
 def _texto(valor, por_defecto=""):
@@ -119,7 +141,7 @@ def _limpiar(g):
         if not _muestras_validas(g["tipo"], g.get("muestras")):
             return None
         limpio["personalizado"] = True
-        limpio["muestras"] = [[[float(x) for x in p] for p in m] for m in g["muestras"]]
+        limpio["muestras"] = [_copiar_muestra(m) for m in g["muestras"]]
     elif g["tipo"] == "pose":
         if g.get("pose") not in POSES:
             return None
@@ -197,4 +219,5 @@ def importar(datos, config):
         completar_gesto(g)
         config["gestos"].append(g)
         importados.append(g)
+    marcar_antiguos(importados)  # movimientos sin la forma de la mano: hay que regrabarlos
     return importados, descartados

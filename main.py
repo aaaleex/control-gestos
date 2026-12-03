@@ -130,8 +130,10 @@ class Aplicacion(QObject):
         h.deteccion.connect(self.inicio.mostrar_deteccion)
         h.mano.connect(asistente.al_mano)
         # El esqueleto de cristal lo dibuja cada vista con los puntos de la mano (si está activado)
-        for vista in (self.inicio, asistente.camara_grabar, asistente.camara_probar):
-            h.mano.connect(lambda mano, v=vista: v.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        h.mano.connect(lambda mano: self.inicio.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        # En el asistente se ve siempre: son los puntos que se están grabando
+        for vista in (asistente.camara_grabar, asistente.camara_probar):
+            h.mano.connect(vista.poner_mano)
         h.mano.connect(self.vista.poner_mano)
         h.gesto_disparado.connect(self.ejecutar_gesto)
         h.gesto_disparado.connect(self.inicio.gesto_ejecutado)

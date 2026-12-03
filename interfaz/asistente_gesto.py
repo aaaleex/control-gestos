@@ -1,8 +1,13 @@
 """Asistente para crear (o regrabar) un gesto personalizado, en cuatro pasos:
 
   1. Datos:  nombre, tipo (pose, movimiento o secuencia de dos poses) y mano.
-  2. Grabar: varias muestras con cuenta atrás (las secuencias se saltan este paso).
-  3. Probar: parecido en directo con lo grabado y avisos si se parece a otro gesto.
+  2. Grabar: varias muestras (mínimo 5) con cuenta atrás, viendo en directo los puntos de la
+     mano. En los movimientos, la grabación empieza sola al mover la mano y termina al
+     pararla. Se avisa de las muestras que no se parecen a las demás (las secuencias se
+     saltan este paso).
+  3. Probar: parecido en directo con lo grabado, y en los movimientos la puntuación de
+     FORMA y la de RECORRIDO por separado, cada una con su umbral (para ver cuál falla).
+     Avisos si se parece a otro gesto.
   4. Acción: qué hace el gesto, y guardar.
 
 Mientras esta página está abierta la aplicación no ejecuta ninguna acción.
@@ -25,7 +30,7 @@ import config as configuracion
 from motor import personalizados as pers
 from motor.camara_hilo import CONEXIONES
 from motor.caracteristicas import etiqueta_principal
-from motor.detector import umbral_pose
+from motor.detector import SUPERA_MOVIMIENTO, umbral_pose
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
 from interfaz.componentes.panel import Panel
@@ -43,9 +48,11 @@ DESCRIPCION_TIPOS = {"pose": "Mantener la mano en una forma (como un puño o uno
                      "secuencia": "Una pose y luego otra (por ejemplo, palma abierta y después puño)."}
 MANOS = {"cualquiera": "Cualquiera", "izquierda": "Izquierda", "derecha": "Derecha"}
 MUESTRAS_RECOMENDADAS = 5
-MUESTRAS_MINIMAS = 3
+MUESTRAS_MINIMAS = 5
 SEGUNDOS_POSE = 0.6        # cuánto se graba de cada muestra de pose
-SEGUNDOS_MOVIMIENTO = 2.5  # tiempo para hacer el movimiento
+SEGUNDOS_MOVIMIENTO = 4.0  # tiempo máximo para hacer el movimiento
+SEGUNDOS_PARADA = 0.35     # mano quieta este tiempo después de moverse = fin del movimiento
+DEDOS = {"pulgar": "pulgar", "indice": "índice", "corazon": "corazón", "anular": "anular", "menique": "meñique"}
 
 
 def dibujar_muestra(muestra, tipo, color, color_borde=None, lado=92):
@@ -58,6 +65,8 @@ def dibujar_muestra(muestra, tipo, color, color_borde=None, lado=92):
     if color_borde:
         p.setPen(QPen(QColor(color_borde), 5))
         p.drawRoundedRect(3, 3, lado - 6, lado - 6, 16, 16)
+    if isinstance(muestra, dict):   # movimiento con forma de la mano: se dibuja el recorrido
+        muestra = muestra["recorrido"]
     puntos = [(x, y) for x, y, *_ in muestra]
     xs, ys = [x for x, _ in puntos], [y for _, y in puntos]
     escala = (lado * 0.72) / max(max(xs) - min(xs), max(ys) - min(ys), 1e-6)
@@ -106,6 +115,8 @@ class AsistenteGesto(QWidget):
         self.cuenta = 0
         self.seguidor = pers.Seguidor()
         self.reconocido_hasta = 0.0
+        self.umbrales_auto = None     # umbrales de forma y recorrido calculados con las muestras
+        self.ultima_evaluacion = None
         self.temporizador = QTimer(interval=1000)
         self.temporizador.timeout.connect(self._tic_cuenta_atras)
 
@@ -201,8 +212,12 @@ class AsistenteGesto(QWidget):
         self.boton_auto = Boton(tr("Grabar las {n} seguidas", n=MUESTRAS_RECOMENDADAS), "play", "boton_principal")
         self.boton_grabar = Boton(tr("Grabar una muestra"), "hourglass")
         self.boton_borrar = Boton(tr("Borrar todas"), "trash-2", "boton_peligro")
+        # Si una muestra se parece poco a las demás: descartarla y grabar otra
+        self.boton_descartar = Boton(tr("Descartar y regrabar"), "refresh-cw")
+        self.boton_descartar.hide()
+        self.boton_descartar.clicked.connect(self._descartar_rara)
         for w in (self.indicador_mano, self.instrucciones, self.contador, self.puntos_muestras,
-                  self.caja_miniaturas, self.calidad, self.estado_grabacion):
+                  self.caja_miniaturas, self.calidad, self.boton_descartar, self.estado_grabacion):
             c.addWidget(w)
         c.addStretch()
         for w in (self.boton_auto, self.boton_grabar, self.boton_borrar):
@@ -230,6 +245,12 @@ class AsistenteGesto(QWidget):
         self.texto_parecido.hide()
         self.reconocido = QLabel(objectName="gesto_grande", alignment=Qt.AlignHCenter)
         c.addWidget(self.reconocido)
+        # Forma y recorrido por separado, cada uno con su umbral: así se ve cuál falla
+        self.linea_forma = QLabel(objectName="secundario", wordWrap=True)
+        self.linea_recorrido = QLabel(objectName="secundario", wordWrap=True)
+        self.linea_dedos = QLabel(objectName="aviso", wordWrap=True)
+        for w in (self.linea_forma, self.linea_recorrido, self.linea_dedos):
+            c.addWidget(w)
         c.addWidget(QLabel(tr("SENSIBILIDAD"), objectName="titulo_tarjeta"))
         self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}")
         self.sensibilidad.cambiado.connect(self._actualizar_umbral)
@@ -266,6 +287,7 @@ class AsistenteGesto(QWidget):
         """Prepara el asistente para crear un gesto desde cero."""
         self.editando = None
         self.recomendada = None
+        self.umbrales_auto = None
         self.accion_elegida = {"tipo": "ninguna"}
         self.activar.setChecked(False)
         self.titulo.setText(tr("Crear gesto"))
@@ -399,9 +421,10 @@ class AsistenteGesto(QWidget):
                    "lejos, algo girada).", s=f"{SEGUNDOS_POSE:.1f}", n=MUESTRAS_RECOMENDADAS))
         else:
             self.instrucciones.setText(
-                tr("Tras la cuenta atrás, haz el movimiento completo (tienes {s} s). Empieza y termina "
-                   "con la mano quieta un instante. Graba {n} muestras.",
-                   s=f"{SEGUNDOS_MOVIMIENTO:.1f}", n=MUESTRAS_RECOMENDADAS))
+                tr("Pon la mano en la forma con la que harás el gesto: cuenta tanto la forma como el "
+                   "recorrido. Tras la cuenta atrás, haz el movimiento: la grabación empieza sola al "
+                   "mover la mano y termina al pararla (máximo {s} s). Graba al menos {n} muestras.",
+                   s=f"{SEGUNDOS_MOVIMIENTO:.0f}", n=MUESTRAS_MINIMAS))
         self._mostrar_progreso()
 
     def _mostrar_progreso(self):
@@ -417,21 +440,20 @@ class AsistenteGesto(QWidget):
         self._actualizar_botones()
 
     def _mostrar_miniaturas(self):
-        """Una miniatura por muestra (el esqueleto o la trayectoria). Clic = borrarla.
-        La muestra que menos se parece a las demás se marca si es muy distinta."""
+        """Una miniatura por muestra (el esqueleto o el recorrido). Clic = borrarla.
+        La muestra que se parece poco a las demás se marca en rojo y se ofrece regrabarla.
+        Con todas grabadas, un resumen de calidad."""
         while self.fila_miniaturas.count():
             elemento = self.fila_miniaturas.takeAt(0)
             if elemento.widget():
                 elemento.widget().deleteLater()
         tipo = self._tipo()
         puntuaciones = pers.consistencia(self.muestras, tipo) if tipo != "secuencia" else []
-        rara = None
-        if len(self.muestras) >= 3 and min(puntuaciones) < 0.5:
-            rara = puntuaciones.index(min(puntuaciones))
+        self.rara = pers.muestra_rara(self.muestras, tipo) if tipo != "secuencia" else None
         for i, muestra in enumerate(self.muestras):
             boton = QPushButton(objectName="miniatura", cursor=Qt.PointingHandCursor)
             boton.setIcon(dibujar_muestra(muestra, tipo, self.config["interfaz"]["color"],
-                                          "#ff3b30" if i == rara else None))
+                                          "#ff3b30" if i == self.rara else None))
             boton.setIconSize(QSize(46, 46))
             boton.setFixedSize(54, 54)
             boton.setToolTip(tr("Muestra {i} · parecido con las demás: {p}", i=i + 1, p=f"{puntuaciones[i]:.0%}")
@@ -441,13 +463,39 @@ class AsistenteGesto(QWidget):
         self.fila_miniaturas.addStretch()
         self.caja_miniaturas.setVisible(bool(self.muestras))
 
+        libre = not self.grabando and not self.automatico
+        self.boton_descartar.setVisible(self.rara is not None and libre)
+        if self.rara is not None:
+            self.boton_descartar.setText(tr("Descartar la muestra {i} y regrabarla", i=self.rara + 1))
         if len(self.muestras) < 2:
             self.calidad.setText("")
-        elif rara is not None:
-            self.calidad.setText(tr("⚠ La muestra {i} es muy distinta de las demás ({p}). Haz clic en ella "
-                                    "para borrarla y regrábala.", i=rara + 1, p=f"{puntuaciones[rara]:.0%}"))
+        elif self.rara is not None:
+            self.calidad.setText(tr("⚠ La muestra {i} se parece poco a las demás ({p}): quizá la mano tenía "
+                                    "otra forma o hiciste otro recorrido.",
+                                    i=self.rara + 1, p=f"{puntuaciones[self.rara]:.0%}"))
+        elif len(self.muestras) >= MUESTRAS_MINIMAS:
+            self.calidad.setText(self._texto_resumen(tipo))
         else:
-            self.calidad.setText(tr("✔ Muestras coherentes (parecido medio {p}).", p=f"{sum(puntuaciones) / len(puntuaciones):.0%}"))
+            self.calidad.setText(tr("✔ Muestras coherentes (parecido medio {p}).",
+                                    p=f"{sum(puntuaciones) / len(puntuaciones):.0%}"))
+
+    def _texto_resumen(self, tipo):
+        """Resumen de calidad: cuántas muestras buenas y cuánto se parecen entre sí."""
+        r = pers.resumen_calidad(self.muestras, tipo)
+        texto = tr("✔ Resumen: {buenas} de {total} muestras buenas.", buenas=r["buenas"], total=r["total"])
+        if tipo == "movimiento":
+            texto += " " + tr("Parecido entre ellas: forma {f}, recorrido {r}.",
+                              f=f"{r['forma']:.0%}", r=f"{r['recorrido']:.0%}")
+        else:
+            texto += " " + tr("Parecido entre ellas: {f}.", f=f"{r['forma']:.0%}")
+        return texto
+
+    def _descartar_rara(self):
+        """Borra la muestra que se parece poco a las demás y graba otra en su lugar."""
+        if self.rara is None or self.grabando or self.automatico:
+            return
+        self._borrar_muestra(self.rara)
+        self._empezar_cuenta_atras(3)
 
     def _borrar_muestra(self, indice):
         if self.grabando or self.automatico:
@@ -505,8 +553,15 @@ class AsistenteGesto(QWidget):
         self.inicio_grabacion = time.monotonic()
         self.recogido = []
         self.seguidor.vaciar()
-        self.camara_grabar.superponer(tr("● Grabando") if self.grabando == "pose" else tr("¡Ahora!"))
-        self.estado_grabacion.setText(tr("Grabando…"))
+        self.rastro = []
+        self.camara_grabar.poner_rastro([])
+        self.boton_descartar.hide()
+        if self.grabando == "pose":
+            self.camara_grabar.superponer(tr("● Grabando"))
+            self.estado_grabacion.setText(tr("Grabando…"))
+        else:
+            self.camara_grabar.superponer(tr("¡Ahora!"))
+            self.estado_grabacion.setText(tr("Esperando a que muevas la mano…"))
         self._actualizar_botones()
 
     def _recoger(self, datos, ahora):
@@ -519,9 +574,22 @@ class AsistenteGesto(QWidget):
             if ahora - self.inicio_grabacion >= SEGUNDOS_POSE:
                 self._terminar_pose()
         elif self.grabando == "movimiento":
+            transcurrido = ahora - self.inicio_grabacion
             if datos:
-                self.seguidor.anadir(ahora, datos["lectura"])
-            if ahora - self.inicio_grabacion >= SEGUNDOS_MOVIMIENTO:
+                lectura = datos["lectura"]
+                self.seguidor.anadir(ahora, lectura)
+                # Rastro en directo: el centro de la palma en la imagen
+                palma = [lectura["puntos"][i] for i in (0, 5, 9, 13, 17)]
+                self.rastro.append((sum(x for x, _ in palma) / 5, sum(y for _, y in palma) / 5))
+                self.camara_grabar.poner_rastro(self.rastro)
+            movido = self.seguidor.se_ha_movido(ahora, transcurrido + 0.1)
+            if movido and self.camara_grabar.texto_grande:
+                self.camara_grabar.superponer("")
+                self.estado_grabacion.setText(tr("Grabando… para la mano para terminar."))
+            # Fin automático: la mano se ha movido y luego se ha quedado quieta
+            if movido and self.seguidor.quieto(ahora, SEGUNDOS_PARADA):
+                self._terminar_movimiento(ahora)
+            elif transcurrido >= SEGUNDOS_MOVIMIENTO:
                 self._terminar_movimiento(ahora)
 
     def _terminar_pose(self):
@@ -540,15 +608,15 @@ class AsistenteGesto(QWidget):
     def _terminar_movimiento(self, ahora):
         self.grabando = None
         self.camara_grabar.superponer("")
-        puntos, tiempos = self.seguidor.ultimos(SEGUNDOS_MOVIMIENTO + 1, ahora, con_tiempos=True)
-        trayectoria = pers.normalizar_trayectoria(puntos)
-        if trayectoria is None:
+        # Se recorta solo lo que la mano se ha movido (sin los ratos quieta de los extremos)
+        grabado = pers.muestra_movimiento(self.seguidor, ahora, ahora - self.inicio_grabacion + 0.5)
+        if grabado is None:
             self.estado_grabacion.setText(tr("✖ No se ha detectado movimiento suficiente "
                                           "(¿se veía la mano?). Vuelve a intentarlo."))
         else:
-            inicio, fin = pers.tramo_en_movimiento(puntos)
-            self.duraciones.append(tiempos[fin - 1] - tiempos[inicio])
-            self.muestras.append(trayectoria)
+            muestra, duracion = grabado
+            self.duraciones.append(duracion)
+            self.muestras.append(muestra)
             self.estado_grabacion.setText(tr("✔ Muestra grabada."))
         self.seguidor.vaciar()
         self._mostrar_progreso()
@@ -556,6 +624,7 @@ class AsistenteGesto(QWidget):
 
     def _borrar_muestras(self):
         self.muestras, self.etiquetas, self.duraciones = [], [], []
+        self.rara, self.rastro = None, []
         self.automatico = False
         if hasattr(self, "estado_grabacion"):
             self.estado_grabacion.setText("")
@@ -568,55 +637,110 @@ class AsistenteGesto(QWidget):
         gesto = {"id": self.editando["id"] if self.editando else "__nuevo__",
                  "nombre": self.nombre.text().strip(), "tipo": self._tipo(),
                  "mano": self.mano.currentData(), "personalizado": True,
-                 "muestras": self.muestras,
+                 "muestras": self.muestras, "sensibilidad": self.sensibilidad.valor(),
                  "duracion": sum(self.duraciones) / len(self.duraciones) if self.duraciones else 1.0}
         if self.editando and not self.muestras:
             gesto["muestras"] = self.editando["muestras"]
+        if gesto["tipo"] == "movimiento" and self.umbrales_auto:
+            gesto.update(umbral_forma=self.umbrales_auto["forma"],
+                         umbral_recorrido=self.umbrales_auto["recorrido"])
         return gesto
 
     def _preparar_probar(self):
         self.seguidor.vaciar()
+        self.ultima_evaluacion = None
         self.medidor.poner(0.0, umbral_pose(self.sensibilidad.valor()))
         self.texto_parecido.setText("—")
         self.reconocido.setText("")
+        self.umbrales_auto = None
         gesto = self._gesto_provisional()
-        avisos = pers.parecidos(gesto, self.config["gestos"], self.etiquetas, configuracion.NOMBRES_GESTOS)
+        otros = [g for g in self.config["gestos"] if g is not self.editando]
+        avisos = pers.parecidos(gesto, otros, self.etiquetas, configuracion.NOMBRES_GESTOS)
         self.textos_avisos = [tr("⚠ Se parece mucho a «{nombre}» ({p}).", nombre=nombre, p=f"{p:.0%}") for nombre, p in avisos]
+        if gesto["tipo"] == "movimiento":
+            # Umbrales de forma y de recorrido calculados con tus muestras y comprobados con
+            # tus otros movimientos (y con los gestos de fondo, si los hubiera)
+            self.umbrales_auto = pers.umbrales_sugeridos(gesto["muestras"], otros)
+            for nombre, forma, recorrido in self.umbrales_auto["confusiones"]:
+                self.textos_avisos.append(tr("⚠ Se confunde con «{nombre}» (forma {f}, recorrido {r}): se ha "
+                                             "subido el umbral para separarlos.", nombre=nombre,
+                                             f=f"{forma:.0%}", r=f"{recorrido:.0%}"))
+            self.recomendada = 0.5   # la sensibilidad media deja los umbrales tal cual se han calculado
+            self.sensibilidad.poner(0.5)
+        elif not self.editando or self.muestras:
+            # Sensibilidad recomendada según lo parecidas que son tus muestras y los otros gestos
+            self.recomendada = pers.sensibilidad_recomendada(pers.consistencia(gesto["muestras"], gesto["tipo"]),
+                                                             max((p for _, p in avisos), default=0.0))
+            self.sensibilidad.poner(self.recomendada)
         self.avisos.setText(tr("\n").join(self.textos_avisos))
-        self.avisos.setVisible(bool(avisos))
-        # Sensibilidad recomendada según lo parecidas que son tus muestras y los otros gestos
-        if not self.editando or self.muestras:
-            recomendada = pers.sensibilidad_recomendada(pers.consistencia(gesto["muestras"], gesto["tipo"]),
-                                                        max((p for _, p in avisos), default=0.0))
-            self.recomendada = recomendada
-            self.sensibilidad.poner(recomendada)
+        self.avisos.setVisible(bool(self.textos_avisos))
+        es_movimiento = gesto["tipo"] == "movimiento"
+        self.linea_recorrido.setVisible(es_movimiento)
+        self._poner_lineas(None)
         self._actualizar_umbral(self.sensibilidad.valor())
 
     def _actualizar_umbral(self, sensibilidad):
-        texto = tr("Se reconoce a partir de {p} de parecido", p=f"{umbral_pose(sensibilidad):.0%}")
+        if self._tipo() == "movimiento" and self.umbrales_auto:
+            forma, recorrido = pers.umbrales(self._gesto_provisional())
+            texto = tr("Se reconoce con forma desde {f} y recorrido desde {r}", f=f"{forma:.0%}", r=f"{recorrido:.0%}")
+        else:
+            texto = tr("Se reconoce a partir de {p} de parecido", p=f"{umbral_pose(sensibilidad):.0%}")
         if getattr(self, "recomendada", None) is not None:
             texto += ("  ·  " + tr("recomendada según tus muestras") if abs(sensibilidad - self.recomendada) < 0.01
                       else "  ·  " + tr("recomendada: {p}", p=f"{self.recomendada:.0%}"))
         self.texto_umbral.setText(texto)
 
+    def _poner_lineas(self, evaluacion):
+        """Puntuación de FORMA y de RECORRIDO (con su umbral) y los dedos que no coinciden."""
+        if evaluacion is None:
+            self.linea_forma.setText(tr("Forma: —"))
+            self.linea_recorrido.setText(tr("Recorrido: —"))
+            self.linea_dedos.hide()
+            return
+
+        def linea(nombre, valor, umbral):
+            marca = "✔" if valor >= umbral else "✖"
+            return tr("{marca} {nombre}: {p} (umbral {u})", marca=marca, nombre=nombre,
+                      p=f"{valor:.0%}", u=f"{umbral:.0%}")
+
+        self.linea_forma.setText(linea(tr("Forma"), evaluacion["forma"], evaluacion["umbral_forma"]))
+        if "recorrido" in evaluacion:
+            self.linea_recorrido.setText(linea(tr("Recorrido"), evaluacion["recorrido"], evaluacion["umbral_recorrido"]))
+        dedos = evaluacion.get("dedos") or []
+        self.linea_dedos.setText(tr("✖ Dedos en el estado contrario al grabado: {dedos}",
+                                    dedos=", ".join(tr(DEDOS[d]) for d in dedos)))
+        self.linea_dedos.setVisible(bool(dedos))
+
     def _probar(self, datos, ahora):
         gesto = self._gesto_provisional()
+        otra_mano = bool(datos) and gesto["mano"] not in ("cualquiera", datos["lectura"]["mano"])
         if datos is None:
             self.seguidor.vaciar()
-            parecido = 0.0
+            parecido, umbral = 0.0, umbral_pose(self.sensibilidad.valor())
         elif gesto["tipo"] == "pose":
-            lectura = datos["lectura"]
-            parecido = pers.parecido_pose(pers.normalizar_pose(lectura["mundo"], lectura["mano"]),
-                                          gesto["muestras"])
-        else:
-            self.seguidor.anadir(ahora, datos["lectura"])
-            parecido = pers.puntuar(datos["lectura"], [gesto], self.seguidor, ahora).get(
+            detalles = {}
+            parecido = pers.puntuar(datos["lectura"], [gesto], self.seguidor, ahora, detalles).get(
                 pers.clave(gesto["id"]), 0.0)
-        if datos and gesto["mano"] not in ("cualquiera", datos["lectura"]["mano"]):
+            umbral = umbral_pose(self.sensibilidad.valor())
+            evaluacion = detalles.get(pers.clave(gesto["id"]), {"forma": 0.0})
+            self._poner_lineas({**evaluacion, "umbral_forma": umbral})
+        else:
+            # Movimiento: se evalúa al pararse la mano. El resultado se queda a la vista
+            # hasta el siguiente movimiento, para poder leer qué ha fallado
+            self.seguidor.anadir(ahora, datos["lectura"])
+            detalles = {}
+            parecido = pers.puntuar(datos["lectura"], [gesto], self.seguidor, ahora, detalles).get(
+                pers.clave(gesto["id"]), 0.0)
+            umbral = SUPERA_MOVIMIENTO
+            evaluacion = detalles.get(pers.clave(gesto["id"]))
+            if evaluacion is not None and evaluacion is not self.ultima_evaluacion:
+                self.ultima_evaluacion = evaluacion
+                self._poner_lineas(evaluacion)
+        if otra_mano:
             parecido = 0.0  # se ha hecho con la otra mano
-        self.medidor.poner(parecido, umbral_pose(self.sensibilidad.valor()))
+        self.medidor.poner(parecido, umbral)
         self.texto_parecido.setText(f"{parecido:.0%}")
-        if parecido >= umbral_pose(self.sensibilidad.valor()):
+        if parecido >= umbral:
             self.reconocido.setText(tr("✔ Reconocido"))
             self.camara_probar.poner_gesto(f"{gesto['nombre'] or 'Tu gesto'} · reconocido", "circle-check", 1.0)
             self.reconocido_hasta = ahora + 1.0
@@ -660,6 +784,10 @@ class AsistenteGesto(QWidget):
                 gesto["muestras"] = copy.deepcopy(self.muestras)
                 if tipo == "movimiento" and self.duraciones:
                     gesto["duracion"] = sum(self.duraciones) / len(self.duraciones)
+            if tipo == "movimiento" and self.umbrales_auto:
+                gesto.update(umbral_forma=self.umbrales_auto["forma"],
+                             umbral_recorrido=self.umbrales_auto["recorrido"])
+            pers.marcar_antiguos([gesto])   # regrabado con forma: deja de ser "método antiguo"
         else:
             nombre = self.nombre.text().strip()
             gesto = {"id": configuracion.nuevo_id(self.config, nombre), "nombre": nombre,
@@ -673,6 +801,8 @@ class AsistenteGesto(QWidget):
                     gesto["pose"] = pers.clave(gesto["id"])
                 else:
                     gesto["duracion"] = sum(self.duraciones) / len(self.duraciones)
+                    gesto.update(umbral_forma=self.umbrales_auto["forma"],
+                                 umbral_recorrido=self.umbrales_auto["recorrido"])
             configuracion.completar_gesto(gesto)
             self.config["gestos"].append(gesto)
 

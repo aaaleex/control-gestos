@@ -252,6 +252,9 @@ class PantallaGestos(QWidget):
 
     def _actualizar_aviso(self):
         avisos = []
+        if self.gesto.get("metodo_antiguo"):
+            avisos.append(tr("⚠ Grabado con el método antiguo: solo seguía el recorrido, no la forma de la "
+                             "mano, y se activaba con cualquier postura. Pulsa «Regrabar» para poder usarlo."))
         if self.gesto.get("revisar"):
             avisos.append("⚠ Este gesto se importó: revisa la acción antes de activarlo.")
         if acciones.es_delicada(self.gesto["accion"]):
@@ -280,6 +283,13 @@ class PantallaGestos(QWidget):
     def _al_interruptor(self, gesto_id, activo):
         g = self._buscar(gesto_id)
         if g is None:
+            return
+        if activo and g.get("metodo_antiguo"):
+            # No se puede activar hasta regrabarlo: se deja apagado y se enseña por qué
+            g["activo"] = False
+            self._refrescar_tarjeta(g)
+            # (después: seleccionar rehace las tarjetas, y esta aún está atendiendo el clic)
+            QTimer.singleShot(0, lambda: self.seleccionar(g["id"]))
             return
         g["activo"] = activo
         if activo:

@@ -6,6 +6,7 @@
 - Cápsula flotante abajo (`poner_gesto`): cristal esmerilado DE VERDAD (desenfoca la imagen
   de la cámara que tiene debajo), icono del gesto, nombre y anillo de progreso.
 - Texto grande en el centro (`superponer`): cuenta atrás del asistente, "¡Ahora!"...
+- Rastro (`poner_rastro`): el recorrido que se está grabando, como una línea.
 - Apagada: superficie oscura con un icono y un texto.
 
 Coste: solo se repinta este recuadro, como mucho a tokens.FPS_CAMARA. La imagen se escala
@@ -76,6 +77,7 @@ class VistaCamara(QWidget):
         self._rgb32 = None          # la última imagen, ya convertida a RGB32
         self._ultimo_repintado = 0.0
         self.puntos = None
+        self.rastro = []            # [(x, y)] normalizados 0-1: recorrido que se está grabando
         self.texto_grande = ""
         self.escala_texto = 1.0
         self.gesto = None           # (texto, icono, progreso)
@@ -105,6 +107,10 @@ class VistaCamara(QWidget):
         """`mano`: lo que emite el hilo ({"lectura": {"puntos": ...}, ...}) o None."""
         self.puntos = mano["lectura"]["puntos"] if mano and mano.get("lectura") else None
 
+    def poner_rastro(self, puntos):
+        """Recorrido que se está grabando ([(x, y)] normalizados 0-1), o [] para quitarlo."""
+        self.rastro = list(puntos)
+
     def poner_gesto(self, texto, icono="hand", progreso=0.0):
         nuevo = (texto, icono, progreso) if texto else None
         if nuevo != self.gesto:
@@ -127,6 +133,7 @@ class VistaCamara(QWidget):
     def apagar(self):
         self.ultima_imagen = None
         self.puntos = None
+        self.rastro = []
         self.gesto = None
         self.update()
 
@@ -180,9 +187,13 @@ class VistaCamara(QWidget):
         else:
             destino = self._rect_imagen()
             self._pintar_imagen(p, r, destino)
+            def a_pantalla(x, y):
+                return QPointF(destino.left() + x * destino.width(), destino.top() + y * destino.height())
+            if len(self.rastro) > 1:
+                pluma = QPen(QColor(TEMA.acento), max(3.0, destino.width() / 160), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+                p.setPen(pluma)
+                p.drawPolyline([a_pantalla(x, y) for x, y in self.rastro])
             if self.puntos:
-                def a_pantalla(x, y):
-                    return QPointF(destino.left() + x * destino.width(), destino.top() + y * destino.height())
                 pintar_esqueleto(p, self.puntos, a_pantalla, escala=min(1.3, destino.width() / 900))
             if self.con_capsula and self.gesto:
                 self._pintar_capsula(p, destino)

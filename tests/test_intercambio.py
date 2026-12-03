@@ -128,3 +128,37 @@ def test_movimiento_importado_no_puede_tener_accion_delicada():
         {"nombre": "X", "tipo": "movimiento", "movimiento": "derecha", "accion": {"tipo": "bloquear_equipo"}}]}
     (g,), _ = importar(datos, config_nueva())
     assert g["accion"] == {"tipo": "ninguna"}
+
+
+# ---------- Movimientos con forma de la mano ----------
+
+MOVIMIENTO_NUEVO = {"recorrido": [[0.0, 0.0], [1.0, 0.0]], "formas": [[[0.0, 0.0, 0.0]] * 21] * 3}
+
+
+def test_exportar_e_importar_un_movimiento_con_forma():
+    g = gesto("barrido", "movimiento", personalizado=True, muestras=[MOVIMIENTO_NUEVO] * 5,
+              duracion=0.8, umbral_forma=0.6, umbral_recorrido=0.55)
+    (importado,), descartados = importar(exportar([g]), config_nueva())
+    assert descartados == 0
+    assert importado["muestras"] == [MOVIMIENTO_NUEVO] * 5
+    assert importado["umbral_forma"] == 0.6 and importado["umbral_recorrido"] == 0.55
+    assert not importado["metodo_antiguo"]
+
+
+def test_un_movimiento_del_metodo_antiguo_se_importa_marcado():
+    g = gesto("viejo", "movimiento", personalizado=True, muestras=[[[0, 0], [1, 0]]], duracion=0.8)
+    (importado,), _ = importar(exportar([g]), config_nueva())
+    assert importado["metodo_antiguo"] and not importado["activo"]
+    assert importado["muestras"] == [[[0.0, 0.0], [1.0, 0.0]]]
+
+
+def test_muestras_de_movimiento_con_forma_rotas_se_descartan():
+    rotas = [{"recorrido": [[0, 0], [1, 0]], "formas": [[[0, 0]] * 21]},          # puntos 2D
+             {"recorrido": [[0, 0], [1, 0]], "formas": [[[0, 0, 0]] * 20]},       # 20 puntos
+             {"recorrido": [[0, 0], [1, 0]], "formas": [], },                      # sin formas
+             {"recorrido": [[0, 0], [1, 0]], "formas": [[[0, 0, 0]] * 21], "x": 1}]  # campo extra
+    datos = {"formato": "control-gestos", "version": 1,
+             "gestos": [{"nombre": f"r{i}", "tipo": "movimiento", "personalizado": True, "muestras": [m]}
+                        for i, m in enumerate(rotas)]}
+    importados, descartados = importar(datos, config_nueva())
+    assert importados == [] and descartados == len(rotas)

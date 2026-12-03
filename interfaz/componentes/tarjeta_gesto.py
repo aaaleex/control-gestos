@@ -120,7 +120,12 @@ class TarjetaGesto(Panel):
         origen = "" if g.get("predefinido") else "  ·  " + tr("creado por ti")
         self.tipo.setText(tr(TIPOS[g["tipo"]]) + origen)
         accion = nombre_accion(g["accion"])
-        self.accion.setText(tr("⚠ Revisa la acción · {accion}", accion=accion) if g.get("revisar") else accion)
+        if g.get("metodo_antiguo"):
+            self.accion.setText(tr("⚠ Método antiguo · regrábalo"))
+        elif g.get("revisar"):
+            self.accion.setText(tr("⚠ Revisa la acción · {accion}", accion=accion))
+        else:
+            self.accion.setText(accion)
         self.sensibilidad.poner(g["sensibilidad"])
         self.aplicar_tema()
 

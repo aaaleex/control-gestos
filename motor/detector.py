@@ -27,6 +27,7 @@ TOLERANCIA = 0.15           # huecos más cortos no rompen una pose mantenida (p
 PRIORIDAD_SECUENCIA = 1.0   # segundos mínimos para una pose que forma parte de una secuencia
 MEMORIA = 3.0               # segundos de historial que se guardan
 HISTERESIS = 0.12           # margen por debajo del umbral para seguir contando una pose ya hecha
+SUPERA_MOVIMIENTO = 0.5     # puntuación de un movimiento personalizado que ya cumple forma y recorrido
 
 
 def umbral_pose(sensibilidad):
@@ -224,8 +225,10 @@ class Detector:
         if gesto["mano"] not in ("cualquiera", lectura["mano"]):
             return False
         if gesto.get("personalizado"):
-            # Movimiento grabado por el usuario: su parecido viene ya calculado en `poses`
-            return poses.get(f"custom:{gesto['id']}", 0) >= umbral_pose(gesto["sensibilidad"])
+            # Movimiento grabado por el usuario: su puntuación viene ya calculada en `poses`
+            # y llega a 0,5 solo si la forma de la mano Y el recorrido superan su umbral
+            # (cada uno el suyo, con la sensibilidad ya aplicada: ver personalizados.py)
+            return poses.get(f"custom:{gesto['id']}", 0) >= SUPERA_MOVIMIENTO
         dx, dy = self.trayectoria.desplazamiento()
         return clasificar(dx, dy, umbral_movimiento(gesto["sensibilidad"])) == gesto["movimiento"]
 

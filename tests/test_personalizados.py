@@ -166,14 +166,21 @@ def test_el_detector_dispara_un_movimiento_personalizado():
 
 def test_un_movimiento_solo_cuenta_al_terminarlo():
     """Medio círculo en marcha no se reconoce; el círculo entero, al pararse la mano, sí."""
-    g = personal("circulo", "movimiento", [p.normalizar_trayectoria(circulo())])
-    g["duracion"] = 1.0
+    def fotogramas():
+        for i in range(60):  # 30 fps: 0,2 s quieto, círculo de 1 s, y quieto otra vez
+            t = i / 30
+            angulo = max(0.0, min(1.0, (t - 0.2) / 1.0)) * 2 * math.pi
+            yield t, lectura(x=0.5 + 0.15 * math.cos(angulo), y=0.5 + 0.15 * math.sin(angulo), tamano=0.1)
+
+    grabacion = p.Seguidor()
+    for t, lec in fotogramas():
+        grabacion.anadir(t, lec)
+    muestra, duracion = p.muestra_movimiento(grabacion, t, 3.0)
+    g = personal("circulo", "movimiento", [muestra])
+    g["duracion"] = duracion
     seguidor = p.Seguidor()
     vistos = []
-    for i in range(60):  # 30 fps: 0,2 s quieto, círculo de 1 s, y quieto otra vez
-        t = i / 30
-        angulo = max(0.0, min(1.0, (t - 0.2) / 1.0)) * 2 * math.pi
-        lec = lectura(x=0.5 + 0.15 * math.cos(angulo), y=0.5 + 0.15 * math.sin(angulo), tamano=0.1)
+    for t, lec in fotogramas():
         seguidor.anadir(t, lec)
         if p.puntuar(lec, [g], seguidor, t)["custom:circulo"] >= 0.5:
             vistos.append(t)

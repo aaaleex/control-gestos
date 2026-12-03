@@ -191,20 +191,56 @@ Un asistente de cuatro pasos, con la barra de progreso arriba, la cámara en dir
 atrás grande y un **medidor de parecido** en tiempo real (la marca del anillo es a partir de dónde
 cuenta):
 
-1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (una
-   trayectoria, p. ej. un círculo) o *secuencia* de dos poses (predefinidas o tuyas).
-2. **Grabar:** pulsa **Grabar las 5 seguidas** y ve haciendo el gesto tras cada cuenta atrás (o
-   graba una a una). En las poses, mueve un poco la mano entre muestras (más cerca, más lejos, algo
-   girada); en los movimientos, empieza y termina con la mano quieta un instante. Arriba ves si se
-   detecta la mano. Cada muestra sale como una **miniatura** (el esqueleto o la trayectoria): clic
-   en una para borrarla. Si una muestra es muy distinta de las demás, se marca en rojo.
-3. **Probar:** haz el gesto y mira el parecido en directo. La **sensibilidad recomendada** se pone
-   sola según lo parecidas que son tus muestras y lo cerca que está de otros gestos. Si se parece
-   demasiado a otro gesto (tuyo o predefinido), te avisa.
+1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (la mano
+   con una forma concreta haciendo un recorrido, p. ej. un círculo con el índice) o *secuencia*
+   de dos poses (predefinidas o tuyas).
+2. **Grabar:** al menos **5 muestras**. Pulsa **Grabar las 5 seguidas** y ve haciendo el gesto
+   tras cada cuenta atrás (o graba una a una). Ves en directo los puntos de la mano que se graban
+   (y, en los movimientos, el recorrido como una línea). En las poses, mueve un poco la mano entre
+   muestras (más cerca, más lejos, algo girada). En los movimientos **cuenta la forma de la mano y
+   el recorrido**: pon la mano como la usarás y muévela; la grabación **empieza sola** al mover la
+   mano y **termina sola** al pararla (lo de antes y después se recorta). Cada muestra sale como
+   una **miniatura** (el esqueleto o el recorrido): clic en una para borrarla. Si una muestra se
+   parece poco a las demás (otra forma de mano, otro recorrido), se marca en rojo y aparece
+   **Descartar y regrabar**. Con todas grabadas, un **resumen de calidad**: cuántas son buenas y
+   cuánto se parecen entre sí (forma y recorrido).
+3. **Probar:** haz el gesto y mira el parecido en directo. En los movimientos se ven por separado
+   la puntuación de **forma** y la de **recorrido**, cada una con su umbral (✔/✖), y qué dedos
+   están al revés que en la grabación: así sabes por qué no se activa o se activa de más. Los
+   **umbrales se calculan solos** con la variación entre tus muestras y se comprueban con tus
+   otros movimientos (si se confunde con alguno, te avisa y lo separa). La **sensibilidad** sigue
+   siendo editable: al 50 % deja los umbrales calculados; más alta los baja, más baja los sube.
+   Si se parece demasiado a otro gesto (tuyo o predefinido), te avisa.
 4. **Acción:** elige qué hace y guárdalo. Viene desactivado salvo que marques *Activar el gesto
    al guardarlo*.
 
 Mientras estás en esta página **no se ejecuta ninguna acción**.
+
+**Movimientos grabados con el método antiguo.** Antes, un movimiento personalizado solo seguía el
+recorrido de la mano (como si fuera un punto), así que se activaba con cualquier postura: grabado
+con el índice, también saltaba con el puño. Esos gestos **no se borran**: salen con *⚠ Método
+antiguo · regrábalo*, quedan desactivados (no se pueden activar) y en su detalle está el botón
+**Regrabar**. Al regrabarlos se guarda ya la forma de la mano.
+
+#### Cómo se reconoce un gesto personalizado
+
+- **Forma de la mano:** los 21 puntos 3D de MediaPipe con la muñeca en el origen y divididos por
+  el tamaño de la mano (no importa dónde esté la mano ni lo cerca que esté de la cámara). Se
+  perdona un giro pequeño (hasta 30°); uno mayor (p. ej. el índice hacia abajo en vez de hacia
+  arriba) ya es otra forma.
+- **Recorrido:** el centro de la palma, sin los ratos quieta, repartido en 32 puntos y escalado
+  (no importa el tamaño del recorrido ni la velocidad).
+- **Movimientos:** se guarda la forma en 12 instantes del movimiento y el recorrido, por separado.
+  Las dos cosas se comparan con DTW (tolera que una parte se haga más deprisa) y **cada una tiene
+  que superar su umbral**. La forma se compara en cada instante: si al grabar abrías la mano a
+  mitad de camino, también tienes que abrirla al hacerlo.
+- **Comprobación estricta de los dedos:** si en un momento clave de la grabación un dedo estaba
+  claramente estirado (o doblado) y al hacer el gesto está claramente al revés, el gesto se
+  descarta aunque el resto se parezca. También en las poses.
+- **Espejo:** la imagen se voltea siempre antes de analizarla, al grabar y al reconocer. La forma
+  de la mano izquierda se refleja para compararla con la derecha (un gesto de mano *cualquiera*
+  vale con las dos); el recorrido se mira en pantalla: *a la derecha* es a la derecha con
+  cualquier mano.
 
 ### Acciones (tus acciones de varios pasos)
 
@@ -323,8 +359,8 @@ motor/
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
-  personalizados.py     gestos grabados: normalizar, comparar poses y trayectorias (DTW), parecidos,
-                        consistencia de las muestras y sensibilidad recomendada
+  personalizados.py     gestos grabados: forma de la mano + recorrido (DTW), comprobación de los
+                        dedos, calidad de las muestras, umbrales automáticos y método antiguo
   suavizado.py          suaviza las poses entre fotogramas (un fotograma malo no rompe el gesto)
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
   modo_pantalla.py      modo pantalla: puntero con la mano, pellizcos (clic, arrastrar, scroll)
@@ -350,8 +386,9 @@ interfaz/
   bandeja.py            icono de la bandeja (tres estados) y menú de cristal
 servicios/              lógica de la interfaz sin pantalla: progreso del gesto, lista de gestos,
                         deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias
-herramientas/           demo_tema (sistema de diseño), medir_consumo (CPU y GPU), capturas (README),
-                        extraer_textos y envolver_textos (traducciones)
+herramientas/           demo_tema (sistema de diseño), medir_consumo (CPU y GPU), medir_procesado
+                        (ms por fotograma sin cámara), capturas (README), extraer_textos y
+                        envolver_textos (traducciones)
 tests/                  pruebas sin cámara ni pantalla: detector, características, gestos
                         personalizados, acciones, atajos, configuración y migraciones, importar/
                         exportar, contraste del tema, deshacer, estadísticas, práctica, paleta,
@@ -369,9 +406,10 @@ tests/                  pruebas sin cámara ni pantalla: detector, característi
   dude. El pellizco exige que el índice no esté cerrado (un puño ya no se toma por pellizco).
 - Las puntuaciones de cada pose se **suavizan** entre fotogramas y tienen **histéresis** (una pose
   que ya se mantiene aguanta un poco por debajo del umbral): menos parpadeos y gestos perdidos.
-- Los gestos personalizados se comparan con tus muestras: los puntos normalizados (muñeca en el
-  origen, divididos por el tamaño de la mano, y la izquierda reflejada) en las poses, y la forma de
-  la trayectoria con DTW en los movimientos. Un movimiento cuenta al terminarlo (al pararse la mano).
+- Los gestos personalizados se comparan con tus muestras por la **forma de la mano** (y, en los
+  movimientos, también por el **recorrido**, con umbrales separados): ver *Crear gesto*. Un
+  movimiento cuenta al terminarlo (al pararse la mano), y mientras la mano sigue quieta no se
+  vuelve a calcular.
 - Los deslizamientos miden cuánto se mueve el centro de la palma en medio segundo, en "tamaños de
   mano", y tienen que ser claramente horizontales o verticales.
 - Minimizar/restaurar usa `MinimizeAll` y `UndoMinimizeALL` de `Shell.Application` (no `Win+D`, que
@@ -404,6 +442,10 @@ La interfaz se dibuja en la CPU (Qt) y el cristal de la ventana lo compone Windo
 | Sin fondo animado | <1 % |
 | Inicio con la cámara a 30 fps | ~30–45 % (la versión anterior: ~100 %) |
 | Minimizada o en la bandeja | <1 % |
+
+Procesado de cada fotograma sin contar MediaPipe (`python -m herramientas.medir_procesado`, 4
+movimientos y 2 poses personalizadas): ~0,7 ms de media; antes de reconocer la forma de la mano,
+~1,5 ms. MediaPipe gasta aparte unos 15–30 ms por fotograma.
 
 El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
 aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de

@@ -147,3 +147,24 @@ def test_detector_lee_los_gestos_de_la_configuracion():
     c = configuracion.migrar_v1(CONFIG_V1)
     detector = crear_detector(c)
     assert detector.gestos is c["gestos"]  # misma lista: los cambios se aplican al momento
+
+
+def test_al_cargar_los_movimientos_del_metodo_antiguo_se_marcan_sin_borrar_muestras(datos_aislados):
+    """Gestos de movimiento grabados antes de la forma de la mano: quedan desactivados y
+    marcados para regrabarlos, con sus muestras intactas en el archivo."""
+    import json
+    antiguo = {"id": "viejo", "nombre": "viejo", "tipo": "movimiento", "personalizado": True,
+               "activo": True, "accion": {"tipo": "ninguna"}}
+    config = configuracion.completar(json.loads(json.dumps(configuracion.POR_DEFECTO)))
+    config["gestos"].append(antiguo)
+    (datos_aislados / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    muestras = {"viejo": {"muestras": [[[0, 0], [1, 0]]], "duracion": 0.9}}
+    (datos_aislados / "gestos_personalizados.json").write_text(json.dumps(muestras), encoding="utf-8")
+
+    cargada = configuracion.cargar()
+    viejo = configuracion.buscar_gesto(cargada, "viejo")
+    assert viejo["metodo_antiguo"] is True and viejo["activo"] is False
+    assert viejo["muestras"] == [[[0, 0], [1, 0]]]
+    configuracion.guardar(cargada)
+    guardadas = json.loads((datos_aislados / "gestos_personalizados.json").read_text(encoding="utf-8"))
+    assert guardadas["viejo"]["muestras"] == [[[0, 0], [1, 0]]]   # siguen en el archivo

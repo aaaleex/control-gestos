@@ -109,6 +109,8 @@ EXTRA = [
     # Para qué se usa cada librería (Acerca de)
     "Ventanas y controles", "Ventana sin marco con cristal", "Reconocer la mano", "Leer la cámara", "Cálculos",
     "Teclas, ratón y atajos", "Imágenes", "Iconos de línea",
+    # Dedos (asistente: comprobación estricta de la forma de la mano)
+    "pulgar", "índice", "corazón", "anular", "meñique",
 ]
 
 

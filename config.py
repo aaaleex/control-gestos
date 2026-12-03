@@ -73,6 +73,7 @@ GESTO_POR_DEFECTO = {
     "predefinido": False,    # los predefinidos no se pueden borrar
     "personalizado": False,  # creado con el asistente (tiene muestras grabadas)
     "revisar": False,        # acción importada pendiente de revisar
+    "metodo_antiguo": False,  # movimiento grabado antes de reconocer la forma de la mano: regrabar
 }
 # Tiempo mantenido por defecto según el tipo de gesto
 TIEMPO_POR_TIPO = {"pose": 0.5, "secuencia": 0.1, "movimiento": 0.0}
@@ -294,6 +295,10 @@ def _cargar_muestras(config):
     for g in config["gestos"]:
         if g.get("personalizado"):
             g.setdefault("muestras", [])
+    # Los movimientos grabados con el método antiguo (solo la trayectoria, sin la forma de la
+    # mano) se marcan y se desactivan hasta regrabarlos. Sus muestras NO se borran.
+    from motor.personalizados import marcar_antiguos
+    marcar_antiguos(config["gestos"])
     registrar_nombres(config)
     return config
 
