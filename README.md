@@ -279,6 +279,8 @@ acciones propias van con él.
 
 ### Modo pantalla (experimental)
 
+![Página del modo pantalla](docs/capturas/modo_pantalla.png)
+
 Controla el ordenador con la mano. Sobre el escritorio se ve **solo tu mano** (ni tu cuerpo ni el
 fondo), en el sitio de la pantalla que corresponde a donde está delante de la cámara. Los clics la
 atraviesan (no estorba), no roba el foco ni sale en la barra de tareas. Se activa a mano en la
@@ -336,6 +338,10 @@ Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se rep
 frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve.
 
 #### Mano de cristal líquido (Liquid Glass)
+
+| Cristal (calidad alta, con refracción) | Esqueleto | Cristal (calidad baja) |
+|---|---|---|
+| ![Mano de cristal con refracción](docs/capturas/mano_cristal.png) | ![Esqueleto](docs/capturas/mano_esqueleto.png) | ![Cristal sin refracción](docs/capturas/mano_cristal_baja.png) |
 
 En calidad **media** y **alta**, la mano de cristal la dibuja la tarjeta gráfica con un shader
 (`interfaz/shaders/mano_cristal.frag`, en una capa de Qt Quick justo debajo del puntero). Los
@@ -405,6 +411,8 @@ En **Windows 10** el cristal es el acrílico antiguo (se quita mientras mueves l
 va a tirones); sin soporte, o con la transparencia de Windows apagada, se usa un degradado opaco.
 
 ### Ajustes
+
+![Ajustes con el editor Liquid Glass](docs/capturas/ajustes.png)
 
 **Liquid Glass** (arriba del todo): el tema de la mano de cristal, el puntero y el color de la
 interfaz, con una **vista previa en directo** (el mismo shader sobre un fondo de muestra).
@@ -618,6 +626,8 @@ monitor de 60 Hz, Intel Core 7 150U con gráficos integrados; sin contar la cám
 | Alta, con refracción | ~58 | ~5,4 % |
 | Alta, sin captura | ~58 | ~2,7 % |
 | Mano oculta | 0 (no se dibuja ni se captura nada) | ~0 % |
+| Estilo esqueleto | ~62 | ~2,1 % |
+| Estilo solo puntero | ~62 | ~1,7 % |
 
 La GPU integrada dedica ~13 % al shader en alta. La captura va en su propio hilo: el hilo de la
 interfaz solo gasta ~3 ms por fotograma.

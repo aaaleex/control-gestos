@@ -28,10 +28,19 @@ def radio_anillo(apertura, cercania, tamano=1.0):
     return tamano * (abierto + (5 - abierto) * cercania)
 
 
-def pintar_hilo(p, punta_pulgar, punta_indice, color, brillo=0.6):
+def opacidad_hilo(cercania):
+    """El hilo solo aparece al acercar los dedos (con la mano abierta cruzaría toda la mano):
+    invisible hasta un 25 % de cercanía y entero a partir del 70 %."""
+    return max(0.0, min(1.0, (cercania - 0.25) / 0.45))
+
+
+def pintar_hilo(p, punta_pulgar, punta_indice, color, brillo=0.6, opacidad=1.0):
     """Hilo fino de cristal entre las dos puntas (se ve hacia dónde va el pellizco)."""
+    if opacidad <= 0.01:
+        return
     a, b = QPointF(*punta_pulgar[:2]), QPointF(*punta_indice[:2])
     p.save()
+    p.setOpacity(p.opacity() * opacidad)
     p.setRenderHint(QPainter.Antialiasing)
     if brillo > 0:
         p.setPen(QPen(_alfa(color, 70 * brillo), 5, Qt.SolidLine, Qt.RoundCap))

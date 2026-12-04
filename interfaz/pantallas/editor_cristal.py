@@ -12,8 +12,8 @@ import math
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QRadialGradient
 from PySide6.QtWidgets import (QColorDialog, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QInputDialog,
                                QLabel, QVBoxLayout, QWidget)
 
@@ -47,20 +47,53 @@ POSE = None   # pose de la vista previa (la de vista_mano, cargada al usarla)
 
 
 def fondo_muestra(ancho, alto):
-    """Fondo de la vista previa: rayas, colores y texto para que se note la refracción."""
+    """Fondo de la vista previa: un escritorio de muestra tranquilo (degradado, dos manchas de
+    color, una ventana con texto y una rejilla de puntos) con las esquinas redondeadas. Tiene
+    bordes y detalles finos para que se note la refracción sin distraer."""
+    from interfaz.tema import tokens
     imagen = QImage(ancho, alto, QImage.Format_ARGB32_Premultiplied)
+    imagen.fill(Qt.transparent)
     p = QPainter(imagen)
+    p.setRenderHint(QPainter.Antialiasing)
+    radio = tokens.RADIO["control"]
+    forma = QPainterPath()
+    forma.addRoundedRect(QRectF(0, 0, ancho, alto), radio, radio)
+    p.setClipPath(forma)
+    claro = TEMA.claro
     degradado = QLinearGradient(0, 0, ancho, alto)
-    degradado.setColorAt(0, QColor("#dfe9fb") if TEMA.claro else QColor("#1b2433"))
-    degradado.setColorAt(1, QColor("#f7ecf6") if TEMA.claro else QColor("#2a1f33"))
+    degradado.setColorAt(0, QColor("#dbe7fb") if claro else QColor("#18202d"))
+    degradado.setColorAt(1, QColor("#efe4f6") if claro else QColor("#241c30"))
     p.fillRect(imagen.rect(), degradado)
-    for i in range(0, ancho, 36):
-        p.fillRect(i, 0, 14, alto, QColor(255, 255, 255, 60) if TEMA.claro else QColor(255, 255, 255, 18))
-    p.setFont(QFont("Segoe UI Variable Display", 15, QFont.DemiBold))
-    colores = ["#0a84ff", "#ff375f", "#30d158", "#ff9f0a"]
-    for j in range(7):
-        p.setPen(QColor(colores[j % 4]))
-        p.drawText(14, 30 + j * 34, "Liquid Glass · control-gestos · Liquid Glass")
+    # Dos manchas de color suaves (como un fondo de pantalla)
+    for cx, cy, r, color in ((0.18, 0.85, 0.55, "#7fb4ff"), (0.85, 0.2, 0.5, "#f0a3d6")):
+        mancha = QRadialGradient(QPointF(ancho * cx, alto * cy), alto * r * 1.4)
+        c = QColor(color)
+        c.setAlpha(150 if claro else 90)
+        mancha.setColorAt(0, c)
+        c.setAlpha(0)
+        mancha.setColorAt(1, c)
+        p.fillRect(imagen.rect(), mancha)
+    # Rejilla de puntos: la refracción la dobla en los bordes del cristal
+    punto = QColor(0, 0, 0, 34) if claro else QColor(255, 255, 255, 30)
+    p.setPen(Qt.NoPen)
+    p.setBrush(punto)
+    for y in range(12, alto, 18):
+        for x in range(12, ancho, 18):
+            p.drawEllipse(QPointF(x, y), 1.3, 1.3)
+    # Una ventana de muestra a la izquierda, con título y líneas de texto
+    ventana = QRectF(ancho * 0.06, alto * 0.16, ancho * 0.34, alto * 0.68)
+    p.setBrush(QColor(255, 255, 255, 215) if claro else QColor(40, 46, 60, 225))
+    p.setPen(QColor(0, 0, 0, 22) if claro else QColor(255, 255, 255, 26))
+    p.drawRoundedRect(ventana, 10, 10)
+    p.setPen(QColor("#1c1c1e") if claro else QColor("#f2f2f7"))
+    p.setFont(QFont("Segoe UI Variable Display", 13, QFont.DemiBold))
+    p.drawText(ventana.adjusted(14, 10, -10, 0), Qt.AlignLeft | Qt.AlignTop, "Aa  Liquid Glass")
+    p.setPen(Qt.NoPen)
+    for i, (largo, color) in enumerate(((0.8, "#0a84ff"), (0.62, None), (0.72, None), (0.5, None))):
+        c = QColor(color) if color else (QColor(0, 0, 0, 60) if claro else QColor(255, 255, 255, 70))
+        p.setBrush(c)
+        p.drawRoundedRect(QRectF(ventana.left() + 14, ventana.top() + 44 + i * 18,
+                                 (ventana.width() - 28) * largo, 7), 3.5, 3.5)
     p.end()
     return imagen
 
@@ -162,9 +195,9 @@ class VistaPrevia(QWidget):
             POSE = pose
         ancho, alto = max(1, self.width()), max(1, self.height())
         t = time.monotonic() - self._inicio if TEMA.animaciones else 0.0
-        escala = alto * 4.3
-        cx = ancho * 0.5 + 0.06 * ancho * math.sin(t * 0.7)
-        cy = alto * 0.97 + 4 * math.sin(t * 1.1)
+        escala = alto * 3.7
+        cx = ancho * 0.5 + 0.05 * ancho * math.sin(t * 0.7)
+        cy = alto * 1.02 + 4 * math.sin(t * 1.1)
         puntos = [(cx + x * escala, cy + y * escala) for x, y in POSE]
         material = self.cristal["material"]
         calidad = "alto" if material["calidad"] in ("auto", "alto") else "medio"

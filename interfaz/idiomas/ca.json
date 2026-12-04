@@ -881,5 +881,9 @@
  "El modo pantalla está activo: la mano mueve el ratón.": "El mode pantalla està actiu: la mà mou el ratolí.",
  "Captura en memoria": "Captura en memòria",
  "La mano de cristal está capturando el recuadro de detrás de la mano para la refracción. Solo en memoria: nunca se guarda ni se envía. Pulsa para desactivarla en Ajustes.": "La mà de vidre està capturant el requadre de darrere de la mà per a la refracció. Només en memòria: mai no es desa ni s'envia. Prem per desactivar-la a Configuració.",
- "Estado de la cámara: {t}": "Estat de la càmera: {t}"
+ "Estado de la cámara: {t}": "Estat de la càmera: {t}",
+ "Mueve la mano": "Mou la mà",
+ "Pulgar + índice": "Polze + índex",
+ "Pulgar + corazón": "Polze + cor",
+ "Índice y corazón estirados": "Índex i cor estirats"
 }

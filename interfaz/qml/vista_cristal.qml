@@ -3,6 +3,7 @@
 import QtQuick
 
 Item {
+    clip: true   // la muñeca no se sale por abajo
     Image {
         anchors.fill: parent
         cache: false

@@ -131,3 +131,12 @@ def test_calibrar_exige_quietud_y_diferencia():
 def test_calibrar_se_cancela_si_tarda():
     c = CalibradorPellizco(0.0)
     assert c.actualizar(0.9, CalibradorPellizco.LIMITE + 1)["estado"] == "cancelado"
+
+
+def test_hilo_solo_al_acercar_los_dedos():
+    from interfaz.puntero_pellizco import opacidad_hilo
+    assert opacidad_hilo(0.0) == 0.0          # mano abierta: sin hilo
+    assert opacidad_hilo(0.25) == 0.0
+    assert 0.0 < opacidad_hilo(0.5) < 1.0     # acercándose: aparece poco a poco
+    assert opacidad_hilo(0.7) == pytest.approx(1.0)
+    assert opacidad_hilo(1.0) == 1.0

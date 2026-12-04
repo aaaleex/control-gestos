@@ -32,7 +32,8 @@ from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scrol
 from interfaz.idioma import tr
 from interfaz.mano_proyectada import caja_mano, capa_cristal, pintar_estela, pintar_mano, pintar_recorte
 from interfaz.tema.estado import TEMA
-from interfaz.puntero_pellizco import DURACION_ONDA, caja_puntero, pintar_hilo, pintar_puntero, radio_anillo
+from interfaz.puntero_pellizco import (DURACION_ONDA, caja_puntero, opacidad_hilo, pintar_hilo, pintar_puntero,
+                                      radio_anillo)
 from motor.modo_pantalla import ANCLA, CalibradorPellizco, ControlPuntero, distancia_puntas
 from motor.proyeccion import Calibrador, Estela, escala_uniforme, proyectar, zona_activa
 from motor.liquido import MovimientoLiquido, calidad_elegida
@@ -356,7 +357,7 @@ class Superposicion(QWidget):
         color = self._color_puntero()
         if op.get("hilo", True) and self._manos and estado != "arrastrando":
             pts = self._manos[0][0]
-            pintar_hilo(p, pts[4], pts[8], color, brillo)
+            pintar_hilo(p, pts[4], pts[8], color, brillo, opacidad_hilo(self.cercania))
         desde = time.monotonic() - self.pulso if self.pulso is not None else None
         pintar_puntero(p, x, y, color, self.apertura, self.cercania, estado in ("pulsado", "arrastrando"),
                        desde, op.get("forma", "anillo"), op.get("tamano", 1.0), brillo, TEMA.animaciones)
@@ -647,6 +648,30 @@ class ModoPantalla(QObject):
             s._despertar()
 
 
+def _fila_ayuda(nombre_icono, titulo, texto):
+    """Fila de «Cómo se usa»: icono de línea a la izquierda; nombre y explicación a la derecha."""
+    from interfaz.tema.iconos import pixmap
+    fila = QWidget()
+    capa = QHBoxLayout(fila)
+    capa.setContentsMargins(0, 0, 0, 0)
+    capa.setSpacing(12)
+    icono = QLabel()
+    # Del color principal, también cuando cambia el tema
+    icono.aplicar_tema = lambda: icono.setPixmap(pixmap(nombre_icono, TEMA.acento, 20))
+    icono.aplicar_tema()
+    TEMA.registrar(icono)
+    icono.setFixedWidth(24)
+    icono.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+    capa.addWidget(icono)
+    textos = QVBoxLayout()
+    textos.setSpacing(2)
+    textos.addWidget(QLabel(titulo, objectName="nombre_fila"))
+    explicacion = QLabel(texto, objectName="secundario", wordWrap=True)
+    textos.addWidget(explicacion)
+    capa.addLayout(textos, stretch=1)
+    return fila
+
+
 class PaginaModoPantalla(QWidget):
     alternar = Signal()
     cambiado = Signal()
@@ -679,16 +704,18 @@ class PaginaModoPantalla(QWidget):
         capa.addWidget(marco)
 
         marco, f = seccion(tr("Cómo se usa"))
-        for gesto, accion in (("✋  Mueve la mano", "Mueve el puntero, que está entre las puntas del pulgar y "
-                                                   "el índice: justo donde pellizcas."),
-                              ("👌  Pulgar + índice", "Clic. El aro se va cerrando al juntar los dedos. Mantén "
-                                                     "pellizcado y mueve para arrastrar (p. ej. una ventana por su "
-                                                     "barra de arriba). Dos pellizcos rápidos = doble clic."),
-                              ("🤏  Pulgar + corazón", "Clic derecho."),
-                              ("✌  Índice y corazón estirados", "Scroll: sube o baja la mano desde donde empezaste "
-                                                               "(más lejos = más rápido)."),
-                              ("✊  Puño", "Pausa: el puntero se queda quieto. Abre la mano para seguir.")):
-            f.addRow(QLabel(tr(gesto), objectName="nombre_fila"), QLabel(tr(accion), wordWrap=True))
+        # Cada fila: icono de línea (la misma familia que el resto), el gesto y debajo qué hace
+        for icono_fila, gesto, accion in (
+                ("hand", "Mueve la mano", "Mueve el puntero, que está entre las puntas del pulgar y el índice: "
+                                          "justo donde pellizcas."),
+                ("pointer", "Pulgar + índice", "Clic. El aro se va cerrando al juntar los dedos. Mantén pellizcado y "
+                                               "mueve para arrastrar (p. ej. una ventana por su barra de arriba). Dos "
+                                               "pellizcos rápidos = doble clic."),
+                ("mouse-pointer-2", "Pulgar + corazón", "Clic derecho."),
+                ("scroll", "Índice y corazón estirados", "Scroll: sube o baja la mano desde donde empezaste "
+                                                         "(más lejos = más rápido)."),
+                ("grab", "Puño", "Pausa: el puntero se queda quieto. Abre la mano para seguir.")):
+            f.addRow(_fila_ayuda(icono_fila, tr(gesto), tr(accion)))
         capa.addWidget(marco)
 
         # --- Pantalla y área de la cámara ---

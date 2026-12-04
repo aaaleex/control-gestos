@@ -881,5 +881,9 @@
  "El modo pantalla está activo: la mano mueve el ratón.": "Screen mode is on: your hand moves the mouse.",
  "Captura en memoria": "Capture in memory",
  "La mano de cristal está capturando el recuadro de detrás de la mano para la refracción. Solo en memoria: nunca se guarda ni se envía. Pulsa para desactivarla en Ajustes.": "The glass hand is capturing the area behind your hand for refraction. Memory only: never saved or sent. Click to turn it off in Settings.",
- "Estado de la cámara: {t}": "Camera status: {t}"
+ "Estado de la cámara: {t}": "Camera status: {t}",
+ "Mueve la mano": "Move your hand",
+ "Pulgar + índice": "Thumb + index",
+ "Pulgar + corazón": "Thumb + middle finger",
+ "Índice y corazón estirados": "Index and middle finger out"
 }
