@@ -1,25 +1,39 @@
-"""Modo pantalla (experimental): tu imagen ocupa toda la pantalla, semitransparente, y la
-mano controla el ratón (ver motor/modo_pantalla.py para los gestos).
+"""Modo pantalla (experimental): la mano controla el ratón y se ve proyectada sobre el
+escritorio. Ni tu cuerpo ni el fondo: SOLO la mano (ver motor/modo_pantalla.py para los
+gestos y motor/proyeccion.py para la geometría).
 
-La imagen va en una ventana siempre encima pero "transparente al ratón": los clics la
-atraviesan y llegan a las ventanas de debajo, así que se ve siempre pero no estorba.
-La zona de la imagen que se muestra es la misma que se usa para el puntero, de modo que
-tu dedo en pantalla coincide con donde está el puntero.
+La superposición es una ventana sin marco, transparente, siempre encima, sin icono en la
+barra de tareas, que no roba el foco y que los clics atraviesan. Va en el monitor elegido
+y respeta su escalado (HiDPI). Mientras está oculta (atajo «mostrar u ocultar la mano»)
+no se pinta nada ni se recorta la mano: no gasta.
+
+Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se repinta a la
+frecuencia de la pantalla, pero solo el recuadro donde está la mano, y solo mientras se
+mueve. La mano de cristal (lo más caro de pintar) se vuelve a dibujar como mucho a 30 fps;
+entre medias se desplaza la imagen ya pintada.
 """
 import time
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from pynput.mouse import Button
 from pynput.mouse import Controller as Raton
 
-from sistema.atajos import legible
 from interfaz.componentes.controles import Boton, Deslizador
-from interfaz.componentes.esqueleto import pintar_esqueletos
+from interfaz.componentes.esqueleto import opacidad_final
 from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
-from motor.modo_pantalla import ControlPuntero, zona_util
 from interfaz.idioma import tr
+from interfaz.mano_proyectada import caja_mano, capa_cristal, pintar_estela, pintar_mano, pintar_recorte
+from interfaz.tema.estado import TEMA
+from motor.modo_pantalla import ANCLA, ControlPuntero
+from motor.proyeccion import Calibrador, Estela, escala_uniforme, proyectar, zona_activa
+from motor.seguimiento import Interpolador
+from sistema import pantallas
+from sistema.atajos import legible
+
+REPINTAR_CRISTAL = 1 / 30   # la mano de cristal se vuelve a pintar como mucho a esta frecuencia
+MARGEN_SUCIO = 24           # píxeles de más al repintar el recuadro de la mano
 
 
 class Superposicion(QWidget):
@@ -31,47 +45,181 @@ class Superposicion(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.config = config
-        self.imagen = None
-        self.esqueletos = []    # manos (puntos suavizados) para dibujar encima
-        self.cursor = None      # (x, y) en coordenadas de esta ventana
-        self.pulsado = False
+        self.interpolador = Interpolador()
+        self.estela = Estela()
+        self.recorte = None       # {"mano", "imagen", "rect", "ancla", "aspecto"} (estilo «real»)
+        self.calibracion = None   # estado del Calibrador mientras se calibra
+        self.mensaje = None       # (texto, hasta) para un aviso breve en la píldora
+        self.cursor = None        # (x, y) del puntero en coordenadas de esta ventana
         self.hay_mano = False
         self.estado = "sin_mano"
         self.cercania = 0.0
+        self._manos = []          # [(puntos en píxeles, esqueleto)] del último repintado
+        self._recorrido = []      # estela
+        self._cristal = {}        # mano -> (capa, caja, ancla, instante): mano de cristal ya pintada
+        self._sucio_anterior = QRectF()
+        self._temporizador = QTimer(self)
+        self._temporizador.setTimerType(Qt.PreciseTimer)
+        self._temporizador.timeout.connect(self._paso)
 
-    def mostrar(self):
-        pantalla = QGuiApplication.primaryScreen()
+    # ---------- Mostrar y ocultar ----------
+
+    def mostrar(self, pantalla):
         self.setGeometry(pantalla.geometry())
+        if self.windowHandle() is not None:
+            self.windowHandle().setScreen(pantalla)
         self.show()
+        hz = pantalla.refreshRate() or 60
+        self._temporizador.setInterval(max(4, int(1000 / max(30, min(hz, 240)))))
+        self._despertar()
+
+    def ocultar(self):
+        self.hide()
+        self._temporizador.stop()
+        self.interpolador.vaciar()
+        self.estela.vaciar()
+        self.recorte = None
+        self._manos, self._recorrido, self._cristal = [], [], {}
+
+    def poner_esqueletos(self, esqueletos):
+        self.interpolador.anadir(esqueletos, time.monotonic())
+        self._despertar()
+
+    def avisar(self, texto, segundos=1.6):
+        self.mensaje = (texto, time.monotonic() + segundos)
+        self._despertar()
+
+    def _despertar(self):
+        if self.isVisible() and not self._temporizador.isActive():
+            self._temporizador.start()
+
+    # ---------- Cada fotograma de la pantalla ----------
+
+    def _opciones(self):
+        return self.config["modo_pantalla"]
+
+    def _color(self):
+        return QColor(self._opciones().get("tinte") or TEMA.acento)
+
+    def _paso(self):
+        """Calcula dónde va cada mano y repinta solo lo que cambia."""
+        ahora = time.monotonic()
+        op = self._opciones()
+        zona, ancho, alto = zona_activa(op), self.width(), self.height()
+        self._manos = [(proyectar(e["puntos"], zona, ancho, alto, e.get("aspecto", 16 / 9), op["tamano"],
+                                  op["espejo"]), e) for e in self.interpolador.en(ahora)]
+        # Estela de la punta del índice (sin animaciones, no hay estela)
+        if op["estela"] and TEMA.animaciones and self._manos:
+            punta = self._manos[0][0][8]
+            self.estela.anadir(ahora, punta[0], punta[1])
+        elif not self._manos or not op["estela"]:
+            self.estela.vaciar()
+        self._recorrido = self.estela.recorrido(ahora) if op["estela"] and TEMA.animaciones else []
+        if self.mensaje and ahora > self.mensaje[1]:
+            self.mensaje = None
+
+        sucio = QRectF(self._rect_pildora()).adjusted(-8, -8, 8, 12)
+        for pts, _ in self._manos:
+            sucio = sucio.united(caja_mano(pts, MARGEN_SUCIO + 20))
+        for x, y, _ in self._recorrido:
+            sucio = sucio.united(QRectF(x - 20, y - 20, 40, 40))
+        if self.cursor:
+            sucio = sucio.united(QRectF(self.cursor[0] - 40, self.cursor[1] - 40, 80, 80))
+        if self.calibracion:
+            sucio = QRectF(self.rect())
+        self.update(sucio.united(self._sucio_anterior).toAlignedRect())
+        self._sucio_anterior = sucio
+        # Quieto: se para hasta que llegue algo nuevo (no gasta)
+        if not self.interpolador.animando(ahora) and not self._recorrido and not self.calibracion \
+                and not self.mensaje:
+            self._temporizador.stop()
+
+    # ---------- Pintar ----------
 
     def paintEvent(self, evento):
         p = QPainter(self)
-        opciones = self.config["modo_pantalla"]
-        if self.imagen is not None:
-            # Solo la zona útil de la cámara (la misma que usa el puntero), a toda la pantalla
-            x0, y0, x1, y1 = zona_util(opciones["margen"])
-            ancho, alto = self.imagen.width(), self.imagen.height()
-            origen = QRectF(ancho * x0, alto * y0, ancho * (x1 - x0), alto * (y1 - y0))
-            p.setOpacity(opciones["opacidad"])
-            p.drawImage(QRectF(self.rect()), self.imagen, origen)
-            p.setOpacity(1.0)
         p.setRenderHint(QPainter.Antialiasing)
-        if self.esqueletos and opciones["esqueleto"]:
-            x0, y0, x1, y1 = zona_util(opciones["margen"])
-            def a_pantalla(x, y):
-                return QPointF((x - x0) / (x1 - x0) * self.width(), (y - y0) / (y1 - y0) * self.height())
-            pintar_esqueletos(p, self.esqueletos, a_pantalla, escala=1.3)
-        if self.cursor and self.hay_mano:
+        op = self._opciones()
+        color = self._color()
+        if self.calibracion:
+            self._pintar_calibracion(p)
+        if self._recorrido:
+            palma = max(10.0, abs(self._manos[0][0][17][0] - self._manos[0][0][5][0])) if self._manos else 30
+            pintar_estela(p, self._recorrido, color, 0.0 if TEMA.reducida else op["brillo"], grosor=palma * 0.22)
+        for pts, esqueleto in self._manos:
+            p.setOpacity(op["opacidad"] * opacidad_final(esqueleto["opacidad"], esqueleto.get("confianza", 1.0)))
+            if op["estilo"] == "real" and self._pintar_recorte(p, pts, esqueleto):
+                continue
+            if op["estilo"] in ("cristal", "real"):
+                self._pintar_cristal(p, pts, esqueleto["mano"], color, op)
+            else:
+                pintar_mano(p, pts, op["estilo"], op, color, TEMA.reducida)
+        p.setOpacity(1.0)
+        if self.cursor and self.hay_mano and not self.calibracion:
             self._pintar_puntero(p)
         self._pintar_aviso(p)
         p.end()
+
+    def _pintar_cristal(self, p, pts, mano, color, op):
+        """Mano de cristal: se vuelve a pintar como mucho a 30 fps; entre medias se desplaza."""
+        ahora = time.monotonic()
+        ancla = QPointF(*pts[ANCLA][:2])
+        clave = (color.name(), op["brillo"], TEMA.reducida, op["tamano"])
+        guardada = self._cristal.get(mano)
+        if guardada is None or ahora - guardada[3] > REPINTAR_CRISTAL or guardada[4] != clave:
+            capa, caja = capa_cristal(pts, color, op["brillo"], TEMA.reducida, self.devicePixelRatioF())
+            guardada = (capa, caja, ancla, ahora, clave)
+            self._cristal[mano] = guardada
+        capa, caja, ancla_guardada = guardada[:3]
+        p.drawImage(caja.topLeft() + (ancla - ancla_guardada), capa)
+
+    def _pintar_recorte(self, p, pts, esqueleto):
+        """Mano real recortada, en el sitio de la mano proyectada. False si no hay recorte."""
+        r = self.recorte
+        if not r or r["mano"] != esqueleto["mano"]:
+            return False
+        op = self._opciones()
+        zona = zona_activa(op)
+        escala = escala_uniforme(zona, self.width(), self.height(), r["aspecto"]) * op["tamano"]
+        ax, ay = r["ancla"]
+        cx, cy = pts[ANCLA][0], pts[ANCLA][1]
+        x0, y0, x1, y1 = r["rect"]
+        izquierda = cx + (x0 - ax) * r["aspecto"] * escala
+        derecha = cx + (x1 - ax) * r["aspecto"] * escala
+        imagen = r["imagen"]
+        if not op["espejo"]:   # al revés que en un espejo: se voltea alrededor del nudillo
+            izquierda, derecha = 2 * cx - derecha, 2 * cx - izquierda
+            imagen = imagen.mirrored(True, False)
+        destino = QRectF(izquierda, cy + (y0 - ay) * escala, derecha - izquierda, (y1 - y0) * escala)
+        pintar_recorte(p, imagen, destino)
+        return True
+
+    def _pintar_calibracion(self, p):
+        """Velo suave y la diana de la esquina que hay que señalar, con su progreso."""
+        p.fillRect(self.rect(), QColor(0, 0, 0, 70))
+        estado = self.calibracion
+        margen = 0.08
+        x = self.width() * (margen if estado["esquina"] == "arriba_izquierda" else 1 - margen)
+        y = self.height() * (margen if estado["esquina"] == "arriba_izquierda" else 1 - margen)
+        centro = QPointF(x, y)
+        color = self._color()
+        p.setPen(QPen(QColor(255, 255, 255, 230), 3))
+        p.setBrush(QColor(255, 255, 255, 40))
+        p.drawEllipse(centro, 34, 34)
+        p.setBrush(QColor(color))
+        p.setPen(Qt.NoPen)
+        p.drawEllipse(centro, 6, 6)
+        if estado["progreso"] > 0:
+            p.setPen(QPen(color, 6, Qt.SolidLine, Qt.RoundCap))
+            p.setBrush(Qt.NoBrush)
+            p.drawArc(QRectF(x - 44, y - 44, 88, 88), 90 * 16, int(-360 * 16 * estado["progreso"]))
 
     def _pintar_puntero(self, p):
         """Aro que se va cerrando al juntar los dedos (como en el Vision Pro) y se llena al
         hacer clic; flechas al hacer scroll; "‖" en pausa."""
         x, y = self.cursor
         centro = QPointF(x, y)
-        color = QColor(self.config["interfaz"]["color"])
+        color = self._color()
         blanco = QColor(255, 255, 255, 235)
         sombra = QColor(0, 0, 0, 70)
         estado = self.estado
@@ -97,14 +245,12 @@ class Superposicion(QWidget):
 
         pulsado = estado in ("pulsado", "arrastrando")
         radio = 13 if pulsado else 22 - 8 * self.cercania  # se encoge al acercar los dedos
-        # Sombra y relleno de cristal
         p.setPen(QPen(sombra, 5))
         p.setBrush(Qt.NoBrush)
         p.drawEllipse(centro, radio, radio)
         p.setPen(QPen(blanco, 2.5))
         p.setBrush(color if pulsado else QColor(255, 255, 255, 45))
         p.drawEllipse(centro, radio, radio)
-        # Progreso hacia el clic
         if not pulsado and self.cercania > 0.05:
             p.setPen(QPen(color, 4, Qt.SolidLine, Qt.RoundCap))
             p.drawArc(QRectF(x - radio - 6, y - radio - 6, 2 * radio + 12, 2 * radio + 12),
@@ -114,8 +260,13 @@ class Superposicion(QWidget):
             p.setBrush(Qt.NoBrush)
             p.drawEllipse(centro, radio + 7, radio + 7)
 
-    def _pintar_aviso(self, p):
-        """Píldora de cristal arriba: qué está pasando y cómo salir."""
+    def _texto_aviso(self):
+        if self.mensaje:
+            return self.mensaje[0]
+        if self.calibracion:
+            if self.calibracion["esquina"] == "arriba_izquierda":
+                return tr("Calibrar: lleva la mano a la esquina de arriba a la izquierda y mantenla quieta")
+            return tr("Ahora a la esquina de abajo a la derecha y mantenla quieta")
         atajo = legible(self.config["atajos"]["modo_pantalla"])
         textos = {
             "sin_mano": "Enseña la mano a la cámara",
@@ -126,11 +277,19 @@ class Superposicion(QWidget):
             "scroll": "Scroll · sube o baja la mano",
             "pausa": "En pausa · abre la mano para seguir",
         }
-        texto = f"{tr(textos.get(self.estado if self.hay_mano else 'sin_mano', ''))}     " + tr("{atajo} para salir", atajo=atajo)
+        return f"{tr(textos.get(self.estado if self.hay_mano else 'sin_mano', ''))}     " + tr("{atajo} para salir", atajo=atajo)
+
+    def _rect_pildora(self):
         fuente = QFont("Segoe UI Variable Text", 11, QFont.DemiBold)
-        p.setFont(fuente)
-        ancho = p.fontMetrics().horizontalAdvance(texto) + 48
-        caja = QRectF((self.width() - ancho) / 2, 16, ancho, 40)
+        from PySide6.QtGui import QFontMetrics
+        ancho = QFontMetrics(fuente).horizontalAdvance(self._texto_aviso()) + 48
+        return QRectF((self.width() - ancho) / 2, 16, ancho, 40)
+
+    def _pintar_aviso(self, p):
+        """Píldora de cristal arriba: qué está pasando y cómo salir."""
+        texto = self._texto_aviso()
+        p.setFont(QFont("Segoe UI Variable Text", 11, QFont.DemiBold))
+        caja = self._rect_pildora()
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(0, 0, 0, 40))  # sombra suave
         p.drawRoundedRect(caja.translated(0, 3), 20, 20)
@@ -141,9 +300,12 @@ class Superposicion(QWidget):
         p.setPen(QPen(QColor(255, 255, 255, 255), 1))
         p.drawRoundedRect(caja, 20, 20)
         # Punto de color: estado
-        colores = {"pulsado": self.config["interfaz"]["color"], "arrastrando": self.config["interfaz"]["color"],
-                   "pausa": "#8e8e93", "scroll": "#5e5ce6", "apuntando": "#ff9f0a"}
-        p.setBrush(QColor(colores.get(self.estado, "#34c759") if self.hay_mano else "#ff3b30"))
+        acento = self._color().name()
+        colores = {"pulsado": acento, "arrastrando": acento, "pausa": "#8e8e93", "scroll": "#5e5ce6",
+                   "apuntando": "#ff9f0a"}
+        punto = acento if (self.calibracion or self.mensaje) else (
+            colores.get(self.estado, "#34c759") if self.hay_mano else "#ff3b30")
+        p.setBrush(QColor(punto))
         p.setPen(Qt.NoPen)
         p.drawEllipse(QPointF(caja.left() + 22, caja.center().y()), 5, 5)
         p.setPen(QColor("#1d1d1f"))
@@ -151,8 +313,10 @@ class Superposicion(QWidget):
 
 
 class ModoPantalla(QObject):
-    cambiado = Signal(bool)   # activo o no
+    cambiado = Signal(bool)          # activo o no
     pedir_camara = Signal(bool)
+    recorte_pedido = Signal(bool)    # el hilo de la cámara debe (o no) recortar la mano
+    calibracion_cambiada = Signal(str)   # "marcando", "terminado" o "cancelado"
 
     def __init__(self, config):
         super().__init__()
@@ -161,13 +325,21 @@ class ModoPantalla(QObject):
         self.raton = Raton()
         self.superposicion = Superposicion(config)
         self.control = None
-        self.ultimo_pintado = 0.0
+        self.calibrador = None
+        self.pantalla = None
+        self.fisico = (0, 0, 1, 1)   # rectángulo de la pantalla en píxeles reales (los del ratón)
 
-    def _tamano_fisico(self):
-        """Tamaño y posición de la pantalla principal en píxeles reales (los que usa el ratón)."""
-        pantalla = QGuiApplication.primaryScreen()
-        g, escala = pantalla.geometry(), pantalla.devicePixelRatio()
-        return g.x() * escala, g.y() * escala, g.width() * escala, g.height() * escala, escala
+    def _opciones(self):
+        return self.config["modo_pantalla"]
+
+    def _elegir_pantalla(self):
+        """Monitor elegido (o el principal) y su rectángulo en píxeles reales."""
+        self.pantalla = pantallas.elegir(self._opciones().get("monitor", ""))
+        self.fisico = pantallas.rectangulo_fisico(self.pantalla)
+
+    def _escala(self):
+        """Píxeles reales por píxel lógico de la pantalla elegida."""
+        return self.fisico[2] / max(1, self.pantalla.geometry().width())
 
     def alternar(self):
         self.desactivar() if self.activo else self.activar()
@@ -175,12 +347,11 @@ class ModoPantalla(QObject):
     def activar(self):
         if self.activo:
             return
-        _, _, ancho, alto, _ = self._tamano_fisico()
-        self.control = ControlPuntero(ancho, alto, self.config["modo_pantalla"])
+        self._elegir_pantalla()
+        self.control = ControlPuntero(self.fisico[2], self.fisico[3], self._opciones())
         self.activo = True
-        self.superposicion.imagen = None
-        self.superposicion.mostrar()
         self.pedir_camara.emit(True)
+        self._actualizar_superposicion()
         self.cambiado.emit(True)
 
     def desactivar(self):
@@ -188,27 +359,96 @@ class ModoPantalla(QObject):
             return
         if self.control and self.control.pulsado:
             self.raton.release(Button.left)  # que no se quede el botón pulsado
+        if self.calibrador:
+            self._fin_calibracion("cancelado")
         self.activo = False
-        self.superposicion.hide()
-        self.superposicion.imagen = None
+        self._actualizar_superposicion()
         self.pedir_camara.emit(False)
         self.cambiado.emit(False)
 
+    # ---------- Superposición ----------
+
+    def visible(self):
+        return self.activo and (self._opciones()["mano_visible"] or self.calibrador is not None)
+
+    def _actualizar_superposicion(self):
+        """Muestra u oculta la superposición, y pide el recorte solo si de verdad hace falta."""
+        if self.visible():
+            if not self.superposicion.isVisible():
+                self.superposicion.mostrar(self.pantalla)
+        else:
+            self.superposicion.ocultar()
+        # Sin el modelo descargado no se pide (se ve la mano de cristal, sin errores)
+        from motor.segmentacion import modelo_listo
+        self.recorte_pedido.emit(self.visible() and self._opciones()["estilo"] == "real" and modelo_listo())
+
+    def alternar_mano(self):
+        """Atajo: mostrar u ocultar la mano proyectada. Devuelve si queda visible."""
+        op = self._opciones()
+        op["mano_visible"] = not op["mano_visible"]
+        self._actualizar_superposicion()
+        return op["mano_visible"]
+
+    def opciones_cambiadas(self):
+        """Estilo, monitor... cambiados en Apariencia o en la página: se aplican al momento."""
+        if not self.activo:
+            return
+        anterior = self.pantalla
+        self._elegir_pantalla()
+        if self.pantalla is not anterior:
+            self.control = ControlPuntero(self.fisico[2], self.fisico[3], self._opciones())
+            self.superposicion.ocultar()
+        self.superposicion._cristal = {}
+        self._actualizar_superposicion()
+
+    # ---------- Calibración ----------
+
+    def calibrar(self):
+        """Empieza a calibrar la zona de la cámara (enciende el modo si hace falta)."""
+        if not self.activo:
+            self.activar()
+        self.calibrador = Calibrador(time.monotonic())
+        self.superposicion.calibracion = self.calibrador.actualizar(None, time.monotonic())
+        self._actualizar_superposicion()
+        self.calibracion_cambiada.emit("marcando")
+
+    def cancelar_calibracion(self):
+        if self.calibrador:
+            self._fin_calibracion("cancelado")
+
+    def _fin_calibracion(self, estado):
+        if estado == "terminado":
+            self._opciones()["zona"] = list(self.calibrador.zona)
+            self.superposicion.avisar(tr("Área de la cámara calibrada"))
+        self.calibrador = None
+        self.superposicion.calibracion = None
+        self._actualizar_superposicion()
+        self.calibracion_cambiada.emit(estado)
+
     # ---------- Datos del hilo de cámara ----------
 
-    def al_fotograma(self, imagen):
-        if self.activo:
-            self.superposicion.imagen = imagen
-
     def al_esqueletos(self, esqueletos):
-        if self.activo:
-            self.superposicion.esqueletos = esqueletos
+        if self.visible():
+            self.superposicion.poner_esqueletos(esqueletos)
+
+    def al_recorte(self, datos):
+        if self.visible():
+            self.superposicion.recorte = datos
 
     def al_mano(self, datos):
         if not self.activo or self.control is None:
             return
         lectura = datos["lectura"] if datos else None
-        x0, y0, _, _, escala = self._tamano_fisico()
+        s = self.superposicion
+        if self.calibrador:
+            # Calibrando: el nudillo del índice marca las esquinas; el ratón no se mueve
+            punto = tuple(lectura["puntos"][ANCLA][:2]) if lectura else None
+            s.calibracion = self.calibrador.actualizar(punto, time.monotonic())
+            s._despertar()
+            if s.calibracion["estado"] != "marcando":
+                self._fin_calibracion(s.calibracion["estado"])
+            return
+        x0, y0 = self.fisico[0], self.fisico[1]
         for evento in self.control.actualizar(lectura, time.monotonic()):
             tipo = evento[0]
             if tipo == "mover":
@@ -221,18 +461,22 @@ class ModoPantalla(QObject):
                 self.raton.click(Button.right)
             elif tipo == "scroll":
                 self.raton.scroll(0, evento[1])
-        s = self.superposicion
         s.hay_mano = lectura is not None or self.control.estado != "sin_mano"
-        s.pulsado = self.control.pulsado
+        cambio = (s.estado, round(s.cercania, 2)) != (self.control.estado, round(self.control.cercania, 2))
         s.estado = self.control.estado
         s.cercania = self.control.cercania
+        escala = self._escala()
         s.cursor = (self.control.posicion[0] / escala, self.control.posicion[1] / escala)
-        s.update()
+        if cambio or lectura is not None:
+            s._despertar()
 
 
 class PaginaModoPantalla(QWidget):
     alternar = Signal()
     cambiado = Signal()
+    calibrar = Signal()
+    cancelar_calibracion = Signal()
+    opciones_cambiadas = Signal()   # monitor o zona: el modo pantalla los aplica al momento
 
     def __init__(self, config):
         super().__init__()
@@ -244,14 +488,16 @@ class PaginaModoPantalla(QWidget):
 
         marco, f = seccion(
             tr("Controla el ordenador con la mano"),
-            tr("Tu imagen ocupa toda la pantalla, semitransparente y siempre visible, pero no estorba: "
-            "los clics la atraviesan. Tu mano mueve el puntero. Mientras está activo, los gestos "
-            "normales no ejecutan acciones."))
+            tr("Tu mano aparece sobre el escritorio (sin tu imagen ni el fondo) y mueve el puntero. "
+               "Los clics atraviesan la mano: no estorba. Mientras está activo, los gestos normales "
+               "no ejecutan acciones."))
         self.boton = Boton(tr("Activar el modo pantalla"), "mouse-pointer-2", "boton_principal")
         self.boton.clicked.connect(self.alternar)
         f.addRow(self.boton)
-        self.ayuda_atajo = QLabel(objectName="secundario")
+        self.ayuda_atajo = QLabel(objectName="secundario", wordWrap=True)
         f.addRow(self.ayuda_atajo)
+        f.addRow(QLabel(tr("El aspecto de la mano (cristal, real, esqueleto o puntero) se elige en Apariencia."),
+                        objectName="secundario", wordWrap=True))
         capa.addWidget(marco)
 
         marco, f = seccion(tr("Cómo se usa"))
@@ -267,38 +513,113 @@ class PaginaModoPantalla(QWidget):
             f.addRow(QLabel(tr(gesto), objectName="nombre_fila"), QLabel(tr(accion), wordWrap=True))
         capa.addWidget(marco)
 
+        # --- Pantalla y área de la cámara ---
+        marco, f = seccion(tr("Pantalla y área de la cámara"),
+                           tr("Calibrar: señala con la mano la esquina de arriba a la izquierda y luego la de "
+                              "abajo a la derecha. Esa parte de la cámara pasa a ser toda la pantalla."))
+        self.monitor = QComboBox()
+        self.monitor.setAccessibleName(tr("Pantalla donde se proyecta"))
+        f.addRow(tr("Pantalla"), self.monitor)
+        botones = QHBoxLayout()
+        self.boton_calibrar = Boton(tr("Calibrar el área"), "target")
+        self.boton_calibrar.clicked.connect(self._pulsar_calibrar)
+        self.boton_zona = Boton(tr("Usar el área automática"), "rotate-ccw", "boton_plano")
+        self.boton_zona.clicked.connect(self._quitar_zona)
+        botones.addWidget(self.boton_calibrar)
+        botones.addWidget(self.boton_zona)
+        botones.addStretch(1)
+        f.addRow(botones)
+        self.texto_zona = QLabel(objectName="secundario", wordWrap=True)
+        f.addRow(self.texto_zona)
+        capa.addWidget(marco)
+
         marco, f = seccion(tr("Ajustes"))
-        self.opacidad = Deslizador(0.0, 0.8, 0.02, "{:.0%}")
-        self.suavizado = Deslizador(0.0, 1.0, 0.05, "{:.0%}")
-        self.margen = Deslizador(0.0, 0.3, 0.01, "{:.0%}")
-        self.esqueleto = CasillaInterruptor(tr("Dibujar el esqueleto de la mano"))
+        self.suavizado = Deslizador(0.0, 1.0, 0.05, "{:.0%}", nombre_accesible=tr("Suavizado del puntero"))
+        self.margen = Deslizador(0.0, 0.3, 0.01, "{:.0%}", nombre_accesible=tr("Margen de la cámara"))
         self.derecho = CasillaInterruptor(tr("Pulgar + corazón = clic derecho"))
         self.scroll = CasillaInterruptor(tr("Índice y corazón estirados = scroll"))
-        f.addRow(tr("Cuánto se ve tu imagen"), self.opacidad)
         f.addRow(tr("Suavizado del puntero"), self.suavizado)
         f.addRow(tr("Margen de la cámara"), self.margen)
-        f.addRow(QLabel(tr("Más margen = llegas a las esquinas moviendo menos la mano."),
+        f.addRow(QLabel(tr("Más margen = llegas a las esquinas moviendo menos la mano (si no has calibrado el área)."),
                         objectName="secundario", wordWrap=True))
-        for w in (self.esqueleto, self.derecho, self.scroll):
+        for w in (self.derecho, self.scroll):
             f.addRow(w)
         capa.addWidget(marco)
         capa.addStretch()
 
-        self.opacidad.poner(opciones["opacidad"])
         self.suavizado.poner(opciones["suavizado"])
         self.margen.poner(opciones["margen"])
-        self.esqueleto.setChecked(opciones["esqueleto"])
         self.derecho.setChecked(opciones["clic_derecho"])
         self.scroll.setChecked(opciones["scroll"])
-        for control, clave in ((self.opacidad, "opacidad"), (self.suavizado, "suavizado"), (self.margen, "margen")):
+        for control, clave in ((self.suavizado, "suavizado"), (self.margen, "margen")):
             control.cambiado.connect(lambda v, c=clave: self._poner(c, v))
-        for control, clave in ((self.esqueleto, "esqueleto"), (self.derecho, "clic_derecho"), (self.scroll, "scroll")):
+        for control, clave in ((self.derecho, "clic_derecho"), (self.scroll, "scroll")):
             control.toggled.connect(lambda v, c=clave: self._poner(c, v))
+        self.monitor.currentIndexChanged.connect(self._poner_monitor)
+        self.calibrando = False
         self.mostrar_activo(False)
+        self.listar_pantallas()
+        self.mostrar_zona()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self.listar_pantallas()   # se puede haber conectado o quitado un monitor
+
+    def listar_pantallas(self):
+        self.monitor.blockSignals(True)
+        self.monitor.clear()
+        principal = QGuiApplication.primaryScreen()
+        elegido = self.config["modo_pantalla"].get("monitor", "")
+        for i, pantalla in enumerate(QGuiApplication.screens()):
+            texto = tr("Pantalla {descripcion}", descripcion=pantallas.descripcion(pantalla, i + 1))
+            if pantalla is principal:
+                texto += " · " + tr("principal")
+            self.monitor.addItem(texto, "" if pantalla is principal else pantalla.name())
+        indice = self.monitor.findData(elegido)
+        self.monitor.setCurrentIndex(indice if indice >= 0 else 0)
+        self.monitor.setEnabled(self.monitor.count() > 1)
+        self.monitor.blockSignals(False)
+
+    def _poner_monitor(self):
+        self._poner("monitor", self.monitor.currentData() or "")
+        self.opciones_cambiadas.emit()
 
     def _poner(self, clave, valor):
         self.config["modo_pantalla"][clave] = valor
         self.cambiado.emit()
+
+    def _pulsar_calibrar(self):
+        if self.calibrando:
+            self.cancelar_calibracion.emit()
+        else:
+            self.calibrar.emit()
+
+    def _quitar_zona(self):
+        self._poner("zona", None)
+        self.mostrar_zona()
+
+    def mostrar_calibracion(self, estado):
+        """Lo que va pasando con la calibración (lo avisa el modo pantalla)."""
+        self.calibrando = estado == "marcando"
+        self.boton_calibrar.setText(tr("Cancelar la calibración") if self.calibrando else tr("Calibrar el área"))
+        if estado == "terminado":
+            self.cambiado.emit()
+        self.mostrar_zona(tr("Calibración cancelada: sigue el área de antes.") if estado == "cancelado" else None)
+
+    def mostrar_zona(self, aviso=None):
+        zona = self.config["modo_pantalla"].get("zona")
+        if self.calibrando:
+            texto = tr("Calibrando… sigue las indicaciones que aparecen arriba en la pantalla.")
+        elif aviso:
+            texto = aviso
+        elif zona:
+            x0, y0, x1, y1 = (f"{v:.0%}" for v in zona)
+            texto = tr("Área calibrada: del {x0} al {x1} de ancho y del {y0} al {y1} de alto de la cámara.",
+                       x0=x0, x1=x1, y0=y0, y1=y1)
+        else:
+            texto = tr("Área automática (según el margen).")
+        self.texto_zona.setText(texto)
+        self.boton_zona.setEnabled(bool(zona) and not self.calibrando)
 
     def mostrar_activo(self, activo):
         self.boton.setText(tr("Salir del modo pantalla") if activo else tr("Activar el modo pantalla"))
@@ -306,5 +627,6 @@ class PaginaModoPantalla(QWidget):
         self.boton.poner_icono("x" if activo else "mouse-pointer-2")
         self.boton.style().unpolish(self.boton)
         self.boton.style().polish(self.boton)
-        atajo = legible(self.config["atajos"]["modo_pantalla"])
-        self.ayuda_atajo.setText(tr("Atajo para entrar y salir en cualquier momento: {atajo}", atajo=atajo))
+        atajos = self.config["atajos"]
+        self.ayuda_atajo.setText(tr("Atajos: {modo} para entrar y salir; {mano} para mostrar u ocultar la mano.",
+                                    modo=legible(atajos["modo_pantalla"]), mano=legible(atajos["mostrar_mano"])))

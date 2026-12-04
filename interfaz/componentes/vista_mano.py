@@ -1,0 +1,99 @@
+"""Vista previa de la mano proyectada del modo pantalla (Apariencia): una mano de ejemplo
+sobre un escritorio simulado, en el estilo y con las opciones elegidas. Sin cámara."""
+from PySide6.QtCore import QRectF, QSize, Qt, QThread, Signal
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import QSizePolicy, QWidget
+
+from interfaz.idioma import tr
+from interfaz.mano_proyectada import pintar_estela, pintar_mano
+from interfaz.tema.estado import TEMA
+
+# Mano derecha abierta vista como en un espejo (x, y relativos a la muñeca; y hacia abajo)
+POSE = [(0.0, 0.0),
+        (-0.035, -0.020), (-0.060, -0.045), (-0.080, -0.070), (-0.095, -0.095),
+        (-0.030, -0.090), (-0.038, -0.130), (-0.043, -0.155), (-0.047, -0.178),
+        (-0.005, -0.095), (-0.006, -0.140), (-0.007, -0.168), (-0.008, -0.192),
+        (0.020, -0.090), (0.025, -0.132), (0.028, -0.157), (0.031, -0.178),
+        (0.042, -0.078), (0.055, -0.108), (0.063, -0.127), (0.070, -0.145)]
+
+
+class VistaMano(QWidget):
+    def __init__(self, opciones):
+        super().__init__()
+        self.opciones = opciones   # config["modo_pantalla"] (se lee al pintar)
+        self.setMinimumHeight(210)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setAccessibleName(tr("Vista previa de la mano proyectada"))
+        TEMA.registrar(self)
+
+    def sizeHint(self):
+        return QSize(360, 210)
+
+    def aplicar_tema(self):
+        self.update()
+
+    def _puntos(self, r):
+        """La pose de ejemplo en píxeles, centrada y escalada con el tamaño elegido."""
+        escala = r.height() * 0.62 / 0.192 * self.opciones.get("tamano", 1.0) * 0.8
+        signo = 1 if self.opciones.get("espejo", True) else -1
+        cx, cy = r.center().x() + 10, r.bottom() - r.height() * 0.16
+        return [(cx + signo * x * escala, cy + y * escala, 0.0) for x, y in POSE]
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        forma = QPainterPath()
+        forma.addRoundedRect(r, 14, 14)
+        p.setClipPath(forma)
+        # Escritorio simulado: fondo, una ventana clara y otra oscura (para ver la translucidez)
+        fondo = QLinearGradient(r.topLeft(), r.bottomRight())
+        fondo.setColorAt(0, QColor("#3a6186"))
+        fondo.setColorAt(1, QColor("#89a7c2"))
+        p.fillRect(r, fondo)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(255, 255, 255, 235))
+        p.drawRoundedRect(QRectF(r.left() + 18, r.top() + 22, r.width() * 0.46, r.height() * 0.62), 8, 8)
+        p.setBrush(QColor(30, 32, 38, 235))
+        p.drawRoundedRect(QRectF(r.center().x() + 6, r.top() + 46, r.width() * 0.42, r.height() * 0.5), 8, 8)
+
+        op = self.opciones
+        color = QColor(op.get("tinte") or TEMA.acento)
+        pts = self._puntos(r)
+        if op.get("estela", True) and TEMA.animaciones:
+            x, y = pts[8][0], pts[8][1]
+            recorrido = [(x - 70 + i * 7, y + 34 - i * 3.4, i / 10) for i in range(11)]
+            pintar_estela(p, recorrido, color, 0.0 if TEMA.reducida else op.get("brillo", 0.6),
+                          grosor=abs(pts[17][0] - pts[5][0]) * 0.22)
+        p.setOpacity(op.get("opacidad", 0.9))
+        estilo = op.get("estilo", "cristal")
+        pintar_mano(p, pts, "cristal" if estilo == "real" else estilo, op, color, TEMA.reducida)
+        p.setOpacity(1.0)
+        if estilo == "real":
+            # Sin cámara no se puede enseñar tu mano: se explica sobre la vista previa
+            caja = QRectF(r.left() + 12, r.bottom() - 40, r.width() - 24, 28)
+            p.setBrush(QColor(0, 0, 0, 150))
+            p.drawRoundedRect(caja, 14, 14)
+            p.setPen(QColor("#ffffff"))
+            fuente = QFont(self.font())
+            fuente.setPointSizeF(max(8.5, fuente.pointSizeF() - 0.5))
+            p.setFont(fuente)
+            p.drawText(caja, Qt.AlignCenter, tr("Con la cámara verás aquí tu mano de verdad"))
+        p.setClipping(False)
+        p.setPen(QPen(QColor(255, 255, 255, 120 if TEMA.claro else 50), 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(forma)
+
+
+class DescargaModelo(QThread):
+    """Descarga el modelo de segmentación en otro hilo (la ventana no se congela)."""
+    progreso = Signal(float)
+    terminado = Signal(bool, str)   # ¿bien?, mensaje de error
+
+    def run(self):
+        from motor.segmentacion import ErrorModelo, descargar_modelo
+        try:
+            descargar_modelo(self.progreso.emit)
+            self.terminado.emit(True, "")
+        except ErrorModelo as error:
+            self.terminado.emit(False, str(error))

@@ -182,3 +182,12 @@ def test_migracion_v6_separa_los_umbrales():
     assert d["confianza_presencia"] == 0.5 and d["confianza_seguimiento"] == 0.5
     assert (c["camara"]["ancho"], c["camara"]["alto"]) == (1280, 720)
     assert c["seguimiento"]["rechazar_saltos"] is True
+
+
+def test_migracion_v7_modo_pantalla_solo_con_la_mano():
+    c = configuracion.completar({"version": 6, "gestos": [],
+                                 "modo_pantalla": {"opacidad": 0.28, "esqueleto": False, "margen": 0.2}})
+    m = c["modo_pantalla"]
+    assert m["opacidad"] == 0.9 and "esqueleto" not in m
+    assert m["estilo"] == "cristal" and m["margen"] == 0.2 and m["zona"] is None
+    assert c["atajos"]["mostrar_mano"] == "<ctrl>+<alt>+o"

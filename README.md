@@ -47,6 +47,7 @@ marcar que no vuelva a preguntar; se cambia en Ajustes → Entrar y salir).
 | `Ctrl+Alt+Z` | Deshace la última acción reversible |
 | `Ctrl+Alt+H` | Chuleta con tus gestos activos |
 | `Ctrl+Alt+M` | Entra / sale del modo pantalla |
+| `Ctrl+Alt+O` | En el modo pantalla, muestra u oculta la mano proyectada |
 | `Ctrl+K` (con la ventana delante) | Paleta de comandos: busca lo que sea |
 | Clic en el icono de la bandeja | Muestra la ventana (clic derecho: menú) |
 
@@ -278,9 +279,31 @@ acciones propias van con él.
 
 ### Modo pantalla (experimental)
 
-Controla el ordenador con la mano: tu imagen ocupa toda la pantalla, semitransparente y siempre
-visible, pero los clics la atraviesan (no estorba). Se activa a mano en la página **Modo pantalla**
-o con `Ctrl+Alt+M`, que también sirve para salir en cualquier momento.
+Controla el ordenador con la mano. Sobre el escritorio se ve **solo tu mano** (ni tu cuerpo ni el
+fondo), en el sitio de la pantalla que corresponde a donde está delante de la cámara. Los clics la
+atraviesan (no estorba), no roba el foco ni sale en la barra de tareas. Se activa a mano en la
+página **Modo pantalla** o con `Ctrl+Alt+M`, que también sirve para salir en cualquier momento;
+`Ctrl+Alt+O` oculta o muestra la mano (oculta, no se pinta nada: no gasta).
+
+El aspecto se elige en **Apariencia → Mano en el modo pantalla**, con una vista previa:
+
+| Estilo | Qué se ve | Consumo |
+|---|---|---|
+| **Cristal** (por defecto) | Silueta hecha con los 21 puntos: dedos como cápsulas y palma suave, translúcida, con borde de luz, sombra y resplandor. Ningún píxel de la cámara | ~3–5 ms por repintado |
+| **Real** | Tu mano recortada: segmentación de persona de MediaPipe combinada con el contorno de los puntos de la mano, bordes suaves y la muñeca desvanecida | ~13 ms más por fotograma de la cámara |
+| **Esqueleto** | El esqueleto de colores | mínimo |
+| **Puntero** | Solo una bolita de luz en la punta del índice | mínimo |
+
+El estilo **Real** necesita el modelo oficial `selfie_segmenter.tflite` (244 KB). Se descarga
+desde Apariencia, de los servidores de Google, y se comprueba su huella SHA-256 antes de usarlo;
+se guarda en `models/`. Mientras no esté, se ve la mano de cristal.
+
+Opciones: opacidad, tamaño, color (el principal u otro), brillo, estela de la punta del índice y
+«como en un espejo». En la página **Modo pantalla** se elige el **monitor** (con varios, cada uno
+con su escalado) y se puede **calibrar el área de la cámara**: señala con la mano la esquina de
+arriba a la izquierda y luego la de abajo a la derecha, manteniéndola quieta un segundo en cada
+una; esa parte de la cámara pasa a ser toda la pantalla. Con transparencia reducida, el cristal se
+vuelve casi opaco y sin resplandor; sin animaciones, no hay estela.
 
 | Gesto | Qué hace |
 |---|---|
@@ -297,6 +320,10 @@ un pequeño arrastre), puntero quieto un instante tras soltar (doble clic) y med
 margen si se pierde la mano (no se suelta un arrastre). La zona de la cámara que se usa está algo
 desplazada hacia arriba para que la muñeca no se salga al apuntar abajo, y es la misma que ves en
 pantalla. Mientras está activo, los gestos normales no ejecutan acciones.
+
+Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se repinta a la
+frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve; la mano de
+cristal se vuelve a dibujar como mucho 30 veces por segundo y entre medias se desplaza.
 
 ### Práctica
 
@@ -389,6 +416,7 @@ sistema/                integración con Windows
   inicio_windows.py     accesos directos: escritorio, menú Inicio e iniciar con Windows
   programas.py          juegos de Steam/Epic y programas del menú Inicio (para «Abrir un programa o juego»)
   cerrar.py             cierra el programa pase lo que pase (lo usa lanzadores/cerrar.bat)
+  pantallas.py          monitores en píxeles reales (para el ratón con varios monitores y escalado)
 motor/
   camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks, modo VIDEO)
@@ -404,6 +432,8 @@ motor/
   suavizado.py          suaviza las poses entre fotogramas (un fotograma malo no rompe el gesto)
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
   modo_pantalla.py      modo pantalla: puntero con la mano, pellizcos (clic, arrastrar, scroll)
+  proyeccion.py         mano proyectada: de la cámara a la pantalla, calibración del área, estela
+  segmentacion.py       mano real recortada: modelo de segmentación (descarga verificada) y máscara
 interfaz/
   ventana.py            ventana de cristal con la barra lateral, las pantallas y las superposiciones
   idioma.py             tr("..."): traducciones (idiomas/es.json, ca.json, en.json)
@@ -422,7 +452,8 @@ interfaz/
   asistente_gesto.py    crear o regrabar un gesto
   pagina_acciones.py    tus acciones de varios pasos
   editor_accion.py      selector de acciones (con buscador), captura de teclas, lista de juegos
-  modo_pantalla.py      la imagen a pantalla completa (deja pasar el ratón) y su página
+  modo_pantalla.py      superposición con la mano (deja pasar el ratón), calibración y su página
+  mano_proyectada.py    dibujo de la mano proyectada: cristal, esqueleto, puntero, recorte, estela
   bandeja.py            icono de la bandeja (tres estados) y menú de cristal
 servicios/              lógica de la interfaz sin pantalla: progreso del gesto, lista de gestos,
                         deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias

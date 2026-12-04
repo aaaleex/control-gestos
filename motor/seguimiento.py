@@ -133,6 +133,7 @@ class EstabilizadorMano:
         self.ultima = None       # última lectura aceptada
         self.suaves = None       # últimos puntos suavizados (21, 3)
         self.confianza = 0.0
+        self.aspecto = 16 / 9    # ancho / alto de la imagen de la cámara
         self.visto = None        # instante de la última lectura aceptada
         self.rechazos = 0        # fotogramas seguidos rechazados
 
@@ -146,7 +147,7 @@ class EstabilizadorMano:
           para_reconocer: la lectura que deben usar los gestos (None si no hay mano). Un
                           fotograma imposible se cambia por el último bueno.
           esqueleto:      {"puntos": [(x, y, z)] suavizados, "opacidad", "confianza",
-                          "retenida"} para dibujar, o None.
+                          "retenida", "aspecto"} para dibujar, o None.
           evento:         None, "rechazado" (fotograma imposible) o "perdida" (la mano se ha
                           perdido de verdad, tras el tiempo de retención).
         """
@@ -167,6 +168,7 @@ class EstabilizadorMano:
             self.filtro.beta = self._opcion("beta")
             self.suaves = self.filtro.filtrar(puntos_3d(lectura), ahora)
             self.confianza = lectura.get("seguridad", 1.0)
+            self.aspecto = lectura.get("aspecto", self.aspecto)
             self.ultima, self.visto = lectura, ahora
             return lectura, self._esqueleto(1.0), None
 
@@ -184,7 +186,7 @@ class EstabilizadorMano:
         if self.suaves is None:
             return None
         return {"puntos": [tuple(p) for p in self.suaves.tolist()], "opacidad": max(0.0, min(1.0, opacidad)),
-                "confianza": self.confianza, "retenida": retenida}
+                "confianza": self.confianza, "retenida": retenida, "aspecto": self.aspecto}
 
 
 class Estabilizador:

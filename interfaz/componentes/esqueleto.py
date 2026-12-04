@@ -44,6 +44,7 @@ _colores = {}   # (color, dedo) -> QColor
 def color_dedo(color, dedo):
     """Tono del dedo: el de la mano girado un poco (pulgar e índice hacia un lado, anular y
     meñique hacia el otro). Grises: se aclaran/oscurecen en lugar de girar."""
+    color = QColor(color).name()   # admite texto o QColor
     clave = (color, dedo)
     if clave not in _colores:
         base = QColor(color)

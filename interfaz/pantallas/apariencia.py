@@ -1,8 +1,10 @@
-"""Pantalla Apariencia: aspecto (modo, paleta, cristal, animaciones), imagen de la cámara,
-vista flotante y aviso flotante. Todos los cambios se ven al momento.
+"""Pantalla Apariencia: aspecto (modo, paleta, cristal, animaciones), mano del modo
+pantalla, imagen de la cámara, vista flotante y aviso flotante. Todos los cambios se ven al
+momento.
 
-Escribe en config["interfaz"]. Señales: `cambiado` (guardar), `aplicar` (volver a aplicar el
-tema y las ventanas flotantes) y `probar_aviso`.
+Escribe en config["interfaz"] y config["modo_pantalla"] (la mano proyectada). Señales:
+`cambiado` (guardar), `aplicar` (volver a aplicar el tema y las ventanas flotantes),
+`mano_cambiada` (el modo pantalla aplica el estilo nuevo) y `probar_aviso`.
 """
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
@@ -12,6 +14,7 @@ from PySide6.QtWidgets import (QButtonGroup, QColorDialog, QHBoxLayout, QLabel, 
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Deslizador, Interruptor, MuestraColor, Segmentado
 from interfaz.componentes.panel import panel_con_capa
+from interfaz.componentes.vista_mano import DescargaModelo, VistaMano
 from interfaz.componentes.vista_previa import VistaPrevia
 from interfaz.tema import sistema, tokens
 from interfaz.tema.estado import TEMA
@@ -19,6 +22,8 @@ from interfaz.idioma import tr
 
 MODOS = [("auto", "Automático"), ("claro", "Claro"), ("oscuro", "Oscuro")]
 FONDOS = [("acrilico", "Acrílico"), ("mica", "Mica")]
+# Estilos de la mano proyectada del modo pantalla
+ESTILOS = [("cristal", "Cristal"), ("real", "Real"), ("esqueleto", "Esqueleto"), ("puntero", "Puntero")]
 POSICIONES = [("arriba_izquierda", "↖ Arriba izq."), ("arriba_derecha", "↗ Arriba der."),
               ("abajo_izquierda", "↙ Abajo izq."), ("abajo_derecha", "↘ Abajo der.")]
 
@@ -49,10 +54,13 @@ class PantallaApariencia(QWidget):
     cambiado = Signal()
     aplicar = Signal()
     probar_aviso = Signal()
+    mano_cambiada = Signal()
 
     def __init__(self, config, info_fondo=lambda: ""):
         super().__init__()
         self.interfaz = config["interfaz"]
+        self.op_mano = config["modo_pantalla"]
+        self.descarga = None
         self.info_fondo = info_fondo
         TEMA.registrar(self)
 
@@ -78,8 +86,8 @@ class PantallaApariencia(QWidget):
         izquierda.setSpacing(0)
         derecha.setSpacing(0)
         self.paneles = [self._panel_aspecto(), self._panel_previa(), self._panel_camara(),
-                        self._panel_vista(), self._panel_aviso(), self._panel_sistema()]
-        for panel in (self.paneles[0], self.paneles[3]):
+                        self._panel_vista(), self._panel_aviso(), self._panel_sistema(), self._panel_mano()]
+        for panel in (self.paneles[0], self.paneles[6], self.paneles[3]):
             izquierda.addWidget(panel)
         for panel in (self.paneles[1], self.paneles[2], self.paneles[4], self.paneles[5]):
             derecha.addWidget(panel)
@@ -171,6 +179,112 @@ class PantallaApariencia(QWidget):
         capa.addWidget(fila(tr("Esqueleto de la mano"), self.esqueleto, tr("Puntos y líneas de cristal sobre tu mano.")))
         return panel
 
+    def _panel_mano(self):
+        """La mano proyectada sobre el escritorio en el modo pantalla."""
+        panel, capa = panel_con_capa(titulo=tr("Mano en el modo pantalla"), espacio=6)
+        self.estilo_mano = Segmentado([tr(t) for _, t in ESTILOS], nombre_accesible=tr("Estilo de la mano"))
+        self.estilo_mano.cambiado.connect(lambda i: self._poner_mano("estilo", ESTILOS[i][0]))
+        capa.addWidget(fila(tr("Estilo"), self.estilo_mano,
+                            tr("Cristal: una silueta ligera, sin píxeles de la cámara. Real: tu mano recortada. "
+                               "Esqueleto o solo un puntero en la punta del índice."), apilar=True))
+        self.vista_mano = VistaMano(self.op_mano)
+        capa.addWidget(self.vista_mano)
+        # Estilo «real»: el modelo de segmentación y su consumo
+        self.fila_real = QWidget()
+        capa_real = QVBoxLayout(self.fila_real)
+        capa_real.setContentsMargins(0, 2, 0, 2)
+        capa_real.setSpacing(6)
+        self.texto_real = QLabel(objectName="secundario", wordWrap=True)
+        capa_real.addWidget(self.texto_real)
+        self.boton_descargar = Boton(tr("Descargar el modelo (244 KB)"), "download")
+        self.boton_descargar.setToolTip(tr("Modelo oficial de MediaPipe, desde la web de Google. Se comprueba su "
+                                           "huella SHA-256 antes de usarlo."))
+        self.boton_descargar.clicked.connect(self._descargar_modelo)
+        capa_real.addWidget(self.boton_descargar, alignment=Qt.AlignLeft)
+        capa.addWidget(self.fila_real)
+
+        self.opacidad_mano = Deslizador(0.2, 1.0, 0.05, "{:.0%}", nombre_accesible=tr("Opacidad de la mano"))
+        self.opacidad_mano.cambiado.connect(lambda v: self._poner_mano("opacidad", v))
+        capa.addWidget(fila(tr("Opacidad"), self.opacidad_mano, apilar=True))
+        self.tamano_mano = Deslizador(0.6, 1.6, 0.05, "{:.0%}", nombre_accesible=tr("Tamaño de la mano"))
+        self.tamano_mano.cambiado.connect(lambda v: self._poner_mano("tamano", v))
+        capa.addWidget(fila(tr("Tamaño"), self.tamano_mano, apilar=True))
+        self.brillo_mano = Deslizador(0.0, 1.0, 0.05, "{:.0%}", nombre_accesible=tr("Brillo de la mano"))
+        self.brillo_mano.cambiado.connect(lambda v: self._poner_mano("brillo", v))
+        capa.addWidget(fila(tr("Brillo"), self.brillo_mano, tr("Resplandor alrededor de la mano y de la estela."),
+                            apilar=True))
+        colores = QWidget()
+        capa_colores = QHBoxLayout(colores)
+        capa_colores.setContentsMargins(0, 0, 0, 0)
+        self.muestra_tinte = MuestraColor("#888888", tr("Color de la mano"))
+        self.muestra_tinte.setCheckable(False)
+        self.muestra_tinte.clicked.connect(self._elegir_tinte)
+        self.boton_tinte = Boton(tr("Usar el color principal"), "rotate-ccw", "boton_plano")
+        self.boton_tinte.clicked.connect(lambda: self._poner_mano("tinte", ""))
+        capa_colores.addWidget(self.muestra_tinte)
+        capa_colores.addWidget(self.boton_tinte)
+        capa_colores.addStretch(1)
+        capa.addWidget(fila(tr("Color"), colores, apilar=True))
+        self.estela_mano = Interruptor(nombre_accesible=tr("Estela"))
+        self.estela_mano.toggled.connect(lambda si: self._poner_mano("estela", si))
+        capa.addWidget(fila(tr("Estela"), self.estela_mano, tr("Rastro de luz detrás de la punta del índice al moverla.")))
+        self.espejo_mano = Interruptor(nombre_accesible=tr("Como en un espejo"))
+        self.espejo_mano.toggled.connect(lambda si: self._poner_mano("espejo", si))
+        capa.addWidget(fila(tr("Como en un espejo"), self.espejo_mano,
+                            tr("Desactivado, la mano se ve al revés (como la vería otra persona).")))
+        return panel
+
+    def _poner_mano(self, clave, valor):
+        self.op_mano[clave] = valor
+        self._actualizar_mano()
+        self.mano_cambiada.emit()
+        self.cambiado.emit()
+
+    def _actualizar_mano(self):
+        """Vista previa, color y estado del estilo «real»."""
+        from motor.segmentacion import modelo_listo
+        op = self.op_mano
+        self.vista_mano.update()
+        self.muestra_tinte.color = op.get("tinte") or TEMA.acento
+        self.muestra_tinte.update()
+        self.boton_tinte.setEnabled(bool(op.get("tinte")))
+        real = op["estilo"] == "real"
+        self.fila_real.setVisible(real)
+        if not real:
+            return
+        descargando = self.descarga is not None and self.descarga.isRunning()
+        listo = not descargando and modelo_listo()
+        self.boton_descargar.setVisible(not listo)
+        self.boton_descargar.setEnabled(not descargando)
+        if listo:
+            self.texto_real.setText(tr("Gasta más CPU que el cristal (unos 13 ms más por fotograma): si el "
+                                       "equipo va justo, usa Cristal."))
+        elif not descargando:
+            self.texto_real.setText(tr("Necesita el modelo de segmentación de MediaPipe. Mientras no esté, se "
+                                       "ve la mano de cristal."))
+
+    def _descargar_modelo(self):
+        self.descarga = DescargaModelo(self)
+        self.descarga.progreso.connect(
+            lambda v: self.texto_real.setText(tr("Descargando… {p}", p=f"{v:.0%}")))
+        self.descarga.terminado.connect(self._fin_descarga)
+        self.texto_real.setText(tr("Descargando…"))
+        self.descarga.start()
+        self._actualizar_mano()
+
+    def _fin_descarga(self, bien, error):
+        self._actualizar_mano()
+        if bien:
+            self.mano_cambiada.emit()   # el modo pantalla ya puede recortar
+        else:
+            self.texto_real.setText(tr("No se ha podido descargar el modelo: {error}", error=error))
+            self.boton_descargar.setText(tr("Reintentar la descarga"))
+
+    def _elegir_tinte(self):
+        color = QColorDialog.getColor(QColor(self.op_mano.get("tinte") or TEMA.acento), self, tr("Color de la mano"))
+        if color.isValid():
+            self._poner_mano("tinte", color.name())
+
     def _panel_vista(self):
         panel, capa = panel_con_capa(titulo=tr("Vista flotante"), espacio=4)
         self.vista = Interruptor(nombre_accesible=tr("Mostrar la vista flotante"))
@@ -226,6 +340,19 @@ class PantallaApariencia(QWidget):
         self.posicion_aviso.poner(posiciones.index(i["posicion_aviso"]) if i["posicion_aviso"] in posiciones else 1, animar=False)
         self.tamano.poner(i["tamano_vista"])
         self.duracion.poner(i["duracion_aviso"])
+        op = self.op_mano
+        estilos = [e for e, _ in ESTILOS]
+        self.estilo_mano.poner(estilos.index(op["estilo"]) if op["estilo"] in estilos else 0, animar=False)
+        for control, clave in ((self.opacidad_mano, "opacidad"), (self.tamano_mano, "tamano"),
+                               (self.brillo_mano, "brillo")):
+            control.blockSignals(True)
+            control.poner(op[clave])
+            control.blockSignals(False)
+        for interruptor, clave in ((self.estela_mano, "estela"), (self.espejo_mano, "espejo")):
+            interruptor.blockSignals(True)
+            interruptor.setChecked(bool(op[clave]))
+            interruptor.blockSignals(False)
+        self._actualizar_mano()
         self.aplicar_tema()
 
     def _poner(self, clave, valor, repintar=False):
@@ -249,6 +376,8 @@ class PantallaApariencia(QWidget):
 
     def aplicar_tema(self):
         """Lo que depende del estado real (p. ej. lo que Windows no permite)."""
+        if hasattr(self, "vista_mano"):
+            self._actualizar_mano()
         self.fila_fondo.setEnabled(TEMA.tipo_fondo == "nativo")
         self.fondo_animado.setEnabled(TEMA.animaciones and not TEMA.reducida)
         self.avanzados.setEnabled(not TEMA.reducida)

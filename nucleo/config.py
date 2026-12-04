@@ -17,7 +17,7 @@ RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
 RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
-VERSION = 6
+VERSION = 7
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -123,17 +123,27 @@ POR_DEFECTO = {
         "modo_pantalla": "<ctrl>+<alt>+m",   # entrar/salir del modo pantalla (experimental)
         "deshacer": "<ctrl>+<alt>+z",        # deshacer la última acción reversible
         "chuleta": "<ctrl>+<alt>+h",         # ver todos tus gestos activos
+        "mostrar_mano": "<ctrl>+<alt>+o",    # mostrar u ocultar la mano proyectada del modo pantalla
     },
     # Acciones creadas por el usuario: varios pasos seguidos (página Acciones)
     "acciones_propias": [],
     # Modo pantalla (experimental): la mano mueve el ratón y pellizcar hace clic
     "modo_pantalla": {
-        "opacidad": 0.28,        # cuánto se ve tu imagen sobre la pantalla (0-1)
         "suavizado": 0.5,        # 0 = puntero muy rápido pero tembloroso; 1 = muy suave
         "margen": 0.18,          # parte del borde de la cámara que no se usa (llegar a las esquinas)
-        "esqueleto": True,
+        "zona": None,            # zona de la cámara calibrada [x0, y0, x1, y1] (None = según el margen)
+        "monitor": "",           # pantalla donde se proyecta ("" = la principal)
         "clic_derecho": True,    # pulgar + corazón = clic derecho
-        "scroll": True,          # pellizco con pulgar + anular y mover = scroll
+        "scroll": True,          # índice y corazón estirados = scroll
+        # La mano proyectada sobre el escritorio (Apariencia → Mano en el modo pantalla)
+        "estilo": "cristal",     # "cristal", "real" (recortada), "esqueleto" o "puntero"
+        "mano_visible": True,    # se muestra (atajo para mostrarla u ocultarla)
+        "opacidad": 0.9,         # de la mano proyectada (0-1)
+        "tamano": 1.0,           # escala de la mano
+        "tinte": "",             # color ("" = el principal)
+        "brillo": 0.6,           # resplandor alrededor de la mano (0-1)
+        "estela": True,          # estela de la punta del índice al moverla
+        "espejo": True,          # la mano como en un espejo (lo natural)
     },
     # Resolución: 1280x720 (más precisión con la mano lejos) o 640x480 (menos CPU)
     "camara": {"indice": 0, "fps": 30, "ancho": 1280, "alto": 720},
@@ -224,6 +234,13 @@ def completar(config):
         if antigua is not None:
             config["deteccion"]["confianza_deteccion"] = antigua
         config["version"] = 6
+    # Versión 7: el modo pantalla ya no enseña tu imagen, solo la mano. "opacidad" pasa a ser
+    # la de la mano (antes, la de toda la imagen: un 28 %) y "esqueleto" pasa a ser un estilo
+    if config["version"] < 7:
+        modo = config["modo_pantalla"]
+        modo["opacidad"] = POR_DEFECTO["modo_pantalla"]["opacidad"]
+        modo.pop("esqueleto", None)
+        config["version"] = 7
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:

@@ -97,9 +97,22 @@ def zona_util(margen):
     return x0, y0, x1, y1
 
 
+ZONA_MINIMA = 0.15   # una zona calibrada más estrecha que esto (fracción de la imagen) no vale
+
+
+def zona_activa(opciones):
+    """(x0, y0, x1, y1) de la cámara que se estira a toda la pantalla: la calibrada (Modo
+    pantalla → Calibrar) o, si no hay, la zona útil automática según el margen."""
+    zona = opciones.get("zona")
+    if zona and len(zona) == 4 and zona[2] - zona[0] >= ZONA_MINIMA and zona[3] - zona[1] >= ZONA_MINIMA:
+        return tuple(zona)
+    return zona_util(opciones["margen"])
+
+
 def a_pantalla(x, y, ancho, alto, margen):
-    """Coordenadas de la cámara (0-1, ya en espejo) -> píxeles de pantalla."""
-    x0, y0, x1, y1 = zona_util(margen)
+    """Coordenadas de la cámara (0-1, ya en espejo) -> píxeles de pantalla. `margen`: el
+    margen de la zona útil automática, o directamente la zona (x0, y0, x1, y1)."""
+    x0, y0, x1, y1 = margen if isinstance(margen, tuple) else zona_util(margen)
     u = min(1.0, max(0.0, (x - x0) / (x1 - x0)))
     v = min(1.0, max(0.0, (y - y0) / (y1 - y0)))
     return u * (ancho - 1), v * (alto - 1)
@@ -179,7 +192,7 @@ class ControlPuntero:
         # Posición del puntero (filtrada) a partir del nudillo del índice
         fx = self.filtro_x.filtrar(puntos[ANCLA][0], ahora)
         fy = self.filtro_y.filtrar(puntos[ANCLA][1], ahora)
-        destino = a_pantalla(fx, fy, self.ancho, self.alto, self.opciones["margen"])
+        destino = a_pantalla(fx, fy, self.ancho, self.alto, zona_activa(self.opciones))
 
         # ¿Con qué dedo pellizca el pulgar? El más cercano (las puntas del índice y el corazón
         # están juntas: al tocar una con el pulgar, la otra también queda cerca)

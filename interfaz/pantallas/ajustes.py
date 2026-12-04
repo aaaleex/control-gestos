@@ -63,6 +63,7 @@ class PantallaAjustes(QWidget):
         self.atajo_alternar = CapturaAtajo(config["atajos"]["activar_desactivar"])
         self.atajo_salir = CapturaAtajo(config["atajos"]["salir"])
         self.atajo_modo = CapturaAtajo(config["atajos"]["modo_pantalla"])
+        self.atajo_mano = CapturaAtajo(config["atajos"]["mostrar_mano"])
         self.atajo_deshacer = CapturaAtajo(config["atajos"]["deshacer"])
         self.atajo_chuleta = CapturaAtajo(config["atajos"]["chuleta"])
         self.error_atajo = QLabel(objectName="aviso")
@@ -71,6 +72,7 @@ class PantallaAjustes(QWidget):
         f.addRow(tr("Activar / desactivar"), self.atajo_alternar)
         f.addRow(tr("Salir del programa"), self.atajo_salir)
         f.addRow(tr("Modo pantalla"), self.atajo_modo)
+        f.addRow(tr("Mostrar u ocultar la mano"), self.atajo_mano)
         f.addRow(tr("Deshacer la última acción"), self.atajo_deshacer)
         f.addRow(tr("Ver mis gestos (chuleta)"), self.atajo_chuleta)
         f.addRow(self.error_atajo)
@@ -252,7 +254,8 @@ class PantallaAjustes(QWidget):
 
         self.cargar()
         for captura, clave in ((self.atajo_alternar, "activar_desactivar"), (self.atajo_salir, "salir"),
-                               (self.atajo_modo, "modo_pantalla"), (self.atajo_deshacer, "deshacer"),
+                               (self.atajo_modo, "modo_pantalla"), (self.atajo_mano, "mostrar_mano"),
+                               (self.atajo_deshacer, "deshacer"),
                                (self.atajo_chuleta, "chuleta")):
             captura.capturando.connect(self.pausar_atajos)
             captura.capturado.connect(lambda texto, c=clave: self._poner_atajo(c, texto))
@@ -289,6 +292,7 @@ class PantallaAjustes(QWidget):
         self.atajo_alternar.poner(c["atajos"]["activar_desactivar"])
         self.atajo_salir.poner(c["atajos"]["salir"])
         self.atajo_modo.poner(c["atajos"]["modo_pantalla"])
+        self.atajo_mano.poner(c["atajos"]["mostrar_mano"])
         self.atajo_deshacer.poner(c["atajos"]["deshacer"])
         self.atajo_chuleta.poner(c["atajos"]["chuleta"])
         self.camara.setCurrentIndex(max(0, self.camara.findData(c["camara"]["indice"])))

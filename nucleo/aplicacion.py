@@ -63,6 +63,7 @@ class Aplicacion(QObject):
     atajo_alternar = Signal()
     atajo_salir = Signal()
     atajo_modo = Signal()
+    atajo_mano = Signal()
     atajo_deshacer = Signal()
     atajo_chuleta = Signal()
 
@@ -160,9 +161,11 @@ class Aplicacion(QObject):
         h.camara_encendida.connect(tutorial.al_cambiar_camara)
         h.error.connect(tutorial.al_error)
         # Modo pantalla
-        h.fotograma.connect(self.modo.al_fotograma)
+        # (sin imagen de la cámara: solo la mano; recortada solo si se pide ese estilo)
         h.mano.connect(self.modo.al_mano)
         h.esqueletos.connect(self.modo.al_esqueletos)
+        h.recorte.connect(self.modo.al_recorte)
+        self.modo.recorte_pedido.connect(lambda si: setattr(self.hilo, "recortar", si))
         h.camara_encendida.connect(lambda encendida: encendida or self.modo.desactivar())
 
     def _conectar_paginas(self):
@@ -200,6 +203,11 @@ class Aplicacion(QObject):
 
         v.modo_pantalla.alternar.connect(self.modo.alternar)
         v.modo_pantalla.cambiado.connect(guardar)
+        v.modo_pantalla.opciones_cambiadas.connect(self.modo.opciones_cambiadas)
+        v.modo_pantalla.calibrar.connect(self.modo.calibrar)
+        v.modo_pantalla.cancelar_calibracion.connect(self.modo.cancelar_calibracion)
+        self.modo.calibracion_cambiada.connect(v.modo_pantalla.mostrar_calibracion)
+        v.apariencia.mano_cambiada.connect(self.modo.opciones_cambiadas)
         self.modo.cambiado.connect(self.al_cambiar_modo)
         self.modo.pedir_camara.connect(self.camara_para_modo)
 
@@ -229,6 +237,7 @@ class Aplicacion(QObject):
         self.atajo_alternar.connect(self.alternar)
         self.atajo_salir.connect(self.salir)
         self.atajo_modo.connect(self.modo.alternar)
+        self.atajo_mano.connect(self.alternar_mano)
         self.atajo_deshacer.connect(self.deshacer_ultima)
         self.atajo_chuleta.connect(self.abrir_chuleta)
         self.bandeja.pedir_chuleta.connect(self.abrir_chuleta)
@@ -272,6 +281,7 @@ class Aplicacion(QObject):
                 atajos["activar_desactivar"]: self.atajo_alternar.emit,
                 atajos["salir"]: self.atajo_salir.emit,
                 atajos["modo_pantalla"]: self.atajo_modo.emit,
+                atajos["mostrar_mano"]: self.atajo_mano.emit,
                 atajos["deshacer"]: self.atajo_deshacer.emit,
                 atajos["chuleta"]: self.atajo_chuleta.emit,
             })
@@ -497,8 +507,17 @@ class Aplicacion(QObject):
     def camara_para_modo(self, encender):
         self.camara_para("modo", encender)
 
+    def alternar_mano(self):
+        """Atajo: mostrar u ocultar la mano proyectada del modo pantalla."""
+        if not self.modo.activo:
+            return
+        visible = self.modo.alternar_mano()
+        atajo = legible(self.config["atajos"]["mostrar_mano"])
+        self.aviso.mostrar(tr("Mano visible") if visible else tr("Mano oculta"),
+                           tr("{atajo} para mostrarla u ocultarla", atajo=atajo), "eye")
+        configuracion.guardar(self.config)
+
     def al_cambiar_modo(self, activo):
-        self.hilo.forzar_imagen = activo
         self.ventana.modo_pantalla.mostrar_activo(activo)
         self.actualizar_bandeja()
         log.info("Modo pantalla %s", "ACTIVADO" if activo else "desactivado")

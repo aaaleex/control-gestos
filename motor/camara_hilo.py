@@ -39,6 +39,10 @@ class HiloCamara(QThread):
     esqueletos = Signal(list)
     # Una vez por segundo: {"fps", "latencia_ms", "confianza", "con_mano", "perdidas", "rechazados"}
     diagnostico = Signal(dict)
+    # Estilo «mano real recortada» del modo pantalla: {"mano", "imagen" (QImage con
+    # transparencia), "rect" (x0, y0, x1, y1 normalizado), "ancla" (nudillo del índice),
+    # "aspecto"}, o None si no hay mano. Solo mientras `recortar` está activado
+    recorte = Signal(object)
     gesto_disparado = Signal(str)     # id del gesto que se ha completado
     camara_encendida = Signal(bool)   # estado real de la cámara
     error = Signal(str)
@@ -50,8 +54,8 @@ class HiloCamara(QThread):
         self._salir = False
         self._reiniciar = False
         self._despertar = threading.Event()
-        self.forzar_imagen = False  # alguien necesita la imagen aunque Inicio no la muestre
         self.resolucion_real = None  # (ancho, alto) que da de verdad la cámara abierta
+        self.recortar = False        # el modo pantalla pide la mano real recortada
 
     # ---- Llamadas desde la interfaz ----
 
@@ -119,6 +123,7 @@ class HiloCamara(QThread):
         fotogramas, inicio_fps, fps = 0, time.monotonic(), 0.0
         negro_desde, aviso_negro = None, False
         habia_esqueleto = False
+        recortador, habia_recorte = None, False
 
         try:
             while self._activo and not self._salir and not self._reiniciar:
@@ -168,12 +173,21 @@ class HiloCamara(QThread):
                     "fps": fps,
                 })
 
-                if interfaz["mostrar_camara"] or self.forzar_imagen:
+                if interfaz["mostrar_camara"]:
                     # El fotograma ya viene en RGB (el mismo que ha analizado MediaPipe).
                     # .copy(): la imagen debe tener sus propios datos al cruzar de hilo
                     alto, ancho = fotograma.shape[:2]
                     imagen = QImage(fotograma.data, ancho, alto, 3 * ancho, QImage.Format_RGB888).copy()
                     self.fotograma.emit(imagen)
+
+                # Mano real recortada (modo pantalla). Se crea al pedirla por primera vez
+                if self.recortar and recortador is None:
+                    recortador = self._crear_recortador()
+                if self.recortar and recortador is not None:
+                    datos = self._recortar(recortador, fotograma, principal, lectura, capturado)
+                    if datos or habia_recorte:
+                        self.recorte.emit(datos)
+                    habia_recorte = datos is not None
 
                 # Diagnóstico: latencia = desde que la cámara capturó hasta aquí
                 diagnostico.fotograma(ahora, time.monotonic() - capturado, lecturas, eventos)
@@ -181,8 +195,31 @@ class HiloCamara(QThread):
                 if resumen:
                     self.diagnostico.emit(resumen)
         finally:
+            if recortador is not None:
+                recortador.cerrar()
             reconocedor.cerrar_camara()
             if not self._reiniciar or self._salir:
                 # (si solo se está reiniciando, sigue activo y se vuelve a abrir enseguida)
                 self._activo = False
                 self.camara_encendida.emit(False)
+
+    def _crear_recortador(self):
+        try:
+            from motor.segmentacion import Recortador
+            return Recortador()
+        except Exception as error:   # falta el modelo, o MediaPipe no puede cargarlo
+            self.recortar = False
+            self.error.emit(f"No se puede recortar la mano: {error}")
+            return None
+
+    def _recortar(self, recortador, fotograma, mano, lectura, capturado):
+        if lectura is None:
+            return None
+        resultado = recortador.recortar(fotograma, lectura["puntos"], int(capturado * 1000))
+        if resultado is None:
+            return None
+        rgba, rect = resultado
+        alto, ancho = rgba.shape[:2]
+        imagen = QImage(rgba.data, ancho, alto, 4 * ancho, QImage.Format_RGBA8888).copy()
+        return {"mano": mano, "imagen": imagen, "rect": rect, "ancla": tuple(lectura["puntos"][5][:2]),
+                "aspecto": lectura.get("aspecto", 16 / 9)}
