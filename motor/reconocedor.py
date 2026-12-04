@@ -68,6 +68,8 @@ class Reconocedor:
         self.modelo = vision.GestureRecognizer.create_from_options(opciones)
 
         self.camara = None
+        self.ajuste_pedido = None   # cambios de exposición/brillo/zoom pendientes
+        self.ajuste_hecho = None
         self.hilo = None
         self.ultimo_fotograma = None   # (fotograma, instante de la captura)
         self.hay_nuevo = threading.Event()
@@ -101,12 +103,54 @@ class Reconocedor:
         self.resolucion_real = (int(self.camara.get(cv2.CAP_PROP_FRAME_WIDTH)),
                                 int(self.camara.get(cv2.CAP_PROP_FRAME_HEIGHT)))
 
+        self.ajuste_pedido = None
+        self.ajuste_hecho = None
         self.capturando = True
         self.hilo = threading.Thread(target=self._bucle_captura, daemon=True)
         self.hilo.start()
 
+    # Propiedades de la cámara que se pueden intentar ajustar (si el controlador lo permite)
+    PROPIEDADES = {"exposicion": cv2.CAP_PROP_EXPOSURE, "brillo": cv2.CAP_PROP_BRIGHTNESS,
+                   "zoom": cv2.CAP_PROP_ZOOM}
+
+    def ajustar_camara(self, cambios):
+        """Pide cambios (p. ej. {"exposicion": +1, "zoom": -1}); se aplican en el hilo de captura
+        entre dos fotogramas. El resultado queda en `self.ajuste_hecho`: {propiedad: True/False}."""
+        self.ajuste_pedido = dict(cambios)
+
+    def _aplicar_ajuste(self):
+        cambios, self.ajuste_pedido = self.ajuste_pedido, None
+        hecho = {}
+        if cambios.get("exposicion"):
+            # Exposición manual en DirectShow: 0,25 = manual, 0,75 = automática
+            self.camara.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
+        for clave, paso in cambios.items():
+            propiedad = self.PROPIEDADES.get(clave)
+            if propiedad is None:
+                continue
+            antes = self.camara.get(propiedad)
+            if clave == "exposicion":
+                nuevo = antes + paso          # la exposición va en pasos enteros (log2 de segundos)
+            elif clave == "zoom":
+                nuevo = max(0, antes + paso * 10)
+            else:
+                nuevo = antes + paso * 16
+            hecho[clave] = bool(self.camara.set(propiedad, nuevo)) and self.camara.get(propiedad) != antes
+        self.ajuste_hecho = hecho
+
+    def restablecer_camara(self):
+        """Vuelve a la exposición automática."""
+        self.ajustar_camara({"automatica": 1})
+
     def _bucle_captura(self):
         while self.capturando:
+            if self.ajuste_pedido:
+                if self.ajuste_pedido.get("automatica"):
+                    self.ajuste_pedido = None
+                    self.camara.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.75)
+                    self.ajuste_hecho = {"automatica": True}
+                else:
+                    self._aplicar_ajuste()
             ok, fotograma = self.camara.read()
             if not ok:
                 time.sleep(0.01)

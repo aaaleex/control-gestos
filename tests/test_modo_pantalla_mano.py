@@ -35,12 +35,12 @@ def test_sin_recorte_salvo_con_la_mano_real(modo, monkeypatch):
     monkeypatch.setattr(segmentacion, "modelo_listo", lambda: True)
     modo.config["modo_pantalla"]["estilo"] = "cristal"
     modo.opciones_cambiadas()
-    assert modo.superposicion.isVisible() and modo.pedidos[-1] is False   # cristal: sin recorte
+    assert modo.superposicion.visible() and modo.pedidos[-1] is False   # cristal: sin recorte
     modo.config["modo_pantalla"]["estilo"] = "real"
     modo.opciones_cambiadas()
     assert modo.pedidos[-1] is True
     modo.desactivar()
-    assert not modo.superposicion.isVisible() and modo.pedidos[-1] is False
+    assert not modo.superposicion.visible() and modo.pedidos[-1] is False
 
 
 def test_ocultar_la_mano_no_gasta(modo, monkeypatch):
@@ -50,10 +50,10 @@ def test_ocultar_la_mano_no_gasta(modo, monkeypatch):
     modo.activar()
     assert modo.alternar_mano() is False
     s = modo.superposicion
-    assert not s.isVisible() and not s._temporizador.isActive() and modo.pedidos[-1] is False
+    assert not s.visible() and not s._temporizador.isActive() and modo.pedidos[-1] is False
     modo.al_esqueletos([{"mano": "derecha", "puntos": [(0.5, 0.5, 0.0)] * 21, "opacidad": 1.0}])
     assert not s.interpolador.animando(10**9)   # oculta: ni siquiera guarda los datos
-    assert modo.alternar_mano() is True and s.isVisible()
+    assert modo.alternar_mano() is True and s.visible()
 
 
 def test_calibrar_guarda_la_zona(modo):
@@ -61,7 +61,7 @@ def test_calibrar_guarda_la_zona(modo):
     assert modo.activo and modo.calibrador is not None
     estados = []
     modo.calibracion_cambiada.connect(estados.append)
-    # Terminar de calibrar como si la mano hubiera marcado las dos esquinas
+    # Terminar de calibrar como si la mano hubiera marcado las cuatro esquinas
     modo.calibrador.zona = (0.2, 0.25, 0.8, 0.75)
     modo._fin_calibracion("terminado")
     assert modo.config["modo_pantalla"]["zona"] == [0.2, 0.25, 0.8, 0.75]
@@ -84,11 +84,11 @@ def test_pinta_el_puntero_y_la_calibracion_del_pellizco(modo):
         if estado == "pulsado":
             s.pellizco()
         s._paso()
-        assert not s.grab().isNull()
+        assert all(not v.grab().isNull() for v in s.superposiciones.values())
     modo.calibrar_pellizco()
     assert s.calib_pellizco is not None
     s._paso()
-    assert not s.grab().isNull()
+    assert all(not v.grab().isNull() for v in s.superposiciones.values())
     modo.cancelar_calibracion_pellizco()
     assert s.calib_pellizco is None and modo.calibrador_pellizco is None
 

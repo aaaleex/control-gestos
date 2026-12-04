@@ -19,7 +19,7 @@ RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
 RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
-VERSION = 7
+VERSION = 8
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -126,6 +126,7 @@ POR_DEFECTO = {
         "deshacer": "<ctrl>+<alt>+z",        # deshacer la última acción reversible
         "chuleta": "<ctrl>+<alt>+h",         # ver todos tus gestos activos
         "mostrar_mano": "<ctrl>+<alt>+o",    # mostrar u ocultar la mano proyectada del modo pantalla
+        "pantalla_siguiente": "<ctrl>+<alt>+n",   # modo pantalla «seguir»: pasar al siguiente monitor
     },
     # Acciones creadas por el usuario: varios pasos seguidos (página Acciones)
     "acciones_propias": [],
@@ -134,7 +135,17 @@ POR_DEFECTO = {
         "suavizado": 0.5,        # 0 = puntero muy rápido pero tembloroso; 1 = muy suave
         "margen": 0.18,          # parte del borde de la cámara que no se usa (llegar a las esquinas)
         "zona": None,            # zona de la cámara calibrada [x0, y0, x1, y1] (None = según el margen)
-        "monitor": "",           # pantalla donde se proyecta ("" = la principal)
+        "monitor": "",           # pantalla elegida (modos «una» y «seguir»; "" = la principal)
+        # Varios monitores: "escritorio" (todos), "una" (solo `monitor`) o "seguir" (uno cada vez)
+        "mapeo": "escritorio",
+        "monitores_apagados": [],   # monitores donde no va la mano (casillas del mapa)
+        "distribuciones": {},       # ajustes de arriba guardados por distribución de monitores
+        # Tamaño de la mano dibujada: fracción del alto del monitor (muñeca a punta del corazón).
+        # Fijo: no cambia al acercar o alejar la mano de la cámara (salvo con escalar_distancia)
+        "tamano_mano": 0.09,
+        "escalar_distancia": False,
+        "refraccion": False,     # mano de cristal con refracción del escritorio (GPU; opcional)
+        "perfiles_camara": {},   # zona, espejo y pellizco guardados por cámara
         "clic_derecho": True,    # pulgar + corazón = clic derecho
         "scroll": True,          # índice y corazón estirados = scroll
         # La mano proyectada sobre el escritorio (Apariencia → Mano en el modo pantalla)
@@ -264,6 +275,12 @@ def completar(config):
         modo["opacidad"] = POR_DEFECTO["modo_pantalla"]["opacidad"]
         modo.pop("esqueleto", None)
         config["version"] = 7
+    # Versión 8: la mano del modo pantalla pasa a tener un tamaño fijo y pequeño (el 9 % del
+    # alto de la pantalla) en vez de depender de la distancia a la cámara; la zona automática
+    # vuelve a calcularse (las calibradas de 2 esquinas siguen valiendo)
+    if config["version"] < 8:
+        config["modo_pantalla"]["tamano_mano"] = 0.09
+        config["version"] = 8
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:

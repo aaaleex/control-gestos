@@ -87,16 +87,19 @@ def calibrar(calibrador, punto, desde, segundos=1.2, paso=1 / 30):
     return estado, t
 
 
-def test_calibrar_con_dos_esquinas():
+def test_calibrar_con_cuatro_esquinas():
     c = Calibrador(0.0)
     estado, t = calibrar(c, (0.25, 0.2), 0.0)
-    assert estado["paso"] == 1 and estado["esquina"] == "abajo_derecha"
+    assert estado["paso"] == 1 and estado["esquina"] == "arriba_derecha"
     # Mientras sigue en la primera esquina no cuenta como segunda
     estado, t = calibrar(c, (0.25, 0.2), t)
     assert estado["paso"] == 1
+    estado, t = calibrar(c, (0.78, 0.22), t)
     estado, t = calibrar(c, (0.75, 0.7), t)
+    assert estado["paso"] == 3 and estado["esquina"] == "abajo_izquierda"
+    estado, t = calibrar(c, (0.27, 0.68), t)
     assert estado["estado"] == "terminado"
-    assert estado["zona"] == pytest.approx((0.25, 0.2, 0.75, 0.7))
+    assert estado["zona"] == pytest.approx((0.25, 0.2, 0.78, 0.7))
 
 
 def test_calibrar_exige_quietud_y_sin_mano_no_avanza():

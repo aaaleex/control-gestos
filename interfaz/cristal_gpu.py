@@ -101,7 +101,8 @@ class CapaCristalGPU:
             self.vista.setScreen(pantalla)
             self.vista.show()
             excluir_de_captura(self.vista.winId())
-        self._monitor = pantalla.name()
+        from sistema.pantallas import dispositivo
+        self._monitor = dispositivo(pantalla)   # el nombre de Windows (el de Qt puede ser otro)
         self.poner_captura(capturar)
         return True
 

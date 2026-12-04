@@ -79,6 +79,7 @@ def textos():
         "interfaz/asistente_gesto.py": {"PASOS", "TIPOS", "DESCRIPCION_TIPOS", "MANOS"},
         "interfaz/superposiciones/tutorial.py": {"PASOS"},
         "interfaz/bandeja.py": {"TEXTOS_ESTADO"},
+        "motor/calidad_imagen.py": {"CONSEJOS"},
     }
     for archivo, nombres in datos_interfaz.items():
         claves.update(t for t in _cadenas_de(RAIZ / archivo, nombres) if _parece_texto(t) or t[:1].isupper())

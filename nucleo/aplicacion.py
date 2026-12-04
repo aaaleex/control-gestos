@@ -37,6 +37,7 @@ from servicios.copias import Copias
 from servicios.deshacer import Deshacer
 from servicios.estadisticas import Estadisticas
 from interfaz.idioma import nombre_accion, nombre_gesto, tr
+from nucleo import perfiles_camara
 
 NOMBRE_INSTANCIA = instancia.NOMBRE
 RUTA_LOG = configuracion.CARPETA_DATOS / "control-gestos.log"
@@ -64,6 +65,7 @@ class Aplicacion(QObject):
     atajo_salir = Signal()
     atajo_modo = Signal()
     atajo_mano = Signal()
+    atajo_siguiente = Signal()
     atajo_deshacer = Signal()
     atajo_chuleta = Signal()
 
@@ -172,6 +174,13 @@ class Aplicacion(QObject):
         h.recorte.connect(self.modo.al_recorte)
         self.modo.recorte_pedido.connect(lambda si: setattr(self.hilo, "recortar", si))
         h.camara_encendida.connect(lambda encendida: encendida or self.modo.desactivar())
+        # Página Modo pantalla: imagen con la zona, distancia de la mano y calidad de la imagen
+        pagina = self.ventana.modo_pantalla
+        h.mano.connect(pagina.al_mano)
+        h.fotograma.connect(pagina.al_fotograma)
+        h.calidad_imagen.connect(pagina.al_calidad_imagen)
+        h.camara_ajustada.connect(pagina.camara_ajustada)
+        h.camara_encendida.connect(lambda encendida: encendida and self._perfil_camara())
 
     def _conectar_paginas(self):
         guardar = self.temporizador_guardar.start
@@ -207,7 +216,9 @@ class Aplicacion(QObject):
         v.acciones.pausar_atajos.connect(self.pausar_atajos)
 
         v.modo_pantalla.alternar.connect(self.modo.alternar)
+        v.modo_pantalla.ajustar_camara.connect(self.hilo.ajustar_camara)
         v.modo_pantalla.cambiado.connect(guardar)
+        v.modo_pantalla.cambiado.connect(lambda: perfiles_camara.guardar(self.config["modo_pantalla"]))
         v.modo_pantalla.opciones_cambiadas.connect(self.modo.opciones_cambiadas)
         v.modo_pantalla.calibrar.connect(self.modo.calibrar)
         v.modo_pantalla.cancelar_calibracion.connect(self.modo.cancelar_calibracion)
@@ -253,6 +264,7 @@ class Aplicacion(QObject):
         self.atajo_salir.connect(self.salir)
         self.atajo_modo.connect(self.modo.alternar)
         self.atajo_mano.connect(self.alternar_mano)
+        self.atajo_siguiente.connect(self.modo.siguiente_pantalla)
         self.atajo_deshacer.connect(self.deshacer_ultima)
         self.atajo_chuleta.connect(self.abrir_chuleta)
         self.bandeja.pedir_chuleta.connect(self.abrir_chuleta)
@@ -302,6 +314,7 @@ class Aplicacion(QObject):
                 atajos["salir"]: self.atajo_salir.emit,
                 atajos["modo_pantalla"]: self.atajo_modo.emit,
                 atajos["mostrar_mano"]: self.atajo_mano.emit,
+                atajos["pantalla_siguiente"]: self.atajo_siguiente.emit,
                 atajos["deshacer"]: self.atajo_deshacer.emit,
                 atajos["chuleta"]: self.atajo_chuleta.emit,
             })
@@ -551,6 +564,17 @@ class Aplicacion(QObject):
         self.ventana.pantallas_cambiadas()
         if hasattr(self.modo, "pantallas_cambiadas"):
             self.modo.pantallas_cambiadas()
+
+    def _perfil_camara(self):
+        """Cámara abierta: recupera su zona, espejo y pellizco (o los apunta, si es nueva)."""
+        op = self.config["modo_pantalla"]
+        nombre = perfiles_camara.clave(self.config["camara"]["indice"], self.hilo.resolucion_real)
+        recuperado = perfiles_camara.aplicar(op, nombre)
+        pagina = self.ventana.modo_pantalla
+        pagina.mostrar_zona()
+        pagina.mostrar_perfil(tr("Perfil de esta cámara ({nombre}): {estado}.", nombre=nombre,
+                                 estado=tr("recuperado") if recuperado else tr("nuevo")))
+        self.modo.opciones_cambiadas()
 
     def al_cambiar_modo(self, activo):
         self.ventana.modo_pantalla.mostrar_activo(activo)

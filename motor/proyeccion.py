@@ -56,17 +56,19 @@ def caja(puntos, margen=0.0):
 
 
 class Calibrador:
-    """Calibrar la zona: señalar con la mano la esquina de arriba a la izquierda y luego la
-    de abajo a la derecha, manteniéndola quieta un momento en cada una.
+    """Calibrar la zona: llevar la mano a las cuatro esquinas que te resulten cómodas
+    (arriba a la izquierda, arriba a la derecha, abajo a la derecha y abajo a la izquierda),
+    quieta un momento en cada una. La zona es el rectángulo que las abarca: esa parte de la
+    imagen de la cámara pasa a ser todo el escritorio, sin tener que llegar a los bordes.
 
     Se le pasa en cada fotograma la posición del nudillo del índice (la que mueve el puntero)
     y devuelve el estado para dibujarlo."""
 
-    ESQUINAS = ("arriba_izquierda", "abajo_derecha")
-    QUIETO = 1.0          # segundos que hay que mantener la mano quieta en cada esquina
+    ESQUINAS = ("arriba_izquierda", "arriba_derecha", "abajo_derecha", "abajo_izquierda")
+    QUIETO = 0.8          # segundos que hay que mantener la mano quieta en cada esquina
     TOLERANCIA = 0.02     # cuánto puede moverse mientras tanto (fracción de la imagen)
-    SEPARACION = 0.2      # la segunda esquina tiene que estar al menos así de lejos de la primera
-    LIMITE = 40.0         # segundos para terminar; después se cancela
+    SEPARACION = 0.15     # cada esquina tiene que estar al menos así de lejos de las anteriores
+    LIMITE = 60.0         # segundos para terminar; después se cancela
 
     def __init__(self, ahora=0.0):
         self.inicio = ahora
@@ -94,14 +96,15 @@ class Calibrador:
                 self.muestras.clear()
             else:
                 self._anadir(punto, ahora)
-        return {"esquina": self.ESQUINAS[min(self.paso, 1)], "paso": self.paso,
+        return {"esquina": self.ESQUINAS[min(self.paso, len(self.ESQUINAS) - 1)], "paso": self.paso,
+                "total": len(self.ESQUINAS), "esquinas": list(self.esquinas),
                 "progreso": self._progreso(ahora) if self.estado == "marcando" else 1.0,
                 "estado": self.estado, "zona": self.zona}
 
     def _anadir(self, punto, ahora):
         x, y = punto
-        if self.esquinas and math.dist(punto, self.esquinas[0]) < self.SEPARACION:
-            self.muestras.clear()   # todavía en la primera esquina
+        if any(math.dist(punto, e) < self.SEPARACION for e in self.esquinas):
+            self.muestras.clear()   # todavía en una esquina ya marcada
             return
         # Si se ha movido demasiado respecto a la primera muestra, se empieza a contar de nuevo
         if self.muestras and math.dist(punto, self.muestras[0][1:]) > self.TOLERANCIA:
@@ -112,12 +115,13 @@ class Calibrador:
             ys = sorted(m[2] for m in self.muestras)
             self.esquinas.append((xs[len(xs) // 2], ys[len(ys) // 2]))
             self.muestras.clear()
-            if len(self.esquinas) == 2:
+            if len(self.esquinas) == len(self.ESQUINAS):
                 self._terminar()
 
     def _terminar(self):
-        (xa, ya), (xb, yb) = self.esquinas
-        zona = (min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb))
+        xs = [x for x, _ in self.esquinas]
+        ys = [y for _, y in self.esquinas]
+        zona = (min(xs), min(ys), max(xs), max(ys))
         if zona[2] - zona[0] < ZONA_MINIMA or zona[3] - zona[1] < ZONA_MINIMA:
             # Esquinas demasiado juntas: se vuelve a empezar
             self.esquinas = []

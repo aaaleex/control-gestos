@@ -46,6 +46,8 @@ class HiloCamara(QThread):
     gesto_disparado = Signal(str)     # id del gesto que se ha completado
     camara_encendida = Signal(bool)   # estado real de la cámara
     error = Signal(str)
+    calidad_imagen = Signal(dict)     # luz, contraluz, nitidez y avisos (una vez por segundo)
+    camara_ajustada = Signal(dict)    # {propiedad: True/False} tras pedir un ajuste
 
     def __init__(self, config):
         super().__init__()
@@ -58,6 +60,14 @@ class HiloCamara(QThread):
         self.recortar = False        # el modo pantalla pide la mano real recortada
 
     # ---- Llamadas desde la interfaz ----
+
+    def ajustar_camara(self, cambios):
+        """Pide a la cámara abierta ajustar exposición/brillo/zoom (desde la interfaz)."""
+        reconocedor = getattr(self, "_reconocedor_activo", None)
+        if reconocedor is not None and reconocedor.camara is not None:
+            reconocedor.ajustar_camara(cambios)
+            return True
+        return False
 
     def reiniciar_reconocedor(self):
         """Cámara, FPS o confianza cambiados: se vuelve a crear el reconocedor.
@@ -124,6 +134,8 @@ class HiloCamara(QThread):
         negro_desde, aviso_negro = None, False
         habia_esqueleto = False
         recortador, habia_recorte = None, False
+        ultimo_analisis = 0.0
+        self._reconocedor_activo = reconocedor
 
         try:
             while self._activo and not self._salir and not self._reiniciar:
@@ -153,6 +165,15 @@ class HiloCamara(QThread):
                 if ahora - inicio_fps >= 1:
                     fps = fotogramas / (ahora - inicio_fps)
                     fotogramas, inicio_fps = 0, ahora
+
+                # Calidad de la imagen (luz, contraluz, nitidez): una vez por segundo, en pequeño
+                if ahora - ultimo_analisis >= 1.0:
+                    ultimo_analisis = ahora
+                    from motor.calidad_imagen import analizar, gris_pequeno
+                    self.calidad_imagen.emit(analizar(gris_pequeno(fotograma)))
+                if reconocedor.ajuste_hecho is not None:
+                    self.camara_ajustada.emit(reconocedor.ajuste_hecho)
+                    reconocedor.ajuste_hecho = None
 
                 # Imagen totalmente negra durante 3 s: cámara tapada o desactivada
                 if fotograma[::16, ::16].mean() < 3:

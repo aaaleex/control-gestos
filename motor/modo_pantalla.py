@@ -214,13 +214,25 @@ class CalibradorPellizco:
 
 
 class ControlPuntero:
-    def __init__(self, ancho, alto, opciones):
-        self.ancho, self.alto = ancho, alto
+    def __init__(self, proyector, alto=None, opciones=None):
+        """`proyector`: motor/escritorio.Proyector (todos los monitores; coordenadas reales del
+        escritorio). Por comodidad (pruebas), también ControlPuntero(ancho, alto, opciones):
+        un solo monitor de ancho x alto en (0, 0)."""
+        from motor.escritorio import Proyector
+        if not isinstance(proyector, Proyector):
+            ancho = proyector
+            proyector = Proyector([{"nombre": "pantalla", "x": 0, "y": 0, "ancho": ancho, "alto": alto,
+                                    "escala": 1.0, "principal": True}], opciones)
+        self.proyector = proyector
+        opciones = proyector.opciones if opciones is None else opciones
         self.opciones = opciones  # config["modo_pantalla"] (se lee cada vez: cambios al momento)
+        monitor = proyector.elegido()
+        ancho, alto = monitor["ancho"], monitor["alto"]
         self.suavizado_actual = opciones["suavizado"]
         self.filtro_x, self.filtro_y = filtros_para(self.suavizado_actual)
         self.filtro_px, self.filtro_py = filtros_para(self.suavizado_actual)   # punto del pellizco
-        self.posicion = (ancho / 2, alto / 2)
+        self.posicion = (monitor["x"] + ancho / 2, monitor["y"] + alto / 2)
+        self.calidad = None        # motor/calidad_mano.evaluar() de la última lectura
         self.estado = "sin_mano"   # para la interfaz: moviendo, apuntando, pulsado, arrastrando, scroll, pausa
         self.cercania = 0.0        # 0-1: cuánto falta para el clic (para dibujar el aro)
         self.apertura = APERTURA_MAXIMA   # distancia normalizada entre pulgar e índice
@@ -266,6 +278,13 @@ class ControlPuntero:
     def actualizar(self, lectura, ahora):
         """Devuelve una lista de eventos: ("mover", x, y), ("pulsar",), ("soltar",),
         ("clic_derecho",), ("scroll", muescas)."""
+        # Lecturas en las que no se puede confiar (mano cortada por el borde, poca confianza):
+        # como si la mano se hubiera ido un instante, para que no haya saltos ni clics
+        if lectura is not None:
+            from motor.calidad_mano import evaluar
+            self.calidad = evaluar(lectura)
+            if not self.calidad["fiable"]:
+                lectura = None
         if lectura is None:
             # Un instante sin mano se tolera (no se suelta un arrastre por un fotograma malo)
             if self.ultima_mano is None or ahora - self.ultima_mano > GRACIA_SIN_MANO:
@@ -290,8 +309,8 @@ class ControlPuntero:
         fy = self.filtro_y.filtrar(puntos[ANCLA][1], ahora)
         mx = self.filtro_px.filtrar((puntos[4][0] + puntos[8][0]) / 2, ahora)
         my = self.filtro_py.filtrar((puntos[4][1] + puntos[8][1]) / 2, ahora)
-        destino = punto_medio_pantalla(puntos, (fx, fy), (mx, my), self.ancho, self.alto, self.opciones,
-                                       lectura.get("aspecto", 16 / 9))
+        destino = self.proyector.punto(puntos, (mx, my), lectura.get("aspecto", 16 / 9),
+                                       lectura.get("mano", "derecha"), ancla=(fx, fy), ahora=ahora)
         pulsar, soltar = umbrales_pellizco(self.opciones)
         congelar = soltar - CONGELAR * (soltar - pulsar)
 
