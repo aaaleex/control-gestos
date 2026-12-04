@@ -261,6 +261,11 @@ class Aplicacion(QObject):
         self.hilo.start()
         self.crear_atajos()
         self.bandeja.show()
+        # Monitores que se conectan o desconectan: la ventana y el modo pantalla se recolocan
+        # solos, sin reiniciar (con un pequeño retraso: Windows avisa varias veces seguidas)
+        self._recolocar = QTimer(self, singleShot=True, interval=700, timeout=self.al_cambiar_pantallas)
+        app.screenAdded.connect(lambda _s: self._recolocar.start())
+        app.screenRemoved.connect(lambda _s: self._recolocar.start())
         if not self.config["interfaz"]["iniciar_minimizado"]:
             self.ventana.mostrar()
             self.ventana.aplicar_tema()  # ya existe en Windows: poner su fondo de cristal
@@ -540,6 +545,12 @@ class Aplicacion(QObject):
         self.aviso.mostrar(tr("Mano visible") if visible else tr("Mano oculta"),
                            tr("{atajo} para mostrarla u ocultarla", atajo=atajo), "eye")
         configuracion.guardar(self.config)
+
+    def al_cambiar_pantallas(self):
+        log.info("Pantallas cambiadas: %s", [s.name() for s in self.app.screens()])
+        self.ventana.pantallas_cambiadas()
+        if hasattr(self.modo, "pantallas_cambiadas"):
+            self.modo.pantallas_cambiadas()
 
     def al_cambiar_modo(self, activo):
         self.ventana.modo_pantalla.mostrar_activo(activo)

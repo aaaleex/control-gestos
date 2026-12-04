@@ -3,11 +3,12 @@
 Al cerrarla con la ✕, según el ajuste, pregunta, se queda en la bandeja o cierra el programa.
 Mantiene los atributos, señales y funciones de la ventana anterior (main.py los usa).
 """
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMessageBox
 
 from interfaz.asistente_gesto import AsistenteGesto
+from sistema import distribucion
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.navegacion import BarraLateral
 from interfaz.componentes.notificacion import Notificacion
@@ -66,12 +67,9 @@ class VentanaPrincipal(VentanaCristal):
         self.config = config
         self.saliendo = False  # True al salir del programa (la ✕ ya no pregunta)
         self.setWindowTitle(tr("control-gestos"))
-        # Tamaño de diseño, pero nunca más grande que la pantalla (portátiles pequeños)
-        zona = QGuiApplication.primaryScreen().availableGeometry()
-        ancho = min(tokens.TAMANO_VENTANA[0], int(zona.width() * 0.94))
-        alto = min(tokens.TAMANO_VENTANA[1], int(zona.height() * 0.94))
-        self.setMinimumSize(min(tokens.TAMANO_MINIMO[0], ancho), min(tokens.TAMANO_MINIMO[1], alto))
-        self.resize(ancho, alto)
+        # Dónde y cómo se abre: lo decide colocar() al mostrarla (ver _colocar_al_abrir)
+        self._colocada = False
+        self._guardar_sitio = QTimer(self, singleShot=True, interval=600, timeout=self._recordar_sitio)
 
         # Barra de título: logo y nombre a la izquierda
         self.logo = QLabel()
@@ -143,6 +141,9 @@ class VentanaPrincipal(VentanaCristal):
         self.boton_buscar.clicked.connect(self.paleta.abrir)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.paleta.abrir, context=Qt.WindowShortcut)
         QShortcut(QKeySequence("Ctrl+Z"), self, activated=self._ctrl_z, context=Qt.WindowShortcut)
+        QShortcut(QKeySequence("F11"), self, activated=self.alternar_pantalla_completa, context=Qt.WindowShortcut)
+        self._estado_visible = "maximizada"
+        self._antes_de_completa = "maximizada"
         # Ctrl+1…9: ir a cada página, en el orden de la barra lateral
         for numero, clave in enumerate(ATAJOS_PAGINAS, start=1):
             if clave in self.paginas:
@@ -204,10 +205,99 @@ class VentanaPrincipal(VentanaCristal):
         return self.creando_gesto() or self.practicando() or (self.isVisible() and self.tutorial.isVisible())
 
     def mostrar(self):
-        """Muestra la ventana y la trae al frente (desde la bandeja o una segunda instancia)."""
-        self.showNormal()
+        """Muestra la ventana y la trae al frente (desde la bandeja o una segunda instancia).
+        La primera vez se coloca bien antes de verse: sin saltos ni cambios de tamaño."""
+        if not self._colocada:
+            self._colocar_al_abrir()
+        elif self.isMinimized() or not self.isVisible():
+            self.showMaximized() if self._estado_visible == "maximizada" else (
+                self.showFullScreen() if self._estado_visible == "completa" else self.showNormal())
         self.raise_()
         self.activateWindow()
+
+    # ---------- Sitio de la ventana ----------
+
+    def _pantallas(self):
+        return distribucion.desde_qt(QGuiApplication.screens(), QGuiApplication.primaryScreen())
+
+    def _colocar_al_abrir(self):
+        """Abre la ventana en una pantalla que existe, ya con su tamaño y estado definitivos."""
+        pantallas = self._pantallas()
+        interfaz = self.config["interfaz"]
+        firma = distribucion.firma(pantallas)
+        plan = distribucion.colocar(pantallas, interfaz.get("inicio_ventana", "maximizada"),
+                                    interfaz.get("ventanas", {}).get(firma), tokens.TAMANO_VENTANA)
+        pantalla = distribucion.por_nombre(pantallas, plan["pantalla"])
+        self.setMinimumSize(*distribucion.tamano_minimo(pantalla, tokens.TAMANO_MINIMO))
+        qscreen = next(s for s in QGuiApplication.screens() if s.name() == plan["pantalla"])
+        # La geometría "normal" (la de restaurar) va primero y en su pantalla: así Qt crea la
+        # ventana con la escala de esa pantalla y no hay que reescalarla después
+        self.setScreen(qscreen)
+        self.setGeometry(QRect(*plan["geometria"]))
+        self._colocada = True
+        self._estado_visible = plan["estado"]
+        if plan["estado"] == "completa":
+            self.showFullScreen()
+        elif plan["estado"] == "maximizada":
+            self.showMaximized()
+        else:
+            self.show()
+
+    def _recordar_sitio(self):
+        """Guarda la pantalla, el tamaño y el estado para la distribución de pantallas de ahora."""
+        if not self.isVisible() or self.isMinimized():
+            return
+        pantallas = self._pantallas()
+        normal = self.normalGeometry() if (self.isMaximized() or self.isFullScreen()) else self.geometry()
+        sitio = {"pantalla": self.screen().name(), "maximizada": self.isMaximized(),
+                 "geometria": [normal.x(), normal.y(), normal.width(), normal.height()]}
+        ventanas = self.config["interfaz"].setdefault("ventanas", {})
+        firma = distribucion.firma(pantallas)
+        if ventanas.get(firma) != sitio:
+            ventanas[firma] = sitio
+            while len(ventanas) > 8:   # solo las últimas distribuciones
+                ventanas.pop(next(iter(ventanas)))
+            self.ajuste_cambiado.emit()
+
+    def moveEvent(self, evento):
+        super().moveEvent(evento)
+        if getattr(self, "_colocada", False):   # (también llega mientras se construye)
+            self._guardar_sitio.start()
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        if getattr(self, "_colocada", False):   # (también llega mientras se construye)
+            self._guardar_sitio.start()
+
+    def alternar_pantalla_completa(self):
+        """F11: pantalla completa de verdad (sin barra de tareas) o volver a como estaba."""
+        if self.isFullScreen():
+            self.showMaximized() if self._antes_de_completa == "maximizada" else self.showNormal()
+            self._estado_visible = self._antes_de_completa
+        else:
+            self._antes_de_completa = "maximizada" if self.isMaximized() else "normal"
+            self._estado_visible = "completa"
+            self.showFullScreen()
+
+    def keyPressEvent(self, evento):
+        # Escape sale de la pantalla completa (si nada de dentro lo ha usado antes)
+        if evento.key() == Qt.Key_Escape and self.isFullScreen():
+            self.alternar_pantalla_completa()
+            return
+        super().keyPressEvent(evento)
+
+    def pantallas_cambiadas(self):
+        """Se ha conectado o desconectado un monitor: si la ventana se ha quedado fuera de las
+        pantallas que quedan, vuelve maximizada a una que existe."""
+        if not self.isVisible():
+            self._colocada = False   # se colocará al volver a mostrarla
+            return
+        pantallas = self._pantallas()
+        g = self.frameGeometry()
+        if distribucion.pantalla_de((g.x(), g.y(), g.width(), g.height()), pantallas) is None                 or not distribucion.geometria_valida((g.x(), g.y(), g.width(), g.height()), pantallas):
+            self._colocada = False
+            self.showNormal()
+            self._colocar_al_abrir()
 
     # ---------- Cerrar ----------
 

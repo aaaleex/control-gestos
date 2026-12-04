@@ -192,6 +192,14 @@ class PantallaAjustes(QWidget):
         self.minimizado = CasillaInterruptor(tr("Iniciar minimizado en la bandeja"))
         f.addRow(self.con_windows)
         f.addRow(self.minimizado)
+        # Cómo se abre la ventana (F11 cambia a pantalla completa en cualquier momento)
+        self.inicio_ventana = SelectorOpciones(nombre_accesible=tr("Al abrir la ventana"))
+        for clave, texto in (("maximizada", tr("Maximizada")), ("completa", tr("Pantalla completa")),
+                             ("recordar", tr("Recordar tamaño"))):
+            self.inicio_ventana.addItem(texto, clave)
+        f.addRow(tr("Al abrir la ventana"), self.inicio_ventana)
+        f.addRow(QLabel(tr("F11: pantalla completa; Escape para salir de ella. El sitio de la ventana se "
+                           "recuerda por cada distribución de pantallas."), objectName="secundario", wordWrap=True))
         capa.addWidget(marco)
 
         # --- Idioma ---
@@ -274,6 +282,7 @@ class PantallaAjustes(QWidget):
         self.dos_manos.toggled.connect(self._poner_dos_manos)
         self.con_windows.toggled.connect(self._poner_inicio_windows)
         self.minimizado.toggled.connect(self._poner_minimizado)
+        self.inicio_ventana.currentIndexChanged.connect(self._poner_inicio_ventana)
         self.al_cerrar.currentIndexChanged.connect(self._poner_al_cerrar)
         self.idioma.currentIndexChanged.connect(self._poner_idioma)
 
@@ -287,7 +296,7 @@ class PantallaAjustes(QWidget):
 
     def cargar(self):
         c = self.config
-        controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar, self.idioma,
+        controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.inicio_ventana, self.al_cerrar, self.idioma,
                      self.dos_manos, self.resolucion, self.rechazar, self.corte, self.beta, self.retener,
                      *self.umbrales.values())
         for w in controles:
@@ -317,6 +326,8 @@ class PantallaAjustes(QWidget):
         self.dos_manos.setChecked(d.get("max_manos", 2) >= 2)
         self.con_windows.setChecked(inicio_windows.esta_activado())
         self.minimizado.setChecked(c["interfaz"]["iniciar_minimizado"])
+        self.inicio_ventana.setCurrentIndex(max(0, self.inicio_ventana.findData(
+            c["interfaz"].get("inicio_ventana", "maximizada"))))
         self.idioma.setCurrentIndex(max(0, self.idioma.findData(c["interfaz"].get("idioma", "auto"))))
         for w in controles:
             w.blockSignals(False)
@@ -411,6 +422,10 @@ class PantallaAjustes(QWidget):
                                        "(«control-gestos» y «Cerrar control-gestos»)."))
         except Exception as error:
             self.texto_accesos.setText(tr("No se han podido crear: {error}", error=error))
+
+    def _poner_inicio_ventana(self, _indice):
+        self.config["interfaz"]["inicio_ventana"] = self.inicio_ventana.currentData()
+        self.cambiado.emit()
 
     def _poner_minimizado(self, activado):
         self.config["interfaz"]["iniciar_minimizado"] = activado

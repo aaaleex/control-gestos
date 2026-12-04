@@ -885,5 +885,9 @@
  "Mueve la mano": "Mou la mà",
  "Pulgar + índice": "Polze + índex",
  "Pulgar + corazón": "Polze + cor",
- "Índice y corazón estirados": "Índex i cor estirats"
+ "Índice y corazón estirados": "Índex i cor estirats",
+ "Maximizada": "Maximitzada",
+ "Recordar tamaño": "Recordar la mida",
+ "Al abrir la ventana": "En obrir la finestra",
+ "F11: pantalla completa; Escape para salir de ella. El sitio de la ventana se recuerda por cada distribución de pantallas.": "F11: pantalla completa; Escape per sortir-ne. El lloc de la finestra es recorda per a cada distribució de pantalles."
 }

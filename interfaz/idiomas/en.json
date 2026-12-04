@@ -885,5 +885,9 @@
  "Mueve la mano": "Move your hand",
  "Pulgar + índice": "Thumb + index",
  "Pulgar + corazón": "Thumb + middle finger",
- "Índice y corazón estirados": "Index and middle finger out"
+ "Índice y corazón estirados": "Index and middle finger out",
+ "Maximizada": "Maximized",
+ "Recordar tamaño": "Remember size",
+ "Al abrir la ventana": "When the window opens",
+ "F11: pantalla completa; Escape para salir de ella. El sitio de la ventana se recuerda por cada distribución de pantallas.": "F11: full screen; Escape to leave it. The window position is remembered for each screen layout."
 }
