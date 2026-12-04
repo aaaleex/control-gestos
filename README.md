@@ -191,7 +191,8 @@ Un asistente de cuatro pasos, con la barra de progreso arriba, la cámara en dir
 atrás grande y un **medidor de parecido** en tiempo real (la marca del anillo es a partir de dónde
 cuenta):
 
-1. **Datos:** nombre, tipo y mano. Tipos: *pose* (una forma de la mano), *movimiento* (la mano
+1. **Datos:** nombre, tipo y mano (*cualquiera*, *izquierda*, *derecha* o *las dos a la vez*;
+   esta última, solo en poses y movimientos). Tipos: *pose* (una forma de la mano), *movimiento* (la mano
    con una forma concreta haciendo un recorrido, p. ej. un círculo con el índice) o *secuencia*
    de dos poses (predefinidas o tuyas).
 2. **Grabar:** al menos **5 muestras**. Pulsa **Grabar las 5 seguidas** y ve haciendo el gesto
@@ -241,6 +242,30 @@ antiguo · regrábalo*, quedan desactivados (no se pueden activar) y en su detal
   de la mano izquierda se refleja para compararla con la derecha (un gesto de mano *cualquiera*
   vale con las dos); el recorrido se mira en pantalla: *a la derecha* es a la derecha con
   cualquier mano.
+
+#### Dos manos
+
+- Se detectan **hasta dos manos**. Cada una se identifica por la **lateralidad** que da MediaPipe
+  (no por el orden en que aparece); como la imagen se voltea antes de analizarla, esa etiqueta ya
+  es la mano real. En la cámara la mano derecha se pinta con el color principal y la izquierda en
+  **naranja** (o turquesa si tu color principal ya es naranja).
+- **Mano izquierda / derecha / cualquiera:** el gesto se reconoce igual haya una mano en pantalla
+  o dos. Cada mano tiene su propio seguimiento, así que la otra mano puede estar a la vista sin
+  estorbar.
+- **Una segunda mano nunca repite el gesto:** cuando una mano dispara un gesto, la pausa vale
+  para las dos, y mientras esa mano lo siga manteniendo la otra no puede volver a dispararlo.
+- **Las dos a la vez:** las poses predefinidas cuentan si las dos manos las hacen. Al grabar uno
+  tuyo con las dos manos se guarda la **forma de cada mano** (izquierda y derecha por separado:
+  cambiarlas de mano no vale) y, en los movimientos, el recorrido de las dos y su **relación**:
+  distancia entre muñecas, inclinación de la línea que las une y ángulo entre las manos (así se
+  distingue *juntar* de *separar*, o mover las dos en paralelo). Siguen las mismas reglas: forma
+  y movimiento tienen que superar su umbral, con la comprobación estricta de los dedos en cada
+  mano. En la prueba se ven por separado *Forma*, *Recorrido* y *Relación entre las manos*.
+- Si en un mismo instante dispararían a la vez un gesto de dos manos y uno de una, gana el de dos.
+- Las secuencias y los deslizamientos son de una mano. Un gesto grabado con una mano no se puede
+  pasar a «las dos» (ni al revés): hay que crear otro grabándolo.
+- Si tu PC va justo, en **Ajustes → Detección** puedes desactivar **Detectar dos manos**:
+  MediaPipe buscará solo una (los gestos de dos manos dejarán de funcionar).
 
 ### Acciones (tus acciones de varios pasos)
 
@@ -308,7 +333,7 @@ va a tirones); sin soporte, o con la transparencia de Windows apagada, se usa un
 ### Ajustes
 
 Atajos globales (clic y pulsa la combinación), cámara (**Buscar cámaras** sin congelar la
-ventana) y fotogramas por segundo, detección, qué hace la ✕, **iniciar con Windows**, **iniciar
+ventana) y fotogramas por segundo, detección (incluido **Detectar dos manos**), qué hace la ✕, **iniciar con Windows**, **iniciar
 minimizado**, **idioma** (automático según Windows, castellano, catalán o inglés), **copias de
 seguridad** y **restablecer** los valores por defecto (tus gestos se conservan).
 
@@ -359,8 +384,11 @@ motor/
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
+  manos.py              lateralidad de cada mano y Procesador: lo que se hace con cada fotograma
+                        (un detector por mano + uno para las dos a la vez, pausa compartida)
   personalizados.py     gestos grabados: forma de la mano + recorrido (DTW), comprobación de los
                         dedos, calidad de las muestras, umbrales automáticos y método antiguo
+  dos_manos.py          gestos grabados con las dos manos: forma de cada una, recorrido y relación
   suavizado.py          suaviza las poses entre fotogramas (un fotograma malo no rompe el gesto)
   detector.py           decide qué gesto se ha hecho (pose, secuencia, movimiento) y sus prioridades
   modo_pantalla.py      modo pantalla: puntero con la mano, pellizcos (clic, arrastrar, scroll)
@@ -444,8 +472,9 @@ La interfaz se dibuja en la CPU (Qt) y el cristal de la ventana lo compone Windo
 | Minimizada o en la bandeja | <1 % |
 
 Procesado de cada fotograma sin contar MediaPipe (`python -m herramientas.medir_procesado`, 4
-movimientos y 2 poses personalizadas): ~0,7 ms de media; antes de reconocer la forma de la mano,
-~1,5 ms. MediaPipe gasta aparte unos 15–30 ms por fotograma.
+movimientos y 2 poses personalizadas): ~0,35 ms de media con una mano y ~0,5 ms con dos
+(referencia sin gestos personalizados: ~0,1 ms). MediaPipe gasta aparte unos 10–30 ms por
+fotograma; para comparar con tu cámara 1 mano frente a 2: `python -m herramientas.medir_mediapipe`.
 
 El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
 aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de

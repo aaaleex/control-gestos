@@ -20,9 +20,7 @@ sys.path.insert(0, str(RAIZ / "tests"))
 
 import config as configuracion
 from motor import personalizados as pers
-from motor.caracteristicas import analizar
-from motor.detector import Detector
-from motor.suavizado import Suavizador
+from motor.manos import Procesador
 from utilidades import lectura, mano_sintetica
 
 FPS = 30
@@ -76,10 +74,24 @@ def _gestos():
     return gestos
 
 
-def medir():
+def _reflejar(lec):
+    """La misma lectura como mano izquierda (en el otro lado de la imagen)."""
+    return {**lec, "mano": "izquierda", "mundo": [(-x, y, z) for x, y, z in lec["mundo"]],
+            "puntos": [(1 - x, y) for x, y in lec["puntos"]]}
+
+
+def medir(personalizados=True, manos=1):
+    """ms por fotograma con el procesado real (motor/manos.Procesador).
+
+    personalizados=False: solo lo básico (poses, suavizado y detectores con los gestos
+    predefinidos). Sirve de referencia, porque los ms absolutos dependen de lo ocupado que
+    esté el PC en ese momento.
+    manos=2: la otra mano, reflejada, hace lo mismo a la vez (el peor caso).
+    """
     gestos = _gestos()
-    detector = Detector(gestos, dict(configuracion.POR_DEFECTO["deteccion"]))
-    seguidor, suavizador = pers.Seguidor(), Suavizador()
+    if not personalizados:
+        gestos = [g for g in gestos if not g.get("personalizado")]
+    procesador = Procesador(gestos, dict(configuracion.POR_DEFECTO["deteccion"]))
     # Secuencia larga: los cuatro movimientos uno tras otro, repetidos
     lecturas, desplazamiento = [], 0.0
     while desplazamiento < SEGUNDOS:
@@ -89,15 +101,11 @@ def medir():
             desplazamiento = lecturas[-1][0] + 1 / FPS
     tiempos = []
     for t, lec in lecturas:
+        manos_vistas = {"derecha": lec}
+        if manos == 2:
+            manos_vistas["izquierda"] = _reflejar(lec)
         inicio = time.perf_counter()
-        poses = analizar(lec)
-        seguidor.anadir(t, lec)
-        personales = [g for g in gestos if g.get("personalizado")]
-        poses.update(pers.puntuar(lec, personales, seguidor, t))
-        poses = suavizador.actualizar(poses)
-        detector.actualizar(lec, poses, t)
-        if detector.disparo_reciente:
-            seguidor.vaciar()
+        procesador.procesar(manos_vistas, t)
         tiempos.append((time.perf_counter() - inicio) * 1000)
     tiempos.sort()
     return {"fotogramas": len(tiempos), "media_ms": statistics.mean(tiempos),
@@ -105,7 +113,10 @@ def medir():
 
 
 if __name__ == "__main__":
-    r = medir()
-    print(f"{r['fotogramas']} fotogramas · media {r['media_ms']:.2f} ms · p95 {r['p95_ms']:.2f} ms"
-          f" · máx {r['max_ms']:.2f} ms")
-    print(f"(un fotograma a 30 FPS dispone de 33 ms; MediaPipe gasta aparte unos 15-30 ms)")
+    base = medir(personalizados=False)
+    print(f"Referencia sin gestos personalizados: media {base['media_ms']:.2f} ms")
+    for n in (1, 2):
+        r = medir(manos=n)
+        print(f"{n} mano{'s' if n > 1 else ''}: {r['fotogramas']} fotogramas · media {r['media_ms']:.2f} ms"
+              f" · p95 {r['p95_ms']:.2f} ms · máx {r['max_ms']:.2f} ms")
+    print("(un fotograma a 30 FPS dispone de 33 ms; MediaPipe gasta aparte unos 15-30 ms por mano)")

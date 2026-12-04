@@ -59,7 +59,9 @@ def registrar_nombres(config):
 def poses_disponibles(config):
     """Poses que se pueden usar en una secuencia: las predefinidas y las personalizadas."""
     registrar_nombres(config)
-    return POSES + list(_NOMBRES_PERSONALIZADOS)
+    # (las poses grabadas con las dos manos no: las secuencias son de una mano)
+    de_dos = {f"custom:{g['id']}" for g in config["gestos"] if g.get("mano") == "ambas"}
+    return POSES + [p for p in _NOMBRES_PERSONALIZADOS if p not in de_dos]
 
 
 # Valores que se rellenan en cada gesto si le faltan
@@ -135,6 +137,7 @@ POR_DEFECTO = {
     "camara": {"indice": 0, "fps": 30},
     "deteccion": {
         "confianza_minima": 0.6,    # para detectar la mano
+        "max_manos": 2,             # manos que se buscan a la vez (1 gasta menos si el PC va justo)
         "tiempo_estable": 0.1,      # una pose "cuenta" (p. ej. para romper una secuencia) tras esto
         "tiempo_max_cambio": 1.0,   # segundos máximos para pasar de una pose a otra
         "tiempo_sin_mano": 0.3,     # si la mano desaparece más que esto, se reinicia

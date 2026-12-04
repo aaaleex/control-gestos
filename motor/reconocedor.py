@@ -19,9 +19,11 @@ from mediapipe.tasks.python.components.processors import ClassifierOptions
 # Ruta del modelo relativa a este archivo, para que funcione en cualquier PC
 RUTA_MODELO = Path(__file__).parent.parent / "models" / "gesture_recognizer.task"
 
-# MediaPipe da la lateralidad suponiendo una imagen en espejo (como un selfie).
-# Como volteamos el fotograma antes de analizarlo, su etiqueta ya es la correcta.
-MANOS = {"Left": "izquierda", "Right": "derecha"}
+from motor.manos import asignar_manos, lateralidad
+
+# El fotograma se voltea (espejo) antes de analizarlo: la lateralidad de MediaPipe, que
+# supone una imagen en espejo, es entonces la real (ver motor/manos.py)
+VOLTEADA = True
 
 
 class Reconocedor:
@@ -32,7 +34,7 @@ class Reconocedor:
     más reciente y el reconocimiento va más fluido.
     """
 
-    def __init__(self, indice_camara=0, confianza_minima=0.6, fps=30):
+    def __init__(self, indice_camara=0, confianza_minima=0.6, fps=30, max_manos=2):
         self.indice_camara = indice_camara
         self.fps = fps
         self.confianza_minima = confianza_minima
@@ -42,7 +44,7 @@ class Reconocedor:
         opciones = vision.GestureRecognizerOptions(
             base_options=BaseOptions(model_asset_path=str(RUTA_MODELO)),
             running_mode=vision.RunningMode.VIDEO,
-            num_hands=1,
+            num_hands=max_manos,
             min_hand_detection_confidence=confianza_minima,
             min_hand_presence_confidence=confianza_minima,
             # El seguimiento de una mano ya encontrada puede ser algo más permisivo:
@@ -99,10 +101,12 @@ class Reconocedor:
     # ---------- Reconocimiento ----------
 
     def leer(self):
-        """Espera al siguiente fotograma y devuelve (fotograma, lectura).
+        """Espera al siguiente fotograma y devuelve (fotograma, lecturas).
 
         fotograma es None si la cámara ha dejado de enviar imagen.
-        lectura es None si no hay mano; si la hay, es un diccionario con:
+        lecturas es {"izquierda": lectura, "derecha": lectura} con las manos que se ven
+        (vacío si no hay ninguna). La mano se sabe por su lateralidad, no por el orden en que
+        MediaPipe las encuentra. Cada lectura es un diccionario con:
           - etiqueta, confianza: gesto del modelo ("Open_Palm", "None"...) y su puntuación
           - puntos: 21 puntos (x, y) normalizados entre 0 y 1, para dibujar y para el movimiento
           - mundo: 21 puntos (x, y, z) en metros centrados en la mano; no dependen
@@ -111,7 +115,7 @@ class Reconocedor:
           - aspecto: ancho / alto de la imagen
         """
         if not self.hay_nuevo.wait(timeout=2):
-            return None, None
+            return None, {}
         self.hay_nuevo.clear()
         fotograma = cv2.flip(self.ultimo_fotograma, 1)  # efecto espejo, más natural
 
@@ -122,22 +126,22 @@ class Reconocedor:
         self.ultima_marca_ms = marca_ms
         resultado = self.modelo.recognize_for_video(imagen, marca_ms)
 
-        if not resultado.hand_landmarks:
-            return fotograma, None
-
-        categorias = resultado.gestures[0]
-        mejor = categorias[0]
         alto, ancho = fotograma.shape[:2]
-        lectura = {
-            "etiqueta": mejor.category_name,
-            "confianza": mejor.score,
-            "gestos": {c.category_name: c.score for c in categorias},  # todas las puntuaciones
-            "puntos": [(p.x, p.y) for p in resultado.hand_landmarks[0]],
-            "mundo": [(p.x, p.y, p.z) for p in resultado.hand_world_landmarks[0]],
-            "mano": MANOS.get(resultado.handedness[0][0].category_name),
-            "aspecto": ancho / alto,
-        }
-        return fotograma, lectura
+        detecciones = []
+        for i, puntos in enumerate(resultado.hand_landmarks):
+            categorias = resultado.gestures[i]
+            mejor = categorias[0]
+            lado = resultado.handedness[i][0]
+            lectura = {
+                "etiqueta": mejor.category_name,
+                "confianza": mejor.score,
+                "gestos": {c.category_name: c.score for c in categorias},  # todas las puntuaciones
+                "puntos": [(p.x, p.y) for p in puntos],
+                "mundo": [(p.x, p.y, p.z) for p in resultado.hand_world_landmarks[i]],
+                "aspecto": ancho / alto,
+            }
+            detecciones.append((lateralidad(lado.category_name, VOLTEADA), lado.score, lectura))
+        return fotograma, asignar_manos(detecciones)
 
     def cerrar(self):
         self.cerrar_camara()

@@ -21,10 +21,34 @@ def descripcion(gesto, tr=lambda texto, **valores: texto.format(**valores)):
         return f"{tr(nombre_gesto(gesto['desde']))} → {tr(nombre_gesto(gesto['hasta']))}"
     if gesto.get("personalizado"):
         que = "Pose grabada" if gesto["tipo"] == "pose" else "Movimiento grabado"
+        if gesto.get("mano") == "ambas":
+            que += " con las dos manos"
         return f"{tr(que)} ({tr('{n} muestras', n=len(gesto.get('muestras', [])))})"
+    if gesto.get("mano") == "ambas":
+        return tr("{pose} con las dos manos", pose=tr(nombre_gesto(gesto["pose"])))
     if gesto["tipo"] == "movimiento":
         return tr(DIRECCIONES[gesto["movimiento"]])
     return tr(nombre_gesto(gesto["pose"]))
+
+
+def mano_no_permitida(gesto, mano):
+    """Por qué un gesto no puede usar esa mano (texto), o None si puede.
+
+    "Las dos a la vez" vale para las poses (predefinidas: la pose en las dos manos) y para
+    los gestos grabados con las dos manos. Los grabados con una mano no pueden pasar a dos
+    (ni al revés): habría que regrabarlos. Las secuencias y los deslizamientos son de una mano.
+    """
+    from motor.dos_manos import es_doble
+    doble = bool(gesto.get("personalizado") and gesto.get("muestras") and es_doble(gesto["muestras"][0]))
+    if doble:
+        return None if mano == "ambas" else "Está grabado con las dos manos: para usarlo con una, crea otro gesto."
+    if mano != "ambas":
+        return None
+    if gesto.get("personalizado") and not doble:
+        return "Está grabado con una mano: para las dos a la vez, crea otro gesto grabándolo con las dos."
+    if gesto["tipo"] != "pose":
+        return "Las secuencias y los deslizamientos son de una mano."
+    return None
 
 
 def en_categoria(gesto, categoria):

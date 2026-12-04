@@ -21,6 +21,20 @@ CONEXIONES = [
     (0, 17),
 ]
 YEMAS = {4, 8, 12, 16, 20}
+# Con dos manos a la vista, la izquierda se pinta de este color (la derecha, con el principal).
+# Si el color principal se le parece, se usa el de reserva
+COLOR_IZQUIERDA = "#ff9f0a"
+COLOR_IZQUIERDA_RESERVA = "#30b0c7"
+
+
+def color_mano(mano, varias=True):
+    """Color de una mano: la derecha (o la única) con el color principal; la izquierda, con
+    otro bien distinto cuando se ven las dos."""
+    if mano != "izquierda" or not varias:
+        return TEMA.acento
+    acento, naranja = QColor(TEMA.acento), QColor(COLOR_IZQUIERDA)
+    distinto = abs(acento.hslHue() - naranja.hslHue()) % 360
+    return COLOR_IZQUIERDA if min(distinto, 360 - distinto) > 40 else COLOR_IZQUIERDA_RESERVA
 
 
 _bolitas = {}   # imágenes de las articulaciones ya pintadas: (radio, color, escala) -> QPixmap
@@ -51,9 +65,10 @@ def _bolita(radio, color, escala):
     return _bolitas[clave]
 
 
-def pintar_esqueleto(p, puntos, a_pantalla, escala=1.0):
+def pintar_esqueleto(p, puntos, a_pantalla, escala=1.0, color=None):
     """Dibuja la mano. `puntos`: [(x, y), ...] normalizados 0-1 en la imagen; `a_pantalla(x, y)`
-    convierte a coordenadas del widget. `escala`: grosor según el tamaño de la vista."""
+    convierte a coordenadas del widget. `escala`: grosor según el tamaño de la vista.
+    `color`: el de las yemas (por defecto, el principal); con dos manos, uno por mano."""
     if not puntos or len(puntos) < 21:
         return
     p.save()
@@ -70,7 +85,7 @@ def pintar_esqueleto(p, puntos, a_pantalla, escala=1.0):
         p.setPen(pluma)
         p.drawLines(segmentos)
     dpr = p.device().devicePixelRatioF() if p.device() else 1.0
-    acento = TEMA.acento
+    acento = color or TEMA.acento
     for i, punto in enumerate(xy):
         radio = grosor * (1.15 if i in YEMAS else 0.8)
         imagen = _bolita(radio, acento if i in YEMAS else "#ffffff", dpr)

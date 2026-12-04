@@ -139,6 +139,7 @@ def analizar(lectura):
             poses[gesto] = puntuacion
 
     estados = estado_dedos(mundo)
+    lectura["estados"] = estados  # los reutilizan los gestos personalizados (no recalcular)
     estirados = {d for d, e in estados.items() if e == "estirado"}
     poses[f"Dedos_{len(estirados)}"] = 1.0
 

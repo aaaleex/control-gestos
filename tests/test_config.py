@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import config as configuracion
-from motor.camara_hilo import crear_detector
+from motor.camara_hilo import crear_procesador
 
 # El config.json de la versión 1 tal como estaba
 CONFIG_V1 = {
@@ -145,8 +145,10 @@ def test_guardar_separa_las_muestras(tmp_path, monkeypatch):
 
 def test_detector_lee_los_gestos_de_la_configuracion():
     c = configuracion.migrar_v1(CONFIG_V1)
-    detector = crear_detector(c)
-    assert detector.gestos is c["gestos"]  # misma lista: los cambios se aplican al momento
+    procesador = crear_procesador(c)
+    assert procesador.gestos is c["gestos"]  # misma lista: los cambios se aplican al momento
+    for detector in procesador.detectores.values():
+        assert detector.gestos is c["gestos"]
 
 
 def test_al_cargar_los_movimientos_del_metodo_antiguo_se_marcan_sin_borrar_muestras(datos_aislados):

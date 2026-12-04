@@ -17,6 +17,10 @@ Reglas para evitar conflictos:
   haciendo queda "gastada": hay que soltarla y volver a hacerla.
 - Las acciones delicadas exigen mantener la pose `extra_delicadas` segundos más.
 - Si la mano desaparece más de `tiempo_sin_mano` segundos, todo se reinicia.
+
+Un Detector sigue UNA mano (o la pareja de manos, en los gestos de las dos a la vez). Con
+dos manos en pantalla hay un detector por mano, coordinados por motor/manos.py: cuando uno
+dispara, los demás quedan bloqueados (`bloquear`) con la misma pausa.
 """
 from collections import deque
 
@@ -74,9 +78,10 @@ def extra(gesto, deteccion, acciones_delicadas):
 
 
 class Detector:
-    def __init__(self, gestos, deteccion, acciones_delicadas=()):
+    def __init__(self, gestos, deteccion, acciones_delicadas=(), filtro=None):
         # Se guardan referencias: si la interfaz cambia un gesto, se aplica al momento
         self.gestos = gestos
+        self.filtro = filtro or (lambda gesto: True)  # qué gestos le tocan a este detector
         self.deteccion = deteccion
         self.acciones_delicadas = (acciones_delicadas if callable(acciones_delicadas)
                                    else set(acciones_delicadas))
@@ -130,15 +135,32 @@ class Detector:
         return False
 
     def _disparar(self, gesto, ahora):
-        self.pausa_hasta = self.fin_pausa = ahora + gesto["pausa"]
+        self.bloquear(ahora, gesto["pausa"])
         self.ultimo_gesto = gesto["id"]
-        # Las poses que se están haciendo quedan gastadas (hay que soltarlas y repetir)
+        return [gesto["id"]]
+
+    def bloquear(self, ahora, pausa):
+        """Pausa sin disparos, y lo que se está haciendo queda gastado (hay que soltarlo y
+        repetirlo). La usa el propio detector al disparar, y el de la otra mano cuando
+        dispara él: así una segunda mano no repite el mismo gesto."""
+        self.pausa_hasta = self.fin_pausa = max(self.pausa_hasta, ahora + pausa)
         for req in self.requisitos.values():
             if req.mantenida(ahora):
                 self.gastado[id(req)] = req.desde
         self.trayectoria.vaciar()
         self.disparo_reciente = True  # avisa para vaciar también el seguidor de movimientos
-        return [gesto["id"]]
+
+    def mantiene(self, gesto, ahora):
+        """¿Se sigue haciendo este gesto (su pose, o la pose final de su secuencia)?"""
+        requisitos = self._requisitos_de(gesto)
+        return bool(requisitos) and requisitos[-1].mantenida(ahora)
+
+    def gastar(self, gesto, ahora):
+        """Este gesto ya lo ha hecho otra mano: lo que esta mano mantiene de él queda gastado
+        (tendrá que soltarlo y volver a hacerlo)."""
+        for req in self._requisitos_de(gesto):
+            if req.mantenida(ahora):
+                self.gastado[id(req)] = req.desde
 
     # ---------- Cada fotograma ----------
 
@@ -151,12 +173,14 @@ class Detector:
         if lectura is None:
             if self.ultima_mano is not None and ahora - self.ultima_mano > self.deteccion["tiempo_sin_mano"]:
                 self.reiniciar()
+            # (sin esto, un aviso viejo se quedaría puesto mientras esta mano no se ve)
+            self.disparo_reciente = ahora < self.pausa_hasta
             return []
         self.ultima_mano = ahora
         self.trayectoria.anadir(ahora, lectura["puntos"], lectura["aspecto"])
         self._anotar_etiqueta(etiqueta_principal(poses), ahora)
 
-        activos = [g for g in list(self.gestos) if g["activo"]]
+        activos = [g for g in list(self.gestos) if g["activo"] and self.filtro(g)]
         poses_en_secuencias = {p for g in activos if g["tipo"] == "secuencia"
                                for p in (g["desde"], g["hasta"])}
 

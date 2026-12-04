@@ -27,7 +27,7 @@ from interfaz.tema.iconos import icono, icono_de_gesto, pixmap
 from servicios import lista_gestos as lg
 from interfaz.idioma import nombre_gesto, tr
 
-MANOS = [("cualquiera", "Cualquiera"), ("izquierda", "Izquierda"), ("derecha", "Derecha")]
+MANOS = [("cualquiera", "Cualquiera"), ("izquierda", "Izquierda"), ("derecha", "Derecha"), ("ambas", "Las dos")]
 ANCHO_DETALLE = 340
 ANCHO_TARJETA = 240
 TAMANO_MAXIMO_IMPORTAR = 5 * 1024 * 1024  # 5 MB: un archivo de gestos normal ocupa KB
@@ -209,7 +209,7 @@ class PantallaGestos(QWidget):
         self.boton_regrabar.clicked.connect(lambda: self.gesto and self.pedir_regrabar.emit(self.gesto))
         self.boton_duplicar.clicked.connect(self._duplicar)
         self.boton_borrar.clicked.connect(self._borrar)
-        self.mano.cambiado.connect(lambda i: self._poner("mano", MANOS[i][0]))
+        self.mano.cambiado.connect(self._al_cambiar_mano)
         self.editor_accion.cambiado.connect(self._al_cambiar_accion)
         self.editor_accion.pausar_atajos.connect(self.pausar_atajos)
         self.sensibilidad.cambiado.connect(lambda v: self._poner("sensibilidad", v))
@@ -264,6 +264,22 @@ class PantallaGestos(QWidget):
         self.aviso.setVisible(bool(avisos))
 
     # ---------- Cambios ----------
+
+    def _al_cambiar_mano(self, indice):
+        """Cambia la mano del gesto si se puede; si no, se queda como estaba y dice por qué."""
+        if self.gesto is None:
+            return
+        mano = MANOS[indice][0]
+        motivo = lg.mano_no_permitida(self.gesto, mano)
+        if motivo:
+            claves = [m for m, _ in MANOS]
+            actual = self.gesto["mano"]
+            QTimer.singleShot(0, lambda: self.mano.poner(claves.index(actual) if actual in claves else 0))
+            self.aviso.setText("⚠ " + tr(motivo))
+            self.aviso.setVisible(True)
+            return
+        self._poner("mano", mano)
+        self._actualizar_aviso()
 
     def _poner(self, clave, valor):
         if self.gesto is None:

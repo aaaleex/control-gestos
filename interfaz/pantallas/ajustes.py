@@ -103,6 +103,10 @@ class PantallaAjustes(QWidget):
         f.addRow(tr("Reiniciar si la mano desaparece"), self.sin_mano)
         f.addRow(tr("Tiempo máximo entre dos poses"), self.max_cambio)
         f.addRow(tr("Tiempo extra en acciones delicadas"), self.extra)
+        self.dos_manos = CasillaInterruptor(tr("Detectar dos manos"))
+        self.dos_manos.setToolTip(tr("Busca hasta dos manos a la vez. Con una sola, MediaPipe trabaja menos: "
+                                     "úsalo si los fps bajan mucho (los gestos de las dos manos no funcionarán)."))
+        f.addRow(self.dos_manos)
         capa.addWidget(marco)
 
         # --- Entrar y salir ---
@@ -204,6 +208,7 @@ class PantallaAjustes(QWidget):
         self.sin_mano.cambiado.connect(lambda v: self._poner_deteccion("tiempo_sin_mano", v))
         self.max_cambio.cambiado.connect(lambda v: self._poner_deteccion("tiempo_max_cambio", v))
         self.extra.cambiado.connect(lambda v: self._poner_deteccion("extra_delicadas", v))
+        self.dos_manos.toggled.connect(self._poner_dos_manos)
         self.con_windows.toggled.connect(self._poner_inicio_windows)
         self.minimizado.toggled.connect(self._poner_minimizado)
         self.al_cerrar.currentIndexChanged.connect(self._poner_al_cerrar)
@@ -215,7 +220,8 @@ class PantallaAjustes(QWidget):
 
     def cargar(self):
         c = self.config
-        controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar, self.idioma)
+        controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar, self.idioma,
+                     self.dos_manos)
         for w in controles:
             w.blockSignals(True)
         self.al_cerrar.setCurrentIndex(max(0, self.al_cerrar.findData(c["interfaz"]["al_cerrar"])))
@@ -231,6 +237,7 @@ class PantallaAjustes(QWidget):
         self.sin_mano.poner(d["tiempo_sin_mano"])
         self.max_cambio.poner(d["tiempo_max_cambio"])
         self.extra.poner(d["extra_delicadas"])
+        self.dos_manos.setChecked(d.get("max_manos", 2) >= 2)
         self.con_windows.setChecked(inicio_windows.esta_activado())
         self.minimizado.setChecked(c["interfaz"]["iniciar_minimizado"])
         self.idioma.setCurrentIndex(max(0, self.idioma.findData(c["interfaz"].get("idioma", "auto"))))
@@ -259,6 +266,11 @@ class PantallaAjustes(QWidget):
     def _poner_confianza(self, valor):
         self.config["deteccion"]["confianza_minima"] = valor
         self.reiniciar_camara.emit()  # el modelo se crea con esta confianza
+        self.cambiado.emit()
+
+    def _poner_dos_manos(self, activado):
+        self.config["deteccion"]["max_manos"] = 2 if activado else 1
+        self.reiniciar_camara.emit()  # el modelo se crea con este número de manos
         self.cambiado.emit()
 
     def _poner_deteccion(self, clave, valor):

@@ -24,7 +24,7 @@ MAX_TEXTO = 500
 MAX_PASOS = 50
 
 TIPOS = ("pose", "secuencia", "movimiento")
-MANOS = ("cualquiera", "izquierda", "derecha")
+MANOS = ("cualquiera", "izquierda", "derecha", "ambas")
 DIRECCIONES = ("izquierda", "derecha", "arriba", "abajo")
 CAMPOS_NUMERICOS = {  # campo: (mínimo, máximo)
     "sensibilidad": (0.05, 0.95),
@@ -65,8 +65,18 @@ def _lista_de_puntos(valor, dimension, minimo, maximo):
 
 
 def _muestra_valida(tipo, m):
+    if tipo == "pose" and isinstance(m, dict):   # pose de dos manos
+        return set(m) == {"izquierda", "derecha"} and all(_lista_de_puntos(m[k], 3, 21, 21) for k in m)
     if tipo == "pose":
         return _lista_de_puntos(m, 3, 21, 21)
+    if isinstance(m, dict) and "relacion" in m:   # movimiento de dos manos
+        formas = m.get("formas")
+        return (set(m) == {"recorrido", "formas", "relacion"}
+                and _lista_de_puntos(m["recorrido"], 4, 2, MAX_PUNTOS_TRAYECTORIA)
+                and _lista_de_puntos(m["relacion"], 3, 1, MAX_PUNTOS_TRAYECTORIA)
+                and isinstance(formas, list) and len(formas) == len(m["relacion"])
+                and all(isinstance(par, list) and len(par) == 2 and all(_lista_de_puntos(f, 3, 21, 21) for f in par)
+                        for par in formas))
     if isinstance(m, dict):  # movimiento con forma de la mano: recorrido + formas
         formas = m.get("formas")
         return (set(m) == {"recorrido", "formas"}
@@ -79,11 +89,17 @@ def _muestra_valida(tipo, m):
 def _muestras_validas(tipo, muestras):
     if not isinstance(muestras, list) or not 1 <= len(muestras) <= MAX_MUESTRAS:
         return False
-    return all(_muestra_valida(tipo, m) for m in muestras)
+    if not all(_muestra_valida(tipo, m) for m in muestras):
+        return False
+    return len({isinstance(m, dict) and ("izquierda" in m or "relacion" in m) for m in muestras}) == 1  # no mezcladas
 
 
 def _copiar_muestra(m):
     """Copia con números de verdad (float), sin nada más que lo esperado."""
+    def numeros(valor):
+        return [numeros(v) for v in valor] if isinstance(valor, list) else float(valor)
+    if isinstance(m, dict) and ("izquierda" in m or "relacion" in m):
+        return {k: numeros(v) for k, v in m.items()}
     if isinstance(m, dict):
         return {"recorrido": [[float(x) for x in p] for p in m["recorrido"]],
                 "formas": [[[float(x) for x in p] for p in f] for f in m["formas"]]}
@@ -142,6 +158,11 @@ def _limpiar(g):
             return None
         limpio["personalizado"] = True
         limpio["muestras"] = [_copiar_muestra(m) for m in g["muestras"]]
+        if isinstance(limpio["muestras"][0], dict) and ("izquierda" in limpio["muestras"][0]
+                                                         or "relacion" in limpio["muestras"][0]):
+            limpio["mano"] = "ambas"   # grabado con las dos manos: no puede ser de otra forma
+        elif limpio["mano"] == "ambas":
+            limpio["mano"] = "cualquiera"
     elif g["tipo"] == "pose":
         if g.get("pose") not in POSES:
             return None
@@ -154,6 +175,8 @@ def _limpiar(g):
         if not isinstance(g.get("desde"), str) or not isinstance(g.get("hasta"), str):
             return None
         limpio["desde"], limpio["hasta"] = g["desde"], g["hasta"]
+    if limpio["mano"] == "ambas" and g["tipo"] != "pose" and not limpio.get("personalizado"):
+        limpio["mano"] = "cualquiera"   # las secuencias y los deslizamientos son de una mano
     return limpio
 
 

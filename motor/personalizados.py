@@ -80,6 +80,24 @@ def media_poses(poses):
     return [[sum(p[i][k] for p in poses) / n for k in range(3)] for i in range(21)]
 
 
+_MATRICES = {}  # id de una lista guardada -> (lista, la misma lista como matriz de NumPy)
+
+
+def como_matriz(lista):
+    """La lista como matriz de NumPy. Las de las muestras grabadas se convierten una sola vez
+    (convertir listas anidadas en cada fotograma costaba más que la comparación)."""
+    if isinstance(lista, np.ndarray):
+        return lista
+    guardado = _MATRICES.get(id(lista))
+    if guardado is not None and guardado[0] is lista:
+        return guardado[1]
+    matriz = np.asarray(lista, dtype=float)
+    if len(_MATRICES) > 2000:
+        _MATRICES.clear()
+    _MATRICES[id(lista)] = (lista, matriz)
+    return matriz
+
+
 def distancias_formas(a, b):
     """Matriz (len(a) x len(b)) de distancias entre formas, en tamaños de mano.
 
@@ -110,18 +128,33 @@ def contradicen(estados_a, estados_b):
             if {estados_a[d], estados_b.get(d)} == {"estirado", "cerrado"}]
 
 
-def parecido_pose(pose, muestras, detalle=None):
+_ESTADOS_POSE = {}  # id de una forma grabada -> (forma, estado de sus dedos)
+
+
+def estados_forma(forma):
+    """Estado de los dedos de una forma grabada. Se calcula una vez: hacerlo en cada
+    fotograma para cada muestra era lo que más tiempo gastaba."""
+    guardado = _ESTADOS_POSE.get(id(forma))
+    if guardado is None or guardado[0] is not forma:
+        if len(_ESTADOS_POSE) > 2000:
+            _ESTADOS_POSE.clear()
+        guardado = _ESTADOS_POSE[id(forma)] = (forma, estado_dedos(forma))
+    return guardado[1]
+
+
+def parecido_pose(pose, muestras, detalle=None, estados=None):
     """0-1: lo que se parece la pose a la muestra más cercana cuyos dedos coinciden.
 
     detalle (dict opcional): se rellena con "dedos" (los que están al revés) si se descarta.
+    estados: estado de los dedos de `pose`, si ya se ha calculado.
     """
     if not muestras:
         return 0.0
-    distancias = distancias_formas([pose], muestras)[0]
-    estados = estado_dedos(pose)
+    distancias = distancias_formas([pose], como_matriz(muestras))[0]
+    estados = estados or estado_dedos(pose)
     mejor, al_reves = 0.0, None
     for d, muestra in sorted(zip(distancias, muestras), key=lambda x: x[0]):
-        dedos = contradicen(estado_dedos(muestra), estados)
+        dedos = contradicen(estados_forma(muestra), estados)
         if not dedos:
             mejor = max(0.0, 1.0 - float(d) / DIST_MAX_POSE)
             break
@@ -325,7 +358,7 @@ def comparar_movimiento(trayectoria, formas, muestras, estados_muestras=None):
         estados_muestras = [_estados(m["formas"]) for m in muestras]
     forma, al_reves = 0.0, []
     for muestra, estados in zip(muestras, estados_muestras):
-        coste, camino = alinear(distancias_formas(muestra["formas"], formas).tolist())
+        coste, camino = alinear(distancias_formas(como_matriz(muestra["formas"]), formas).tolist())
         dedos = _dedos_al_reves(estados, estados_vivo, camino)
         if dedos:
             al_reves = al_reves or dedos
@@ -469,15 +502,18 @@ def puntuar(lectura, gestos, seguidor, ahora, detalles=None):
     if lectura is None:
         return {}
     resultado = {}
-    pose = None
+    pose = estados = None
     for g in gestos:
-        if not g.get("muestras") or g.get("metodo_antiguo") or es_antiguo(g):
-            continue
+        if not g.get("muestras") or g.get("metodo_antiguo") or es_antiguo(g) or g.get("mano") == "ambas":
+            continue  # (los de las dos manos los puntúa motor/dos_manos.py)
         if g["tipo"] == "pose":
-            if pose is None:
+            if pose is None:  # una vez por fotograma, no una por gesto
                 pose = normalizar_pose(lectura["mundo"], lectura["mano"])
+                # (el estado de los dedos no cambia al normalizar: si analizar() ya lo
+                # calculó, se reutiliza)
+                estados = lectura.get("estados") or estado_dedos(pose)
             detalle = {}
-            resultado[clave(g["id"])] = parecido_pose(pose, g["muestras"], detalle)
+            resultado[clave(g["id"])] = parecido_pose(pose, g["muestras"], detalle, estados)
             if detalles is not None:
                 detalles[clave(g["id"])] = {"forma": resultado[clave(g["id"])], **detalle}
         elif g["tipo"] == "movimiento":
@@ -486,6 +522,30 @@ def puntuar(lectura, gestos, seguidor, ahora, detalles=None):
             if detalles is not None and evaluacion:
                 detalles[clave(g["id"])] = evaluacion
     return resultado
+
+
+# ---------- Una mano o dos: comparar muestras del mismo tipo ----------
+
+def _comparar(viva, muestras):
+    """Compara un movimiento (con el formato de las muestras) con unas muestras, sea de una
+    mano o de dos (motor/dos_manos.py)."""
+    from motor import dos_manos
+    if dos_manos.es_doble(viva):
+        return dos_manos.comparar_movimiento(viva, muestras)
+    return comparar_movimiento(viva["recorrido"], viva["formas"], muestras)
+
+
+def _parecido_pose(viva, muestras):
+    from motor import dos_manos
+    if dos_manos.es_doble(viva):
+        return dos_manos.parecido_pose(viva, muestras)
+    return parecido_pose(viva, muestras)
+
+
+def _mismo_tipo(a, b):
+    """¿Son muestras comparables? (las dos de una mano o las dos de dos manos)"""
+    from motor import dos_manos
+    return dos_manos.es_doble(a) == dos_manos.es_doble(b)
 
 
 # ---------- Calidad de las muestras y umbrales ----------
@@ -497,11 +557,11 @@ def consistencia_detallada(muestras, tipo):
     if n < 2:
         return {"forma": [1.0] * n, "recorrido": [1.0] * n if tipo == "movimiento" else []}
     if tipo == "pose":
-        return {"forma": [parecido_pose(m, muestras[:i] + muestras[i + 1:]) for i, m in enumerate(muestras)],
+        return {"forma": [_parecido_pose(m, muestras[:i] + muestras[i + 1:]) for i, m in enumerate(muestras)],
                 "recorrido": []}
     formas, recorridos = [], []
     for i, m in enumerate(muestras):
-        r = comparar_movimiento(m["recorrido"], m["formas"], muestras[:i] + muestras[i + 1:])
+        r = _comparar(m, muestras[:i] + muestras[i + 1:])
         formas.append(r["forma"])
         recorridos.append(r["recorrido"])
     return {"forma": formas, "recorrido": recorridos}
@@ -566,14 +626,15 @@ def umbrales_sugeridos(muestras, otros=(), fondo=()):
     forma = min(0.8, max(0.3, min(detalle["forma"], default=1.0) - 0.15))
     recorrido = min(0.8, max(0.3, min(detalle["recorrido"], default=1.0) - 0.15))
     candidatos = [(g["nombre"], g["muestras"]) for g in otros
-                  if g.get("personalizado") and g["tipo"] == "movimiento" and not es_antiguo(g)]
+                  if g.get("personalizado") and g["tipo"] == "movimiento" and not es_antiguo(g)
+                  and g["muestras"] and _mismo_tipo(g["muestras"][0], muestras[0])]
     if fondo:
         candidatos.append(("Gestos de fondo", list(fondo)))
     confusiones = []
     for nombre, otras in candidatos:
         peor = None
         for m in otras:
-            r = comparar_movimiento(m["recorrido"], m["formas"], muestras)
+            r = _comparar(m, muestras)
             if r["dedos"]:
                 continue
             if r["forma"] >= forma - 0.05 and r["recorrido"] >= recorrido - 0.05:
@@ -602,15 +663,16 @@ def parecidos(nuevo, otros, etiquetas_muestras=(), nombres=None):
     avisos = []
     muestras = nuevo["muestras"]
     for g in otros:
-        if g["id"] == nuevo["id"] or not g.get("muestras") or g["tipo"] != nuevo["tipo"] or es_antiguo(g):
+        if (g["id"] == nuevo["id"] or not g.get("muestras") or g["tipo"] != nuevo["tipo"] or es_antiguo(g)
+                or not _mismo_tipo(g["muestras"][0], muestras[0])):
             continue
         if nuevo["tipo"] == "pose":
-            p = max(parecido_pose(m, g["muestras"]) for m in muestras)
+            p = max(_parecido_pose(m, g["muestras"]) for m in muestras)
         else:
             # Un movimiento solo se confunde con otro si se parecen la forma Y el recorrido
             p = 0.0
             for m in muestras:
-                r = comparar_movimiento(m["recorrido"], m["formas"], g["muestras"])
+                r = _comparar(m, g["muestras"])
                 p = max(p, min(r["forma"], r["recorrido"]))
         if p >= PARECIDO_AVISO:
             avisos.append((g["nombre"], p))
@@ -626,7 +688,7 @@ def parecidos(nuevo, otros, etiquetas_muestras=(), nombres=None):
             if proporcion >= PARECIDO_AVISO:
                 avisos.append((nombres.get(etiqueta, etiqueta), proporcion))
 
-    if nuevo["tipo"] == "movimiento":
+    if nuevo["tipo"] == "movimiento" and nuevo.get("mano") != "ambas":
         # Predefinidos (no miran la forma de la mano): ¿es básicamente un deslizamiento recto?
         for m in muestras:
             m = recorrido_de(m)

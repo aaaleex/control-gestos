@@ -14,11 +14,9 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
 import acciones
-from motor.caracteristicas import analizar, etiqueta_principal, num_dedos
-from motor import personalizados
-from motor.detector import Detector
+from motor.caracteristicas import etiqueta_principal, num_dedos
+from motor.manos import Procesador
 from motor.reconocedor import Reconocedor
-from motor.suavizado import Suavizador
 
 # Pares de puntos de la mano que se unen con líneas (modelo de 21 puntos de MediaPipe)
 CONEXIONES = [
@@ -31,11 +29,15 @@ CONEXIONES = [
 ]
 
 
-def dibujar_mano(fotograma, puntos, color_bgr):
+# Color de la mano izquierda cuando se ven dos (la derecha usa el color principal)
+COLOR_IZQUIERDA = "#ff9f0a"
+
+
+def dibujar_mano(fotograma, puntos, color_bgr, color_lineas=(255, 255, 255)):
     alto, ancho = fotograma.shape[:2]
     pixeles = [(int(x * ancho), int(y * alto)) for x, y in puntos]
     for a, b in CONEXIONES:
-        cv2.line(fotograma, pixeles[a], pixeles[b], (255, 255, 255), 2, cv2.LINE_AA)
+        cv2.line(fotograma, pixeles[a], pixeles[b], color_lineas, 2, cv2.LINE_AA)
     for p in pixeles:
         cv2.circle(fotograma, p, 4, color_bgr, -1, cv2.LINE_AA)
 
@@ -46,16 +48,18 @@ def color_hex_a_bgr(color):
     return (b, g, r)
 
 
-def crear_detector(config):
-    # El detector guarda referencias a la lista de gestos: los cambios de la interfaz
+def crear_procesador(config):
+    # Guarda referencias a la lista de gestos: los cambios de la interfaz
     # (activar un gesto, cambiar su sensibilidad...) se aplican al momento
-    return Detector(config["gestos"], config["deteccion"], acciones.es_delicada)
+    return Procesador(config["gestos"], config["deteccion"], acciones.es_delicada)
 
 
 class HiloCamara(QThread):
     fotograma = Signal(QImage)
     deteccion = Signal(dict)          # etiqueta, confianza, mano, dedos, fps
-    mano = Signal(object)             # {"lectura", "poses"} o None: para el asistente de gestos
+    # {"lectura", "poses", "manos": [{"lectura", "poses"}, ...]} o None. "lectura" y "poses" son
+    # los de la mano principal (para lo que solo usa una); "manos", todas las que se ven
+    mano = Signal(object)
     gesto_disparado = Signal(str)     # id del gesto que se ha completado
     camara_encendida = Signal(bool)   # estado real de la cámara
     error = Signal(str)
@@ -110,7 +114,8 @@ class HiloCamara(QThread):
                 if reconocedor is None:
                     # El modelo se carga la primera vez que se activa (tarda medio segundo)
                     camara, d = self.config["camara"], self.config["deteccion"]
-                    reconocedor = Reconocedor(camara["indice"], d["confianza_minima"], camara["fps"])
+                    reconocedor = Reconocedor(camara["indice"], d["confianza_minima"], camara["fps"],
+                                              d.get("max_manos", 2))
                 self._sesion(reconocedor)
         finally:
             if reconocedor is not None:
@@ -126,38 +131,28 @@ class HiloCamara(QThread):
             return
 
         self.camara_encendida.emit(True)
-        detector = crear_detector(self.config)
-        seguidor = personalizados.Seguidor()
-        suavizador = Suavizador()
+        procesador = crear_procesador(self.config)
         interfaz = self.config["interfaz"]
         fotogramas, inicio_fps, fps = 0, time.monotonic(), 0.0
         negro_desde, aviso_negro = None, False
 
         try:
             while self._activo and not self._salir and not self._reiniciar:
-                fotograma, lectura = reconocedor.leer()
+                fotograma, lecturas = reconocedor.leer()
                 if fotograma is None:
                     self.error.emit("La cámara ha dejado de enviar imagen")
                     break
 
                 ahora = time.monotonic()
-                poses = analizar(lectura) if lectura else {}
-                if lectura:
-                    seguidor.anadir(ahora, lectura)
-                    # Gestos personalizados: poses (las usan también las secuencias) y
-                    # movimientos activos
-                    personales = [g for g in list(self.config["gestos"]) if g.get("personalizado")
-                                  and (g["tipo"] == "pose" or g["activo"])]
-                    poses.update(personalizados.puntuar(lectura, personales, seguidor, ahora))
-                    poses = suavizador.actualizar(poses)  # quita el "ruido" de cada fotograma
-                else:
-                    seguidor.vaciar()
-                    suavizador.reiniciar()
-                for gesto_id in detector.actualizar(lectura, poses, ahora):
+                resultado = procesador.procesar(lecturas, ahora)
+                for gesto_id in resultado["disparados"]:
                     self.gesto_disparado.emit(gesto_id)
-                if detector.disparo_reciente:
-                    seguidor.vaciar()
-                self.mano.emit({"lectura": lectura, "poses": poses} if lectura else None)
+                principal = resultado["principal"]
+                lectura = lecturas.get(principal) if principal else None
+                poses = resultado["poses"].get(principal, {}) if principal else {}
+                manos = [{"lectura": lecturas[m], "poses": resultado["poses"][m]}
+                         for m in ("derecha", "izquierda") if m in lecturas]
+                self.mano.emit({"lectura": lectura, "poses": poses, "manos": manos} if lectura else None)
 
                 # Fotogramas por segundo, recalculados cada segundo
                 fotogramas += 1
@@ -189,8 +184,11 @@ class HiloCamara(QThread):
                     esqueleto = (self.config["modo_pantalla"]["esqueleto"] if self.forzar_imagen
                                  else interfaz["esqueleto"])
                     if esqueleto and lectura and (self.esqueleto_en_imagen or self.forzar_imagen):
-                        # Se lee cada vez: un cambio de color en Apariencia se ve al momento
-                        dibujar_mano(fotograma, lectura["puntos"], color_hex_a_bgr(interfaz["color"]))
+                        # Se lee cada vez: un cambio de color en Apariencia se ve al momento.
+                        # Con dos manos, la izquierda va en otro color
+                        for mano, lec in lecturas.items():
+                            color = COLOR_IZQUIERDA if mano == "izquierda" and len(lecturas) > 1 else interfaz["color"]
+                            dibujar_mano(fotograma, lec["puntos"], color_hex_a_bgr(color))
                     rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
                     alto, ancho = rgb.shape[:2]
                     # .copy(): la imagen debe tener sus propios datos al cruzar de hilo
