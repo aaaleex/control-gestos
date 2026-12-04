@@ -56,13 +56,14 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
   <div class="wrap">
     <a class="logo" href="#inicio"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#EAF6FA" stroke-width="1.4" stroke-linecap="round"><path d="M12 21V9M12 21 7 6M12 21l4.5-14M12 21l7-10M12 21 4 13"/></g><g fill="#22D3EE"><circle cx="12" cy="8" r="1.8"/><circle cx="6.7" cy="5.2" r="1.8"/><circle cx="16.8" cy="6" r="1.8"/><circle cx="19.5" cy="10.3" r="1.8"/><circle cx="3.6" cy="12.6" r="1.8"/></g></svg>control-gestos</a>
     <ul>
-      <li><a href="#como">Cómo funciona</a></li>
+      <li><a href="#pantalla">Modo pantalla</a></li>
       <li><a href="#gestos">Gestos</a></li>
+      <li><a href="#como">Cómo funciona</a></li>
       <li><a href="#prueba">Pruébalo</a></li>
       <li><a href="#privacidad">Privacidad</a></li>
       <li><a href="https://github.com/aaaleex/control-gestos">GitHub</a></li>
     </ul>
-    <div class="nav-r"><a class="btn btn-line nav-don" href="#apoyar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Apoyar</a><a class="btn btn-ver" href="#instalar">Descargar</a></div>
+    <div class="nav-r"><a class="btn btn-line nav-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Apoyar</a><a class="btn btn-ver" href="#instalar" data-descargar>Descargar</a></div>
   </div>
 </nav>
 
@@ -130,13 +131,13 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 <header class="hero" id="inicio">
   <div class="wrap hero-top">
     <h1 id="heroTitle">Controla tu PC <i>con la mano.</i></h1>
-    <p class="hero-lead">Abre la mano, ciérrala… y todas tus ventanas se esconden. Sube el volumen, cambia de canción o abre tu juego favorito <b>sin tocar el teclado</b>. Solo con la webcam que ya tienes.</p>
+    <p class="hero-lead">Cierra el puño y tus ventanas se esconden. Sube el volumen, cambia de canción o <b>usa tu mano como ratón</b>, sin tocar el teclado. Solo con la webcam que ya tienes.</p>
     <div class="ctas">
-      <a class="btn btn-ver" href="#instalar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Descargar para Windows</a>
-      <a class="btn btn-line" href="#prueba">Probarlo con tu cámara</a>
+      <a class="btn btn-ver" href="#instalar" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Descargar para Windows</a>
+      <a class="btn btn-line" href="#pantalla">Ver el modo pantalla</a>
     </div>
     <p class="meta">WINDOWS 10 / 11 · GRATIS · CÓDIGO ABIERTO · v2.0</p>
-    <a class="hero-don" href="#apoyar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>¿Te gusta? Ayuda a que siga creciendo</a>
+    <a class="hero-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>¿Te gusta? Ayuda a que siga creciendo</a>
   </div>
   <div class="wrap stage">
     <div class="screen" role="img" aria-label="Escritorio de Windows: al cerrar la mano delante de la cámara, las ventanas se minimizan">
@@ -163,6 +164,141 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
     </div>
   </div>
 </header>
+
+<!-- MODO PANTALLA: demo animada -->
+<style>
+.sm{padding:clamp(90px,11vw,150px) 0}
+.sm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.sm h2{font:600 clamp(38px,4.6vw,68px)/1 var(--sans);letter-spacing:-.04em;max-width:11em}
+.sm h2 i{color:var(--ver)}
+.sm-lead{max-width:470px;color:var(--mute);font-size:18px}
+.sm-grid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:clamp(40px,5vw,64px);align-items:start}
+.sm-screen{padding:9px;border-radius:16px;background:#0F2A36;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 60px 120px -50px rgba(34,211,238,.4),0 30px 60px -30px rgba(0,0,0,.8)}
+.sm-desk{position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;container-type:inline-size;font-size:1cqw;
+  background:radial-gradient(ellipse 60% 70% at 66% 34%,#3BC6E0 0%,#2A6FB8 26%,#3A2F8F 52%,#0B1838 80%,#050B1C 100%)}
+.sm-w{left:4%;top:7%;width:54%;height:74%}
+.sm-top{display:flex;gap:1.2cqw;padding:1.2cqw;align-items:center}
+.sm-cover{width:7cqw;aspect-ratio:1;border-radius:.6cqw;background:linear-gradient(135deg,#6366F1,#22D3EE);flex:none}
+.sm-top b{display:block;font-size:1.4cqw;font-weight:600;color:#EAF6FA}
+.sm-top small{display:block;font-size:.95cqw;color:#86A6B0}
+.sm-play{display:inline-flex;align-items:center;gap:.6cqw;margin-top:.8cqw;padding:.6cqw 1.3cqw;border-radius:2cqw;background:#22D3EE;color:#062430;font-weight:600;font-size:1cqw;transition:background-color .3s,color .3s}
+.sm-play.on{background:#F472B6;color:#2A0718}
+.sm-play svg{width:1cqw;height:1cqw}
+.sm-box{position:absolute;left:0;right:0;top:12.4cqw;bottom:0;overflow:hidden;padding:0 1.2cqw}
+.sm-row{display:flex;gap:1cqw;align-items:center;padding:.7cqw 0;border-top:1px solid rgba(255,255,255,.06);color:#BFD6DE}
+.sm-row i{width:2.2cqw;height:2.2cqw;border-radius:.4cqw;background:#21434F;flex:none}
+.sm-row b{flex:1;font-weight:500}.sm-row span{color:#86A6B0;font-family:var(--mono);font-size:.85cqw}
+.sm-ico{position:absolute;width:8cqw;display:flex;flex-direction:column;align-items:center;gap:.5cqw;font-size:.95cqw;color:#EAF6FA;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.sm-ico i{width:4.6cqw;height:4.6cqw;border-radius:.9cqw;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.35)}
+#smFile{left:64%;top:9%}#smFile i{background:linear-gradient(160deg,#FDE68A 0 35%,#38BDF8 35% 62%,#0E7490 62%)}
+#smNotes{left:79%;top:9%}#smNotes i{background:#E6C26A;background-image:repeating-linear-gradient(#E6C26A 0 .7cqw,#C9A452 .7cqw .8cqw)}
+#smFolder{left:71%;top:50%}#smFolder i{position:relative;border-radius:.4cqw .9cqw .9cqw .9cqw;background:linear-gradient(#FFD36B,#E9A93A)}
+#smCnt{position:absolute;right:-.6cqw;top:-.6cqw;min-width:1.8cqw;height:1.8cqw;padding:0 .4cqw;border-radius:1cqw;background:#F472B6;color:#2A0718;font:600 1cqw/1.8cqw var(--sans);text-align:center;text-shadow:none}
+.sm-tint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 80% at 50% 60%,rgba(34,211,238,.06),rgba(3,12,18,.32))}
+#smCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.75}
+.sm-badge{position:absolute;left:1.4cqw;top:1.2cqw;z-index:6;display:flex;align-items:center;gap:.6cqw;padding:.5cqw 1cqw;border-radius:2cqw;background:rgba(7,28,38,.85);font:500 .85cqw var(--mono);letter-spacing:.06em;color:#EAF6FA}
+.sm-badge::before{content:"";width:.7cqw;height:.7cqw;border-radius:50%;background:#22D3EE;box-shadow:0 0 .8cqw #22D3EE}
+.sm-menu{position:absolute;left:0;top:0;z-index:5;min-width:12cqw;padding:.5cqw;border-radius:.8cqw;background:rgba(14,42,54,.97);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 1.6cqw 3cqw -1cqw rgba(0,0,0,.7);color:#EAF6FA;opacity:0;transform:scale(.92);transition:opacity .16s ease,transform .22s var(--out);pointer-events:none}
+.sm-menu.show{opacity:1;transform:none}
+.sm-menu div{padding:.55cqw .9cqw;border-radius:.4cqw}.sm-menu div:first-child{background:rgba(34,211,238,.18)}
+.sm-menu hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:.4cqw 0}
+#smCur{position:absolute;left:0;top:0;z-index:7;width:2.1cqw;height:2.1cqw;pointer-events:none;filter:drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.5))}
+#smRip{position:absolute;left:0;top:0;z-index:6;width:5cqw;height:5cqw;margin:-2.5cqw 0 0 -2.5cqw;border-radius:50%;border:.25cqw solid #22D3EE;opacity:0;pointer-events:none}
+#smPause{position:absolute;left:0;top:0;z-index:7;padding:.4cqw .9cqw;border-radius:2cqw;background:#F472B6;color:#2A0718;font:600 .9cqw var(--sans);opacity:0;transition:opacity .25s ease;white-space:nowrap}
+#smPause.show{opacity:1}
+.sm-chip{position:absolute;left:1.4cqw;bottom:6.6cqw;z-index:6;display:flex;gap:.8cqw;align-items:center;padding:.8cqw 1.3cqw;border-radius:2cqw;background:rgba(7,28,38,.88);box-shadow:0 0 0 1px rgba(255,255,255,.1);font-size:1.1cqw;color:#EAF6FA}
+.sm-chip b{color:#22D3EE;font-weight:600}
+.sm-modes{border-top:1px solid var(--line)}
+.sm-modes button{position:relative;width:100%;display:grid;gap:3px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:17px 4px;color:var(--mute);cursor:pointer;transition:color .25s ease,padding .4s var(--out)}
+.sm-modes button b{font:600 19px/1.2 var(--sans);letter-spacing:-.02em}
+.sm-modes button span{font-size:15px}
+.sm-modes button:hover{color:var(--bone)}
+.sm-modes button[aria-pressed="true"]{color:var(--bone);padding-left:14px}
+.sm-modes button[aria-pressed="true"] span{color:var(--ver)}
+.sm-modes .pg{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden}
+.sm-modes .pg i{display:block;height:100%;width:0;background:var(--ver)}
+.sm-note{margin-top:20px;color:var(--mute);font-size:15px}
+.sm-note .exp{display:inline-block;margin-left:6px;font:400 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ver);box-shadow:inset 0 0 0 1px rgba(34,211,238,.5);padding:3px 9px;border-radius:999px;vertical-align:2px}
+@media (max-width:960px){.sm-grid{grid-template-columns:1fr}}
+</style>
+<section class="sm aura" id="pantalla">
+  <div class="wrap">
+    <div class="sm-head">
+      <h2 class="mask">Modo pantalla: tu mano <i>es el ratón.</i></h2>
+      <p class="sm-lead fadeup">Pulsa <kbd>Ctrl + Alt + M</kbd> y tu imagen aparece semitransparente sobre la pantalla. Mueve la mano y el puntero te sigue, suave y sin temblores. Mira lo que puedes hacer:</p>
+    </div>
+    <div class="sm-grid">
+      <div class="sm-screen rise">
+        <div class="sm-desk" id="smDesk" role="img" aria-label="Demostración del modo pantalla: la mano mueve el puntero, hace clic, arrastra, hace scroll y abre el menú del clic derecho">
+          <div class="win sm-w"><div class="bar"><span>Música</span><span class="ctl"><i></i><i></i><i></i></span></div>
+            <div class="sm-top"><span class="sm-cover"></span><div><b>Mi lista favorita</b><small>24 canciones · 1 h 32 min</small>
+              <span class="sm-play" id="smPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Reproducir</span></span></div></div>
+            <div class="sm-box"><div id="smList"></div></div>
+          </div>
+          <div class="sm-ico" id="smFile"><i></i>Foto playa.jpg</div>
+          <div class="sm-ico" id="smNotes"><i></i>Notas.txt</div>
+          <div class="sm-ico" id="smFolder"><i><span id="smCnt">3</span></i>Vacaciones</div>
+          <div class="task"><i class="t4"></i><i class="t1"></i><i class="t2 on"></i><i class="t3"></i><i class="t4"></i></div>
+          <div class="tray"><span>18:45<br>04/12/2026</span></div>
+          <div class="sm-tint"></div>
+          <canvas id="smCanvas"></canvas>
+          <div class="sm-menu" id="smMenu"><div>Abrir</div><div>Abrir con…</div><hr><div>Copiar</div><div>Cambiar nombre</div><div>Eliminar</div></div>
+          <div id="smRip"></div>
+          <div id="smPause">❚❚ Pausa</div>
+          <svg id="smCur" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l17 9.5-7.4 1.6L9 20.5z" fill="#fff" stroke="#0B1A22" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="sm-badge">MODO PANTALLA</span>
+          <div class="sm-chip" id="smChip"></div>
+        </div>
+      </div>
+      <div>
+        <div class="sm-modes" id="smModes" role="group" aria-label="Gestos del modo pantalla"></div>
+        <p class="sm-note">También: dos pellizcos rápidos hacen doble clic. Los clics atraviesan tu imagen, así que no molesta.<span class="exp">Experimental</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GESTOS -->
+<style>
+.gest{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse 70% 60% at 85% 20%,rgba(34,211,238,.28),transparent 60%),linear-gradient(160deg,#2A2A86 0%,#18306E 45%,#0C2734 100%)}
+.gest .g-list button,.gest-top p{color:#B9C6E6}.gest .g-canvas{background:radial-gradient(ellipse at 50% 42%,#1D3E66,#0A1A33 72%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 80px -30px rgba(0,0,0,.5)}.gest .g-info small{color:#9FB2DA}
+.gest-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.gest h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:9em}
+.gest-top p{max-width:430px;color:var(--mute)}
+.gest-top p b{color:var(--bone);font-weight:500}
+.g-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,72px);margin-top:clamp(48px,6vw,80px);align-items:start}
+.g-list{border-top:1px solid var(--line)}
+.g-list button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:20px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--mute);font:500 clamp(24px,2.3vw,32px)/1.1 var(--serif);text-align:left;cursor:pointer;transition:color .25s ease,padding .45s var(--out)}
+.g-list button small{font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.g-list button:hover{color:var(--bone)}
+.g-list button[aria-pressed="true"]{color:var(--bone);padding-left:18px}
+.g-list button[aria-pressed="true"] small{color:var(--ver)}
+.g-stage{position:sticky;top:110px}
+.g-canvas{position:relative;aspect-ratio:5/4;border-radius:20px;background:radial-gradient(ellipse at 50% 42%,#123040,var(--ink) 72%);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.g-canvas canvas{width:100%;height:100%;display:block}
+.g-info{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;transition:opacity .25s ease,filter .25s ease,transform .35s var(--out)}
+.g-info.out{opacity:0;filter:blur(6px);transform:translateY(6px)}
+.g-info small{display:block;font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.g-info p{color:var(--bone)}
+.g-note{margin-top:clamp(40px,5vw,64px);color:var(--mute);max-width:64ch;font-size:16px}
+@media (max-width:900px){.g-grid{grid-template-columns:1fr}.g-stage{position:static}.g-info{grid-template-columns:1fr}}
+</style>
+<section class="gest" id="gestos">
+  <div class="wrap">
+    <div class="gest-top">
+      <h2 class="mask">Elige un gesto y mira qué hace.</h2>
+      <p class="fadeup">Hay tres tipos: <b>poses</b> (una forma de la mano), <b>secuencias</b> (dos poses seguidas) y <b>movimientos</b> (deslizar la mano).</p>
+    </div>
+    <div class="g-grid">
+      <div class="g-list" id="gList" role="group" aria-label="Gestos"></div>
+      <div class="g-stage">
+        <div class="g-canvas"><canvas id="gCanvas" role="img" aria-label="Esqueleto de la mano haciendo el gesto elegido"></canvas></div>
+        <div class="g-info" id="gInfo"><div><small>Cómo se hace</small><p id="gHow"></p></div><div><small>Qué hace</small><p id="gDoes"></p></div></div>
+      </div>
+    </div>
+    <p class="g-note fadeup">Los gestos vienen apagados (menos palma ↔ puño) para que nada se dispare sin querer. Tú decides cuáles activar, con qué mano, su sensibilidad y cuánto hay que mantenerlos.</p>
+  </div>
+</section>
 
 <!-- CÓMO FUNCIONA: tres frases -->
 <style>
@@ -210,48 +346,6 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
     <p class="fadeup">Unas 30 veces por segundo, el programa sitúa cada articulación de tus dedos y compara su forma con tus gestos. Así sabe si has abierto la mano, cerrado el puño o hecho la V.</p>
     <div class="readout fadeup" aria-hidden="true">MANO DERECHA · <b id="roConf">97%</b><br>21 PUNTOS · <span id="roPose">PALMA</span><br><span id="roFps">60</span> FPS · TODO EN LOCAL</div>
   </div></div>
-</section>
-
-<!-- GESTOS -->
-<style>
-.gest{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse 70% 60% at 85% 20%,rgba(34,211,238,.28),transparent 60%),linear-gradient(160deg,#2A2A86 0%,#18306E 45%,#0C2734 100%)}
-.gest .g-list button,.gest-top p{color:#B9C6E6}.gest .g-canvas{background:radial-gradient(ellipse at 50% 42%,#1D3E66,#0A1A33 72%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 80px -30px rgba(0,0,0,.5)}.gest .g-info small{color:#9FB2DA}
-.gest-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
-.gest h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:9em}
-.gest-top p{max-width:430px;color:var(--mute)}
-.gest-top p b{color:var(--bone);font-weight:500}
-.g-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,72px);margin-top:clamp(48px,6vw,80px);align-items:start}
-.g-list{border-top:1px solid var(--line)}
-.g-list button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:20px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--mute);font:500 clamp(24px,2.3vw,32px)/1.1 var(--serif);text-align:left;cursor:pointer;transition:color .25s ease,padding .45s var(--out)}
-.g-list button small{font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.g-list button:hover{color:var(--bone)}
-.g-list button[aria-pressed="true"]{color:var(--bone);padding-left:18px}
-.g-list button[aria-pressed="true"] small{color:var(--ver)}
-.g-stage{position:sticky;top:110px}
-.g-canvas{position:relative;aspect-ratio:5/4;border-radius:20px;background:radial-gradient(ellipse at 50% 42%,#123040,var(--ink) 72%);box-shadow:0 0 0 1px var(--line);overflow:hidden}
-.g-canvas canvas{width:100%;height:100%;display:block}
-.g-info{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;transition:opacity .25s ease,filter .25s ease,transform .35s var(--out)}
-.g-info.out{opacity:0;filter:blur(6px);transform:translateY(6px)}
-.g-info small{display:block;font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
-.g-info p{color:var(--bone)}
-.g-note{margin-top:clamp(40px,5vw,64px);color:var(--mute);max-width:64ch;font-size:16px}
-@media (max-width:900px){.g-grid{grid-template-columns:1fr}.g-stage{position:static}.g-info{grid-template-columns:1fr}}
-</style>
-<section class="gest" id="gestos">
-  <div class="wrap">
-    <div class="gest-top">
-      <h2 class="mask">Elige un gesto y mira qué hace.</h2>
-      <p class="fadeup">Hay tres tipos: <b>poses</b> (una forma de la mano), <b>secuencias</b> (dos poses seguidas) y <b>movimientos</b> (deslizar la mano).</p>
-    </div>
-    <div class="g-grid">
-      <div class="g-list" id="gList" role="group" aria-label="Gestos"></div>
-      <div class="g-stage">
-        <div class="g-canvas"><canvas id="gCanvas" role="img" aria-label="Esqueleto de la mano haciendo el gesto elegido"></canvas></div>
-        <div class="g-info" id="gInfo"><div><small>Cómo se hace</small><p id="gHow"></p></div><div><small>Qué hace</small><p id="gDoes"></p></div></div>
-      </div>
-    </div>
-    <p class="g-note fadeup">Los gestos vienen apagados (menos palma ↔ puño) para que nada se dispare sin querer. Tú decides cuáles activar, con qué mano, su sensibilidad y cuánto hay que mantenerlos.</p>
-  </div>
 </section>
 
 <!-- PRUÉBALO CON TU CÁMARA -->
@@ -337,38 +431,6 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
       <div class="stage-i"><h3>Grabar</h3><p>Haz el gesto 5 veces tras una cuenta atrás. Cada muestra aparece en miniatura; si una sale rara, se marca en rojo.</p></div>
       <div class="stage-i"><h3>Probar</h3><p>Hazlo en directo y mira cuánto se parece. La sensibilidad ideal se ajusta sola y te avisa si choca con otro gesto.</p></div>
       <div class="stage-i"><h3>Acción</h3><p>Elige qué hace: cualquier combinación de teclas, abrir un programa, escribir un texto… y guárdalo.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- MODO PANTALLA -->
-<style>
-.mouse{padding:clamp(110px,13vw,180px) 0}
-.mouse-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:start}
-.mouse h2{font:600 clamp(38px,4.4vw,64px)/1 var(--serif);letter-spacing:-.035em}
-.mouse h2 i{color:var(--ver)}
-.mouse-lead{margin-top:28px;color:var(--mute);font-size:18px;max-width:46ch}
-.exp{display:inline-block;margin-top:26px;font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ver);box-shadow:inset 0 0 0 1px rgba(34,211,238,.5);padding:6px 12px;border-radius:999px}
-.rows{border-top:1px solid var(--line)}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:22px 0;border-bottom:1px solid var(--line)}
-.row b{font:600 clamp(22px,2vw,28px)/1.15 var(--serif)}
-.row span{color:var(--mute);text-align:right;font-size:16px}
-@media (max-width:900px){.mouse-grid{grid-template-columns:1fr}}
-</style>
-<section class="mouse aura">
-  <div class="wrap mouse-grid">
-    <div>
-      <h2 class="mask">Modo pantalla: tu mano <i>es el ratón.</i></h2>
-      <p class="mouse-lead fadeup">Pulsa <kbd>Ctrl + Alt + M</kbd> y tu imagen aparece semitransparente sobre la pantalla. Mueve la mano y el puntero te sigue, suave y sin temblores. Los clics atraviesan la imagen, así que no molesta.</p>
-      <span class="exp fadeup">Experimental</span>
-    </div>
-    <div class="rows">
-      <div class="row rise"><b>Mover la mano</b><span>Mueve el puntero</span></div>
-      <div class="row rise"><b>Pulgar + índice</b><span>Clic (y arrastrar si lo mantienes)</span></div>
-      <div class="row rise"><b>Dos pellizcos rápidos</b><span>Doble clic</span></div>
-      <div class="row rise"><b>Pulgar + corazón</b><span>Clic derecho</span></div>
-      <div class="row rise"><b>Índice y corazón estirados</b><span>Scroll arriba y abajo</span></div>
-      <div class="row rise"><b>Puño</b><span>Pausa: el puntero se queda quieto</span></div>
     </div>
   </div>
 </section>
@@ -459,7 +521,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
         <h3>Instalador para Windows</h3>
         <p>Descargas, haces doble clic y listo. Se crea un acceso directo en el escritorio y en el menú Inicio.</p>
         <div class="spacer"></div>
-        <a class="btn" href="#instalar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Descargar [PRÓXIMAMENTE]</a>
+        <a class="btn" href="#instalar" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Descargar [PRÓXIMAMENTE]</span></a>
         <small>WINDOWS 10 / 11 · WEBCAM · GRATIS</small>
       </div>
       <div class="src rise">
@@ -481,11 +543,24 @@ iniciar.bat</pre>
 
 <!-- APOYAR EL PROYECTO -->
 <style>
-.don{padding:0 0 clamp(110px,13vw,170px)}
+.don-dlg{padding:0;border:0;background:none;color:var(--bone);width:min(940px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border-radius:28px}
+.don-dlg::backdrop{background:rgba(3,14,20,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.don-dlg[open]{animation:dlgIn .38s var(--out)}
+.don-dlg[open]::backdrop{animation:fadeIn .3s ease}
+.don-dlg.cerrando{animation:dlgOut .18s ease forwards}
+.don-dlg.cerrando::backdrop{animation:fadeOut .18s ease forwards}
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes dlgOut{to{opacity:0;transform:scale(.97)}}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+.don-x{position:absolute;top:16px;right:16px;z-index:2;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(7,28,38,.5);color:var(--bone);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:background-color .2s ease,transform .16s var(--out)}
+.don-x:hover{background:rgba(7,28,38,.8)}.don-x:active{transform:scale(.94)}
+.don-x:focus-visible{outline:2px solid var(--ver);outline-offset:2px}
+html.dlg-abierto{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.don-dlg[open],.don-dlg.cerrando,.don-dlg[open]::backdrop,.don-dlg.cerrando::backdrop{animation-duration:.01s}}
 .don-card{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(36px,5vw,72px);border-radius:28px;
   background:radial-gradient(ellipse 60% 90% at 100% 0%,rgba(244,114,182,.35),transparent 60%),radial-gradient(ellipse 70% 90% at 0% 100%,rgba(34,211,238,.28),transparent 60%),linear-gradient(135deg,#2A2A86,#14305F 55%,#0C2734);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 50px 100px -40px rgba(99,102,241,.6)}
-.don h2{font:600 clamp(36px,4.2vw,60px)/1.02 var(--sans);letter-spacing:-.04em}
-.don h2 i{color:#F9A8D4}
+.don-dlg h2{font:600 clamp(32px,3.8vw,52px)/1.02 var(--sans);letter-spacing:-.04em}
+.don-dlg h2 i{color:#F9A8D4}
 .don-lead{margin-top:22px;color:#C9D4EC;font-size:18px;max-width:48ch}
 .don-goes{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:#E3E9F7}
 .don-goes li{display:flex;gap:12px;align-items:baseline}.don-goes li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#F472B6;transform:translateY(-2px)}
@@ -499,11 +574,11 @@ iniciar.bat</pre>
 .don-act small{font:400 12px var(--mono);letter-spacing:.04em;color:#9FB2DA;text-align:center}
 @media (max-width:900px){.don-card{grid-template-columns:1fr}}
 </style>
-<section class="don" id="apoyar">
-  <div class="wrap">
-    <div class="don-card rise">
+<dialog class="don-dlg" id="apoyar" aria-labelledby="donT" data-lenis-prevent>
+    <div class="don-card">
+      <button class="don-x" type="button" aria-label="Cerrar" data-cerrar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div>
-        <h2>Ayuda a que control-gestos <i>siga creciendo.</i></h2>
+        <h2 id="donT">Ayuda a que control-gestos <i>siga creciendo.</i></h2>
         <p class="don-lead">El programa es gratis y de código abierto, y lo hago yo solo en mi tiempo libre. Si te es útil, una pequeña donación me ayuda a dedicarle más horas.</p>
         <ul class="don-goes">
           <li>Más gestos y un reconocimiento todavía más preciso.</li>
@@ -520,8 +595,44 @@ iniciar.bat</pre>
         <small>CUALQUIER AYUDA CUENTA · GRACIAS ♥</small>
       </div>
     </div>
+</dialog>
+
+<!-- VENTANA AL DESCARGAR -->
+<style>
+.dl-dlg{width:min(480px,calc(100vw - 32px))}
+.dl-card{position:relative;padding:clamp(28px,4vw,40px);border-radius:24px;color:var(--bone);
+  background:radial-gradient(ellipse 70% 60% at 100% 0%,rgba(244,114,182,.28),transparent 65%),radial-gradient(ellipse 70% 70% at 0% 100%,rgba(34,211,238,.22),transparent 65%),linear-gradient(150deg,#232A7A,#123058 60%,#0C2734);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 90px -30px rgba(99,102,241,.6)}
+.dl-card h2{font:600 clamp(26px,3vw,32px)/1.08 var(--sans);letter-spacing:-.035em;padding-right:36px}
+.dl-card h2 i{font-style:normal;color:#F9A8D4}
+.dl-card>p{margin-top:12px;color:#C9D4EC;font-size:16px}
+.dl-ops{display:grid;gap:10px;margin-top:22px}
+.dl-op{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:rgba(7,28,38,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--bone);text-decoration:none;transition:background-color .2s ease,transform .16s var(--out)}
+a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
+.dl-op .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.dl-op .ic svg{width:20px;height:20px}
+.dl-op b{display:block;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.dl-op small{display:block;color:#B9C6E6;font-size:14px;margin-top:2px}
+.dl-op .tag{margin-left:auto;flex:none;font:500 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#F9A8D4;box-shadow:inset 0 0 0 1px rgba(249,168,212,.5);padding:4px 9px;border-radius:999px}
+.dl-op .go{margin-left:auto;flex:none;color:#9FB2DA}
+.dl-next{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.dl-next .btn{justify-content:center}
+.dl-next small{text-align:center;color:#9FB2DA;font-size:13px}
+</style>
+<dialog class="don-dlg dl-dlg" id="descargaDlg" aria-labelledby="dlT" data-lenis-prevent>
+  <div class="dl-card">
+    <button class="don-x" type="button" aria-label="Cerrar" data-cerrar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 id="dlT">¡Gracias por probar control-gestos! <i>¿Me echas una mano?</i></h2>
+    <p>La app es gratis y siempre lo será. Si te gusta, hay dos formas de apoyarla:</p>
+    <div class="dl-ops">
+      <div class="dl-op" aria-disabled="true"><span class="ic" style="background:#F472B6;color:#3B0A24"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span><span><b>Apoyar con unos céntimos o euros</b><small>Tú eliges cuánto. Lo añadiré muy pronto.</small></span><span class="tag">Pronto</span></div>
+      <a class="dl-op" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><span class="ic" style="background:#FDE68A;color:#3A2A05"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><span><b>Dejar una estrella en GitHub</b><small>Es gratis y ayuda a que más gente lo encuentre.</small></span><svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    </div>
+    <div class="dl-next">
+      <a class="btn btn-ver" href="#instalar" data-seguir><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span>Descargar para Windows</span></a>
+      <small>Puedes apoyarlo cuando quieras desde el botón ♥ Apoyar.</small>
+    </div>
   </div>
-</section>
+</dialog>
 
 <!-- PIE -->
 <style>
@@ -535,7 +646,7 @@ iniciar.bat</pre>
 <footer class="foot">
   <div class="wrap">
     <div class="foot-big" aria-hidden="true">control-<i>gestos</i></div>
-    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar">Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
+    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar" data-apoyar>Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
   </div>
 </footer>
 
@@ -554,7 +665,8 @@ const POSES={
   fist:build(thFist,fistF),
   victory:build([[70,200],[62,178],[84,165],[104,158]],[[66,105],[58,80],[52,58],[106,98],[110,72],[114,48],...fistF.slice(6)]),
   thumb:build([[70,200],[56,170],[50,140],[46,112]],fistF),
-  ok:build([[70,200],[52,178],[48,158],[58,142]],[[66,120],[58,130],[58,142],...openF.slice(3)])
+  ok:build([[70,200],[52,178],[48,158],[58,142]],[[66,120],[58,130],[58,142],...openF.slice(3)]),
+  pinchM:build([[70,200],[56,175],[66,150],[86,128]],[...openF.slice(0,3),[100,95],[96,110],[90,124],...openF.slice(6)])
 };
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const TIPS=[4,8,12,16,20];
@@ -645,6 +757,103 @@ requestAnimationFrame(gLoop);
   requestAnimationFrame(loop);
 })();
 
+
+// ---------- Modo pantalla: la mano mueve el ratón ----------
+(function(){
+  const $=id=>document.getElementById(id);
+  const desk=$('smDesk'),cv=$('smCanvas'),cx=cv.getContext('2d'),cur=$('smCur'),rip=$('smRip'),menu=$('smMenu'),play=$('smPlay'),list=$('smList'),
+        file=$('smFile'),notes=$('smNotes'),folder=$('smFolder'),cnt=$('smCnt'),chip=$('smChip'),pauseEl=$('smPause'),modesEl=$('smModes');
+  const songs=['Luz de neón','Ruta 66','Mareas','Sin cobertura','Domingo lento','Kilómetro cero','Calor de agosto','Pixel','Volver a casa','Ventana abierta','Últimos metros','Noche clara','Ciudad dormida','Bajo cero'];
+  list.innerHTML=songs.map((n,i)=>`<div class="sm-row"><i></i><b>${n}</b><span>${2+i%3}:${String(10+i*7%50).padStart(2,'0')}</span></div>`).join('');
+  const MODES=[
+    {id:'move',b:'Mover la mano',s:'Mueve el puntero',chip:'✋ Mano abierta → <b>mueve el puntero</b>'},
+    {id:'click',b:'Pulgar + índice',s:'Clic',chip:'👌 Pulgar + índice → <b>clic</b>'},
+    {id:'drag',b:'Pellizcar y mover',s:'Arrastrar y soltar',chip:'👌 Mantén el pellizco → <b>arrastrar</b>'},
+    {id:'scroll',b:'Índice y corazón estirados',s:'Scroll arriba y abajo',chip:'✌️ Dos dedos → <b>scroll</b>'},
+    {id:'right',b:'Pulgar + corazón',s:'Clic derecho',chip:'🤞 Pulgar + corazón → <b>clic derecho</b>'},
+    {id:'pause',b:'Puño',s:'Pausa: el puntero se queda quieto',chip:'✊ Puño → <b>pausa</b>'}
+  ];
+  const D=5;
+  let mi=0,t0=performance.now(),visible=false,pausedAt=null,fired={},fileC=[0,0];
+  MODES.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${m.b}</b><span>${m.s}</span><span class="pg"><i></i></span>`;b.onclick=()=>{mi=i;t0=performance.now();reset();};modesEl.appendChild(b);});
+  const btns=[...modesEl.querySelectorAll('button')];
+  const pose=POSES.palm.map(p=>[...p]),vel=POSES.palm.map(()=>[0,0]);
+  const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  function center(el){const r=el.getBoundingClientRect(),d=desk.getBoundingClientRect();return [(r.left+r.width/2-d.left)/d.width*100,(r.top+r.height/2-d.top)/d.height*100];}
+  function path(t,k){if(t<=k[0][0])return [k[0][1],k[0][2]];for(let i=0;i<k.length-1;i++){if(t<=k[i+1][0]){const e=ease((t-k[i][0])/(k[i+1][0]-k[i][0]));return [k[i][1]+(k[i+1][1]-k[i][1])*e,k[i][2]+(k[i+1][2]-k[i][2])*e];}}const l=k[k.length-1];return [l[1],l[2]];}
+  function reset(){
+    fired={};play.classList.remove('on');play.lastChild.textContent='Reproducir';list.style.transform='';
+    file.style.transition='none';file.style.transform='';file.style.opacity='1';cnt.textContent='3';
+    menu.classList.remove('show');pauseEl.classList.remove('show');
+    fileC=center(file.querySelector('i'));chip.innerHTML=MODES[mi].chip;
+    btns.forEach((b,i)=>{b.setAttribute('aria-pressed',i===mi);b.querySelector('.pg i').style.width='0';});
+  }
+  function ripple(x,y){rip.style.left=x+'px';rip.style.top=y+'px';rip.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.3)',opacity:0}],{duration:520,easing:'cubic-bezier(.23,1,.32,1)'});}
+  new IntersectionObserver(e=>{visible=e[0].isIntersecting;},{threshold:.2}).observe(desk);
+  reset();
+  function loop(now){
+    requestAnimationFrame(loop);
+    if(!visible){if(pausedAt===null)pausedAt=now;return;}
+    if(pausedAt!==null){t0+=now-pausedAt;pausedAt=null;}
+    let t=(now-t0)/1000;
+    if(t>=D){mi=(mi+1)%MODES.length;t0=now;t=0;reset();}
+    const r=desk.getBoundingClientRect(),W=r.width,H=r.height,m=MODES[mi].id;
+    let hand=[40,40],key='palm',curP=null;
+    if(m==='move'){hand=path(t,[[0,28,30],[1.1,50,20],[2.3,46,58],[3.5,18,52],[5,28,30]]);}
+    else if(m==='click'){const P=center(play);hand=path(t,[[0,30,78],[1.3,...P],[5,...P]]);key=(t>1.7&&t<2.25)?'ok':'palm';
+      if(t>=1.9&&!fired.c){fired.c=1;ripple(hand[0]/100*W,hand[1]/100*H);play.classList.add('on');play.lastChild.textContent='Pausar';}}
+    else if(m==='drag'){const F=fileC,FD=center(folder.querySelector('i'));hand=path(t,[[0,40,46],[1.1,...F],[1.6,...F],[3.2,...FD],[5,...FD]]);key=(t>1.45&&t<3.5)?'ok':'palm';
+      if(t>1.6&&t<3.45){file.style.transition='none';file.style.transform=`translate(${(hand[0]-F[0])/100*W}px,${(hand[1]-F[1])/100*H}px) scale(1.06)`;}
+      if(t>=3.45&&!fired.d){fired.d=1;file.style.transition='transform .35s cubic-bezier(.23,1,.32,1),opacity .3s ease';file.style.transform+=' scale(.2)';file.style.opacity='0';cnt.textContent='4';
+        folder.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:420,delay:180,easing:'cubic-bezier(.23,1,.32,1)'});}}
+    else if(m==='scroll'){key='victory';hand=path(t,[[0,30,34],[0.7,30,34],[2.2,30,66],[2.8,30,66],[4.3,30,36],[5,30,36]]);
+      const box=list.parentElement,max=Math.max(0,list.scrollHeight-box.clientHeight),o=Math.max(0,Math.min(1,(hand[1]-34)/32));list.style.transform=`translateY(${-o*max}px)`;}
+    else if(m==='right'){const N=center(notes.querySelector('i'));hand=path(t,[[0,40,52],[1.2,...N],[5,...N]]);key=(t>1.6&&t<2.2)?'pinchM':'palm';
+      if(t>=1.85&&!fired.r){fired.r=1;const x=hand[0]/100*W,y=hand[1]/100*H,mw=menu.offsetWidth;const left=x+mw+10>W?x-mw-6:x+6;menu.style.left=left+'px';menu.style.top=(y+6)+'px';menu.style.transformOrigin=(left<x?'top right':'top left');menu.classList.add('show');ripple(x,y);}}
+    else if(m==='pause'){hand=path(t,[[0,40,42],[0.9,46,36],[2.4,64,56],[3.8,30,62],[5,40,42]]);key=t>0.9?'fist':'palm';
+      curP=t<0.9?hand:path(0.9,[[0,40,42],[0.9,46,36]]);if(t>=0.9&&!fired.p){fired.p=1;pauseEl.classList.add('show');}}
+    if(!curP)curP=hand;
+    const cxp=curP[0]/100*W,cyp=curP[1]/100*H;
+    cur.style.transform=`translate(${cxp}px,${cyp}px)`;
+    pauseEl.style.transform=`translate(${cxp+18}px,${cyp+20}px)`;
+    // la mano: los dedos cambian de forma con inercia
+    const target=POSES[key];
+    pose.forEach((p,i)=>{for(let k=0;k<2;k++){const f=(target[i][k]-p[k])*.16;vel[i][k]=(vel[i][k]+f)*.66;p[k]+=vel[i][k];}});
+    const dpr=Math.min(devicePixelRatio,2);
+    if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+    cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+    const s=H*.0024,ax=hand[0]/100*W+W*.07,ay=hand[1]/100*H+H*.1; // la mano queda abajo a la derecha del puntero, como si lo empujara
+    drawSkeleton(cx,pose,s,ax-pose[5][0]*s+6*s,ay+48*s-pose[5][1]*s);
+    btns[mi].querySelector('.pg i').style.width=(t/D*100)+'%';
+  }
+  requestAnimationFrame(loop);
+})();
+
+
+// ---------- Ventanas (apoyar y descargar) ----------
+// Enlace del instalador: cuando lo tengas, ponlo aquí y el botón lo descargará directamente
+const DESCARGA_URL='';
+function ventana(dlg){
+  function abrir(){if(dlg.open)return;dlg.classList.remove('cerrando');dlg.showModal();document.documentElement.classList.add('dlg-abierto');window.__lenis&&window.__lenis.stop();}
+  function cerrar(despues){if(!dlg.open||dlg.classList.contains('cerrando'))return;dlg.classList.add('cerrando');setTimeout(()=>{dlg.classList.remove('cerrando');dlg.close();despues&&despues();},RM?0:180);}
+  dlg.addEventListener('close',()=>{document.documentElement.classList.remove('dlg-abierto');window.__lenis&&window.__lenis.start();});
+  dlg.addEventListener('cancel',e=>{e.preventDefault();cerrar();});
+  dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-cerrar]'))cerrar();});
+  return {abrir,cerrar};
+}
+(function(){
+  const apoyo=ventana(document.getElementById('apoyar'));
+  document.querySelectorAll('[data-apoyar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();apoyo.abrir();});});
+  if(location.hash==='#apoyar')addEventListener('load',()=>apoyo.abrir());
+
+  const dl=ventana(document.getElementById('descargaDlg'));
+  document.querySelectorAll('[data-descargar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();dl.abrir();});});
+  const seguir=document.querySelector('[data-seguir]');
+  if(DESCARGA_URL)document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Descargar instalador');
+  // Botón de descarga de la ventana: con DESCARGA_URL baja el instalador; sin él, de momento no hace nada
+  if(DESCARGA_URL){seguir.href=DESCARGA_URL;seguir.setAttribute('download','');}
+  else seguir.addEventListener('click',e=>e.preventDefault());
+})();
 // ---------- Copiar comandos ----------
 const copyBtn=document.getElementById('copyBtn'),code=document.getElementById('code');
 copyBtn.onclick=async()=>{const txt=[...code.childNodes].filter(n=>n!==copyBtn).map(n=>n.textContent).join('').trim();try{await navigator.clipboard.writeText(txt);copyBtn.textContent='Copiado';}catch(e){copyBtn.textContent='Selecciónalo y copia';}setTimeout(()=>copyBtn.textContent='Copiar',1800);};
@@ -657,8 +866,8 @@ const words=[...say.querySelectorAll('.w')];
 // ---------- Movimiento: Lenis + GSAP ----------
 if(!RM&&window.gsap&&window.ScrollTrigger){
   gsap.registerPlugin(ScrollTrigger);
-  if(window.Lenis){const lenis=new Lenis({duration:1.15,easing:t=>1-Math.pow(1-t,4)});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
-    document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');const el=id.length>1&&document.querySelector(id);if(el){e.preventDefault();lenis.scrollTo(el,{offset:-20});}}));}
+  if(window.Lenis){const lenis=window.__lenis=new Lenis({duration:1.15,easing:t=>1-Math.pow(1-t,4)});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]:not([data-apoyar]):not([data-descargar]):not([data-seguir])').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');const el=id.length>1&&document.querySelector(id);if(el){e.preventDefault();lenis.scrollTo(el,{offset:-20});}}));}
   const EO='expo.out';
   // títulos: se descubren de abajo arriba con una máscara
   gsap.utils.toArray('.mask').forEach(h=>gsap.fromTo(h,{clipPath:'inset(0 0 100% 0)',y:40},{clipPath:'inset(0 0 -20% 0)',y:0,duration:1.3,ease:EO,scrollTrigger:{trigger:h,start:'top 86%'}}));
