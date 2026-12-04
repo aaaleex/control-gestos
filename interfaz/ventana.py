@@ -94,6 +94,10 @@ class VentanaPrincipal(VentanaCristal):
         self.modo_pantalla = PaginaModoPantalla(config)
         self.apariencia = PantallaApariencia(config, info_fondo=lambda: self.modo_fondo)
         self.ajustes = PantallaAjustes(config, camara_activa, copias)
+        # Editor «Liquid Glass» (tema de la mano, el puntero y la interfaz), arriba en Ajustes
+        from interfaz.pantallas.editor_cristal import EditorCristal
+        self.editor_cristal = EditorCristal(config)
+        self.ajustes.insertar_seccion(self.editor_cristal, 0)
         self.practica = PantallaPractica(config)
         self.estadisticas = PantallaEstadisticas(estadisticas) if estadisticas is not None else None
         self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,

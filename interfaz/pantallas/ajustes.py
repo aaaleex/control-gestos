@@ -281,6 +281,10 @@ class PantallaAjustes(QWidget):
         """Otras partes del programa añaden aquí sus secciones (copias de seguridad, idioma...)."""
         self.capa.addWidget(marco)
 
+    def insertar_seccion(self, marco, posicion=0):
+        """Como anadir_seccion, pero en esa posición (0 = la primera)."""
+        self.capa.insertWidget(posicion, marco)
+
     def cargar(self):
         c = self.config
         controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar, self.idioma,

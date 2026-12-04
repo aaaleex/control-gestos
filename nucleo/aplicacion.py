@@ -217,6 +217,12 @@ class Aplicacion(QObject):
         v.apariencia.cambiado.connect(guardar)
         v.apariencia.aplicar.connect(self.aplicar_apariencia)
         v.apariencia.probar_aviso.connect(self.probar_aviso)
+        # Editor «Liquid Glass»: un único tema para la mano, el puntero y la interfaz
+        v.editor_cristal.cambiado.connect(guardar)
+        v.editor_cristal.aplicar.connect(self.aplicar_apariencia)
+        v.editor_cristal.mano_cambiada.connect(self.modo.opciones_cambiadas)
+        v.editor_cristal.mano_cambiada.connect(v.apariencia.cargar)
+        v.apariencia.cambiado.connect(v.editor_cristal.cargar)
 
         v.ajustes.cambiado.connect(guardar)
         v.ajustes.atajos_cambiados.connect(self.crear_atajos)

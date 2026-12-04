@@ -166,22 +166,28 @@ class CapaCristalGPU:
                             QImage.Format_ARGB32).copy()
                         self.imagenes.imagenes[clave_imagen + "_datos"] = fondo
                         efecto.setProperty("fuente", f"image://escritorio/{clave_imagen}-{self._contador}")
-            valores = tema_cristal.uniformes(material, calidad, luz_fondo,
-                                             tema_cristal.tinte_segun_fondo(tinte, luz_fondo))
-            r, g, b, a = valores.pop("tinte")
-            efecto.setProperty("tinte", QVector4D(r, g, b, a))
-            for nombre, valor in valores.items():
-                efecto.setProperty(nombre, float(valor))
-            efecto.setProperty("con_fondo", con_fondo)
-            efecto.setProperty("tiempo", ahora % 1000)
             efecto.setProperty("x", x)
             efecto.setProperty("y", y)
             efecto.setProperty("width", w)
             efecto.setProperty("height", h)
-            for n, p in enumerate(puntos):
-                efecto.setProperty(f"p{n}", QPointF(p[0] - x, p[1] - y))
+            poner_valores(efecto, material, calidad, tinte, luz_fondo, con_fondo,
+                          [(p[0] - x, p[1] - y) for p in puntos], ahora)
             efecto.setProperty("opacity", float(opacidades[i]))
             efecto.setProperty("visible", True)
+
+
+def poner_valores(efecto, material, calidad, tinte, luz_fondo, con_fondo, puntos, ahora=0.0):
+    """Da al ShaderEffect de una mano todos sus valores (tema, calidad y los 21 puntos en
+    coordenadas del recuadro). Lo usan la capa del modo pantalla y la vista previa del editor."""
+    valores = tema_cristal.uniformes(material, calidad, luz_fondo, tema_cristal.tinte_segun_fondo(tinte, luz_fondo))
+    r, g, b, a = valores.pop("tinte")
+    efecto.setProperty("tinte", QVector4D(r, g, b, a))
+    for nombre, valor in valores.items():
+        efecto.setProperty(nombre, float(valor))
+    efecto.setProperty("con_fondo", float(con_fondo))
+    efecto.setProperty("tiempo", ahora % 1000)
+    for n, p in enumerate(puntos):
+        efecto.setProperty(f"p{n}", QPointF(p[0], p[1]))
 
 
 def tinte_claro(color):

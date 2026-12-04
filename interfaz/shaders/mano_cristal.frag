@@ -92,14 +92,16 @@ void main() {
     // Fuera: solo la sombra (suave, un poco abajo)
     if (d > 0.75) {
         float s = mano(q - vec2(0.0, palma * 0.10));
-        float a = (1.0 - smoothstep(-palma * 0.05, palma * 0.32, s)) * 0.30 * sombra;
+        float a = (1.0 - smoothstep(-palma * 0.05, palma * 0.30, s)) * 0.24 * sombra;
         fragColor = vec4(0.0, 0.0, 0.0, a) * qt_Opacity;
         return;
     }
     float alfa = clamp(0.5 - d / 1.2, 0.0, 1.0);
 
     // Bisel: 0 en el borde, 1 hacia dentro. La normal sale del gradiente de la distancia
-    float h = smoothstep(0.0, 1.0, clamp(-d / borde, 0.0, 1.0));
+    // (el bisel nunca más ancho que un dedo: si no, la punta haría de lupa)
+    float bisel = min(borde, palma * 0.085);
+    float h = smoothstep(0.0, 1.0, clamp(-d / bisel, 0.0, 1.0));
     // Gradiente con derivadas de pantalla (gratis: no vuelve a calcular la forma). Se pasa de
     // píxeles de pantalla a píxeles del recuadro y se suaviza la longitud
     vec2 g = vec2(dFdx(d), dFdy(d)) / max(vec2(dFdx(q.x), dFdy(q.y)), vec2(1e-4));
@@ -112,7 +114,9 @@ void main() {
     vec3 c;
     vec2 px = 1.0 / tam;
     if (con_fondo > 0.5) {
-        vec2 desplaza = n2 * fuerza * (0.35 + 0.65 * curva);
+        vec2 desplaza = n2 * fuerza * curva;
+        float largo = length(desplaza);
+        desplaza *= min(1.0, palma * 0.06 / max(largo, 1e-4));   // sin saltos exagerados
         c = vec3(0.0);
         float total = 0.0;
         for (int i = 0; i < 12; i++) {
@@ -131,15 +135,15 @@ void main() {
     }
 
     // Tinte (más presente en el grosor del cristal) y luz interior
-    c = mix(c, tinte.rgb, clamp(tinte.a * (0.6 + 0.4 * h), 0.0, 1.0));
+    c = mix(c, tinte.rgb, clamp(tinte.a * (0.45 + 0.55 * h), 0.0, 1.0));
     vec2 centro = (p0 + p9) * 0.5;
     float interior = (1.0 - smoothstep(0.0, palma * 1.1, length(q - centro))) * h;
-    c += tinte.rgb * interior * luz_interior * 0.35;
+    c += tinte.rgb * interior * luz_interior * 0.18;
 
     // Luz: especular (luz arriba a la izquierda, sigue la curva de cada dedo) y fresnel
     vec3 luz = normalize(vec3(-0.45, -0.65, 0.62));
     float espec = pow(max(dot(reflect(vec3(0.0, 0.0, -1.0), n), luz), 0.0), 28.0) * especular * 1.1;
-    float fresnel = pow(curva, 2.6) * 0.32;
+    float fresnel = pow(curva, 4.0) * 0.22;   // solo un filo claro en el borde
     c += vec3(espec) + vec3(fresnel) * mix(vec3(1.0), tinte.rgb, 0.3);
 
     // Grano (escarcha)

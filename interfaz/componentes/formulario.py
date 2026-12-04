@@ -154,6 +154,10 @@ class Columnas(QWidget):
         self.paneles.append(w)
         self._colocar(forzar=True)
 
+    def insertWidget(self, posicion, w, *args, **kwargs):
+        self.paneles.insert(posicion, w)
+        self._colocar(forzar=True)
+
     def addLayout(self, capa, *args, **kwargs):
         envoltorio = QWidget()
         envoltorio.setLayout(capa)
@@ -166,10 +170,13 @@ class Columnas(QWidget):
         pass
 
     def _colocar(self, forzar=False):
-        dos = self.width() >= self.ANCHO_DOS_COLUMNAS
+        # Dos columnas solo si caben los paneles más anchos (si no, se cortarían por la derecha)
+        minimo = max((max(w.minimumSizeHint().width(), w.minimumWidth()) for w in self.paneles), default=0)
+        dos = self.width() >= max(self.ANCHO_DOS_COLUMNAS, 2 * minimo + self.capa.spacing())
         if dos == self.dos and not forzar:
             return
         self.dos = dos
+        self.capa.setStretch(1, 1 if dos else 0)   # en una columna, la segunda no ocupa sitio
         for c in self.columnas:
             while c.count():
                 c.takeAt(0)

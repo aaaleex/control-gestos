@@ -62,6 +62,9 @@ class PantallaApariencia(QWidget):
         super().__init__()
         self.interfaz = config["interfaz"]
         self.op_mano = config["modo_pantalla"]
+        # Los colores de la mano, el puntero y la interfaz salen del tema «Liquid Glass»
+        # (nucleo/tema_cristal.py): al elegirlos aquí también se guardan allí
+        self.material = config["cristal"]["material"]
         self.descarga = None
         self.info_fondo = info_fondo
         TEMA.registrar(self)
@@ -273,6 +276,8 @@ class PantallaApariencia(QWidget):
 
     def _poner_puntero(self, clave, valor):
         self.op_mano["puntero"][clave] = valor
+        if clave == "color":
+            self.material["color_puntero"] = valor
         self._actualizar_mano()
         self.mano_cambiada.emit()
         self.cambiado.emit()
@@ -285,6 +290,8 @@ class PantallaApariencia(QWidget):
 
     def _poner_mano(self, clave, valor):
         self.op_mano[clave] = valor
+        if clave == "tinte":
+            self.material["color_mano"] = valor
         self._actualizar_mano()
         self.mano_cambiada.emit()
         self.cambiado.emit()
@@ -419,12 +426,15 @@ class PantallaApariencia(QWidget):
 
     def _poner(self, clave, valor, repintar=False):
         self.interfaz[clave] = valor
+        if clave == "color_propio":
+            self.material["color_interfaz"] = valor
         if repintar:
             self.aplicar.emit()
         self.cambiado.emit()
 
     def _elegir_paleta(self, nombre):
         self.interfaz["color_propio"] = ""   # elegir una paleta quita el color propio
+        self.material["color_interfaz"] = ""
         self._poner("paleta", nombre, True)
 
     def _elegir_color(self):

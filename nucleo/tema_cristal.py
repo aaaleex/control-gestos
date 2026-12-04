@@ -61,8 +61,8 @@ PALETA = ["#9cc8ff", "#7fe3ff", "#8ef0c2", "#ffd27a", "#ff9f7a", "#ff8fb8", "#c7
 # ---------- Presets ----------
 
 PRESETS = {
-    "Cristal claro": {"tinte": "#e9f2ff", "intensidad": 0.10, "brillo": 1.12, "contraste": 0.95, "desenfoque": 0.5,
-                      "especular": 0.8, "sombra": 0.4},
+    "Cristal claro": {"tinte": "#e9f2ff", "intensidad": 0.08, "brillo": 1.04, "contraste": 1.0, "desenfoque": 0.35,
+                      "especular": 0.8, "sombra": 0.4, "luz_interior": 0.2},
     "Cristal oscuro": {"tinte": "#1c2433", "intensidad": 0.35, "brillo": 0.82, "contraste": 1.1, "desenfoque": 0.6,
                        "especular": 0.6, "sombra": 0.7, "luz_interior": 0.15},
     "Ámbar": {"tinte": "#ffb347", "intensidad": 0.30, "saturacion": 1.15, "especular": 0.7, "luz_interior": 0.45},

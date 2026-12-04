@@ -74,6 +74,7 @@ class Superposicion(QWidget):
         self.gpu = cristal_gpu.CapaCristalGPU() if cristal_gpu.disponible() else None
         self.usando_gpu = False
         self.calidad = "bajo"
+        self.pintados = 0
         self._liquido = {}        # mano -> MovimientoLiquido (retardo y estiramiento)
         self._ultimo_paso = None
         self._pantalla = None
@@ -228,6 +229,7 @@ class Superposicion(QWidget):
     # ---------- Pintar ----------
 
     def paintEvent(self, evento):
+        self.pintados += 1   # (diagnóstico: fotogramas pintados)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         op = self._opciones()

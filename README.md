@@ -333,8 +333,36 @@ ajustan en **Modo pantalla → Pellizco** o con **Calibrar el pellizco**: separa
 segundo, los juntas otro segundo y se colocan solos.
 
 Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se repinta a la
-frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve; la mano de
-cristal se vuelve a dibujar como mucho 30 veces por segundo y entre medias se desplaza.
+frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve.
+
+#### Mano de cristal líquido (Liquid Glass)
+
+En calidad **media** y **alta**, la mano de cristal la dibuja la tarjeta gráfica con un shader
+(`interfaz/shaders/mano_cristal.frag`, en una capa de Qt Quick justo debajo del puntero). Los
+dedos y la palma se unen con una unión suave, como una sola gota, y se estrechan hacia las
+puntas. Lo que hay detrás se ve **refractado**: se dobla en el borde del cristal, con algo de
+dispersión de colores, desenfoque, brillo especular, borde fresnel, luz interior, grano y una
+sombra suave. El tinte se aclara u oscurece según lo que haya detrás para que siempre se vea. Al
+mover la mano, el cristal la sigue con un retardo muy leve y se estira un poco.
+
+| Calidad | Qué hace |
+|---|---|
+| Baja | Cristal translúcido sin refracción (el de siempre); también con transparencia reducida |
+| Media | Refracción por GPU, desenfoque ligero, sin dispersión |
+| Alta | Refracción con más desenfoque y dispersión de colores |
+| Automática (por defecto) | Empieza en alta y baja si los fotogramas no llegan a tiempo; sube despacio |
+
+**Privacidad de la captura de pantalla.** Para refractar el escritorio hay que verlo:
+- Solo se captura el **recuadro de detrás de la mano** (con la API de duplicación de escritorio de
+  Windows, en un hilo aparte), a media resolución.
+- La imagen **se queda en memoria**: se sustituye en cada fotograma, **nunca se guarda en disco
+  ni se envía** a ningún sitio, y se borra al ocultar la mano o salir del modo pantalla.
+- Las ventanas del programa se **excluyen de la captura** (tampoco salen en capturas de otros
+  programas).
+- Mientras está activa, la píldora de arriba muestra **«Captura del escritorio activa (solo en
+  memoria)»**.
+- Se puede **desactivar** en **Ajustes → Liquid Glass → Refracción con el escritorio**: el cristal
+  se sigue viendo líquido, pero sin mirar lo que hay detrás.
 
 ### Práctica
 
@@ -369,6 +397,24 @@ En **Windows 10** el cristal es el acrílico antiguo (se quita mientras mueves l
 va a tirones); sin soporte, o con la transparencia de Windows apagada, se usa un degradado opaco.
 
 ### Ajustes
+
+**Liquid Glass** (arriba del todo): el tema de la mano de cristal, el puntero y el color de la
+interfaz, con una **vista previa en directo** (el mismo shader sobre un fondo de muestra).
+- **Temas:** Cristal claro, Cristal oscuro, Ámbar, Aurora, Océano, Rosa y Monocromo. Con los
+  botones de al lado: **guardar** el tuyo, **duplicar**, **exportar** a un archivo `.json` e
+  **importar** uno (si no es un tema válido, se avisa y no se cambia nada).
+- **Calidad** (automática, baja, media, alta) y **refracción con el escritorio** sí/no.
+- **Color del cristal:** de la **paleta**, **libre** (cualquier color) o **adaptativo** (el de tu
+  fondo de pantalla). **Colores de cada parte:** mano, puntero e interfaz por separado (o
+  heredados). **Degradado lento del color**, **adaptar al modo claro u oscuro** y **transparencia
+  reducida** (superficies opacas).
+- **Material:** intensidad del tinte, saturación, brillo, contraste, desenfoque, refracción,
+  dispersión, grosor del borde, brillo especular, escarcha, sombra, luz interior, retardo y
+  estiramiento. **Restablecer el tema** vuelve a Cristal claro.
+
+Todo sale de un único sistema de temas (`nucleo/tema_cristal.py`, en `config["cristal"]`): al
+cambiar un valor aquí o un color en Apariencia, se ve al momento en la mano, el puntero y la
+interfaz.
 
 Atajos globales (clic y pulsa la combinación), cámara (**Buscar cámaras** sin congelar la
 ventana), fotogramas por segundo y **resolución** (1280 × 720 o 640 × 480), detección (incluido **Detectar dos manos**), qué hace la ✕, **iniciar con Windows**, **iniciar
@@ -498,6 +544,12 @@ tests/                  pruebas sin cámara ni pantalla: detector, característi
   alterna y se puede desincronizar). Restaurar solo actúa si antes minimizó el programa.
 - Solo puede haber una copia del programa abierta a la vez.
 
+### Shaders de la mano de cristal
+
+Los shaders están en `interfaz/shaders` (`.frag` y `.vert`, GLSL 440) y se usan ya compilados
+(`.qsb`, con versiones para Direct3D, OpenGL y Metal). Si cambias uno, vuelve a compilarlos con
+`python -m herramientas.compilar_shaders` (usa la herramienta `qsb` que trae PySide6).
+
 ### Añadir una acción nueva
 
 En `nucleo/acciones.py`, dentro de `ACCIONES`:
@@ -542,6 +594,21 @@ repinta a la frecuencia de la pantalla mientras se mueve.
 muestra su ventana al momento, ~0,3 s). Si no lo está, la ventana aparece en ~1 s; MediaPipe (más
 de 1 s de carga) se carga al encender la cámara, no al abrir. Si haces doble clic en el acceso
 directo mientras arranca, la segunda vez espera a la primera en vez de empezar de cero.
+
+**Modo pantalla con la mano de cristal** (mano simulada en movimiento con el puntero y la estela,
+monitor de 60 Hz, Intel Core 7 150U con gráficos integrados; sin contar la cámara ni MediaPipe):
+
+| Calidad | Fotogramas por segundo | CPU (de todo el equipo) |
+|---|---|---|
+| Baja (sin refracción) | ~62 | ~3,6 % |
+| Media, con refracción | ~58 | ~5,5 % |
+| Media, sin captura | ~59 | ~2,8 % |
+| Alta, con refracción | ~58 | ~5,4 % |
+| Alta, sin captura | ~58 | ~2,7 % |
+| Mano oculta | 0 (no se dibuja ni se captura nada) | ~0 % |
+
+La GPU integrada dedica ~13 % al shader en alta. La captura va en su propio hilo: el hilo de la
+interfaz solo gasta ~3 ms por fotograma.
 
 El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
 aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de
