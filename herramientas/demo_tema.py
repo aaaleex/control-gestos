@@ -21,7 +21,7 @@ sys.path.insert(0, str(RAIZ))
 
 from interfaz.componentes.navegacion import BarraLateral  # noqa: E402
 from interfaz.componentes.pila_animada import PilaAnimada  # noqa: E402
-import config as configuracion  # noqa: E402
+from nucleo import config as configuracion  # noqa: E402
 from interfaz.pantallas.apariencia import PantallaApariencia  # noqa: E402
 from interfaz.tema import tokens  # noqa: E402
 from interfaz.tema.estado import TEMA  # noqa: E402

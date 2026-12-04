@@ -18,19 +18,21 @@ SALIDA = RAIZ / "docs" / "capturas"
 
 
 def main():
-    import config as configuracion
+    from nucleo import config as configuracion
     tmp = Path(tempfile.mkdtemp(prefix="control-gestos-capturas-"))
     for nombre, ruta in (("CARPETA_DATOS", tmp), ("RUTA_CONFIG", tmp / "config.json"),
                          ("RUTA_PERSONALIZADOS", tmp / "p.json"), ("RUTA_COPIA_V4", tmp / "c.json"),
                          ("RUTA_CONFIG_V1", tmp / "no.json"), ("RUTA_ESTADISTICAS", tmp / "e.json")):
         setattr(configuracion, nombre, ruta)
-    import acciones
+    from nucleo import acciones
     acciones.ejecutar = lambda accion: acciones.ACCIONES[accion["tipo"]]["nombre"]
     from PySide6.QtCore import QObject, QPointF, QTimer, Signal
     from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QRadialGradient
     from PySide6.QtWidgets import QApplication
 
-    import main as programa
+    from nucleo import aplicacion as programa
+    from sistema import inicio_windows
+    inicio_windows.crear_accesos = lambda: []   # no tocar el escritorio ni el menú Inicio de verdad
     from herramientas.demo_tema import capturar
 
     class SinServidor(QObject):

@@ -1,11 +1,11 @@
-﻿"""Pruebas de la configuración: migración desde la v1, valores por defecto y copia de seguridad."""
+"""Pruebas de la configuración: migración desde la v1, valores por defecto y copia de seguridad."""
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import config as configuracion
+from nucleo import config as configuracion
 from motor.camara_hilo import crear_procesador
 
 # El config.json de la versión 1 tal como estaba
@@ -104,7 +104,7 @@ def test_migracion_pasa_los_tiempos_a_cada_gesto():
 
 
 def test_todos_los_gestos_predefinidos_son_validos():
-    import acciones
+    from nucleo import acciones
     for g in configuracion.migrar_v1(CONFIG_V1)["gestos"]:
         assert g["accion"]["tipo"] in acciones.ACCIONES
         assert g["tipo"] in ("pose", "secuencia", "movimiento")

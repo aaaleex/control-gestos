@@ -9,8 +9,8 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QVBoxLayout, QWidget)
 
-import acciones
-from config import nuevo_id_accion
+from nucleo import acciones
+from nucleo.config import nuevo_id_accion
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.panel import Panel
 from interfaz.editor_accion import EditorAccion

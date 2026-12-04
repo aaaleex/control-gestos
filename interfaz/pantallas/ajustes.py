@@ -10,7 +10,7 @@ import cv2
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMessageBox, QVBoxLayout, QWidget
 
-import inicio_windows
+from sistema import inicio_windows
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones, pagina_con_scroll, seccion
 from interfaz.controles import CapturaAtajo

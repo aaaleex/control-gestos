@@ -4,7 +4,7 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QScrollArea, QWidget
 
-import acciones
+from nucleo import acciones
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.panel import pintar_cristal
@@ -116,7 +116,7 @@ class Chuleta(Superposicion):
         self.fichas = []
         activos = [g for g in self.config["gestos"] if g["activo"]]
         atajo = self.config["atajos"].get("chuleta", "")
-        from atajos import legible
+        from sistema.atajos import legible
         self.subtitulo.setText(tr("{n} gestos activos · pincha uno para editarlo", n=len(activos))
                                + (" · " + tr("atajo {atajo}", atajo=legible(atajo)) if atajo else ""))
         self.vacio.setVisible(not activos)

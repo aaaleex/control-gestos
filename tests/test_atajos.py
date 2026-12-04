@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import pytest
 from pynput.keyboard import Key
 
-from atajos import interpretar
+from sistema.atajos import interpretar
 
 
 def test_ctrl_alt_letra():

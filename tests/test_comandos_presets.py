@@ -1,8 +1,8 @@
 """Paleta de comandos y perfiles predefinidos."""
 import copy
 
-import acciones
-import config as configuracion
+from nucleo import acciones
+from nucleo import config as configuracion
 from servicios import comandos, presets
 
 

@@ -1,5 +1,5 @@
 """Deshacer la última acción reversible (sin pulsar teclas de verdad)."""
-import acciones
+from nucleo import acciones
 from servicios import deshacer as d
 
 

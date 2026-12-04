@@ -64,7 +64,7 @@ def tr(texto, **valores):
 
 def nombre_accion(accion):
     """Nombre de una acción en el idioma actual."""
-    import acciones
+    from nucleo import acciones
     nombre = acciones.nombre_accion(accion)
     if nombre in _traducciones or ": " not in nombre:
         return tr(nombre)
@@ -81,5 +81,5 @@ def nombre_gesto(gesto):
 
 def nombre_pose(clave):
     """Nombre de una pose del reconocedor ("Thumb_Up" -> "Pulgar arriba" traducido)."""
-    from config import nombre_gesto as nombre_castellano
+    from nucleo.config import nombre_gesto as nombre_castellano
     return tr(nombre_castellano(clave))

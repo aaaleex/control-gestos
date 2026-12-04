@@ -26,8 +26,8 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QVBoxLayout, QWidget)
 
-import acciones
-import config as configuracion
+from nucleo import acciones
+from nucleo import config as configuracion
 from motor import dos_manos
 from motor import personalizados as pers
 from motor.camara_hilo import CONEXIONES

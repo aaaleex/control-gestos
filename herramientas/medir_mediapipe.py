@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import config as configuracion
+from nucleo import config as configuracion
 from motor.reconocedor import Reconocedor
 
 

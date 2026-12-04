@@ -6,6 +6,9 @@ Al arrancar, el programa pregunta a la copia que ya esté abierta (si la hay):
   y arranca la nueva.
 - Si no contesta (colgada o muy antigua), la cierra a la fuerza.
 
+- Si hay otra copia ARRANCANDO (p. ej. doble clic en el acceso directo), espera a que esté
+  lista y le pide que muestre su ventana, en vez de cerrarla y empezar de cero.
+
 "Copia del programa" = proceso de Python lanzado desde el .venv de ESTA carpeta con
 main.py. Así nunca se toca ningún otro programa de Python.
 """
@@ -19,17 +22,21 @@ from pathlib import Path
 import win32com.client
 from PySide6.QtNetwork import QLocalSocket
 
-CARPETA = Path(__file__).parent.resolve()
+CARPETA = Path(__file__).resolve().parent.parent   # carpeta del proyecto
 CARPETA_VENV = CARPETA / ".venv"
 NOMBRE = "control-gestos-instancia-unica"
+# Carpetas que no son código del programa (no cuentan para la huella)
+NO_CODIGO = {".venv", ".git", "tests", "datos", "models", "docs", "__pycache__", ".pytest_cache"}
 
 
 def huella_codigo():
     """Identifica la versión del código: cambia cada vez que se modifica un .py."""
+    rutas = []
+    for carpeta, subcarpetas, archivos in os.walk(CARPETA):
+        subcarpetas[:] = [c for c in subcarpetas if c not in NO_CODIGO]   # sin entrar en el .venv
+        rutas += [Path(carpeta) / a for a in archivos if a.endswith(".py")]
     resumen = hashlib.md5()
-    for ruta in sorted(CARPETA.rglob("*.py")):
-        if ".venv" in ruta.parts or "tests" in ruta.parts:
-            continue
+    for ruta in sorted(rutas):
         resumen.update(f"{ruta.relative_to(CARPETA)}:{ruta.stat().st_mtime_ns};".encode())
     return resumen.hexdigest()[:12]
 
@@ -97,6 +104,19 @@ def preparar_arranque(huella):
     if respuesta == "me cierro":
         esperar_cierre()  # era una versión anterior y se está cerrando sola
     restos = procesos_del_programa()
+    if restos and respuesta is None:
+        # Hay una copia pero aún no escucha: seguramente está arrancando. Se le da tiempo
+        limite = time.monotonic() + 15
+        while time.monotonic() < limite and procesos_del_programa():
+            time.sleep(0.3)
+            respuesta = enviar(f"hola {huella}")
+            if respuesta == "ok":
+                return False
+            if respuesta is not None:
+                break
+        if respuesta == "me cierro":
+            esperar_cierre()
+        restos = procesos_del_programa()
     if restos:
         cerrar_procesos(restos)  # colgadas o tan antiguas que no entienden el aviso
         esperar_cierre(3)

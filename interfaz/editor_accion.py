@@ -13,8 +13,8 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
                                QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
-import acciones
-import programas
+from nucleo import acciones
+from sistema import programas
 from interfaz import cristal
 from interfaz.componentes.controles import Boton
 from interfaz.idioma import nombre_accion, tr

@@ -13,10 +13,9 @@ import cv2
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
-import acciones
+from nucleo import acciones
 from motor.caracteristicas import etiqueta_principal, num_dedos
 from motor.manos import Procesador
-from motor.reconocedor import Reconocedor
 
 # Pares de puntos de la mano que se unen con líneas (modelo de 21 puntos de MediaPipe)
 CONEXIONES = [
@@ -112,6 +111,8 @@ class HiloCamara(QThread):
                     self._despertar.clear()
                     continue
                 if reconocedor is None:
+                    # MediaPipe se carga aquí, al encender la cámara: así el programa abre antes
+                    from motor.reconocedor import Reconocedor
                     # El modelo se carga la primera vez que se activa (tarda medio segundo)
                     camara, d = self.config["camara"], self.config["deteccion"]
                     reconocedor = Reconocedor(camara["indice"], d["confianza_minima"], camara["fps"],

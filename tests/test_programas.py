@@ -3,9 +3,7 @@ import json
 
 import utilidades  # noqa: F401  (añade la carpeta del proyecto al path)
 
-import programas
-
-
+from sistema import programas
 def test_juegos_de_steam_en_varias_bibliotecas(tmp_path):
     steam = tmp_path / "Steam"
     otra = tmp_path / "Juegos"

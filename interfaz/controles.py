@@ -27,7 +27,7 @@ class CapturaAtajo(QPushButton):
         self._mostrar()
 
     def _mostrar(self):
-        from atajos import legible
+        from sistema.atajos import legible
         self.setText(tr("Pulsa la combinación…  (Esc cancela)") if self.esperando else legible(self.atajo))
 
     def poner(self, atajo):

@@ -13,9 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import config as configuracion
-
-
+from nucleo import config as configuracion
 @pytest.fixture(autouse=True)
 def datos_aislados(tmp_path, monkeypatch):
     datos = tmp_path / "datos_aislados"

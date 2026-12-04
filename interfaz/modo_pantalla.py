@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from pynput.mouse import Button
 from pynput.mouse import Controller as Raton
 
-from atajos import legible
+from sistema.atajos import legible
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
 from motor.modo_pantalla import ControlPuntero, zona_util

@@ -9,9 +9,9 @@ import time
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
-import acciones
-from atajos import legible
-from config import nombre_gesto
+from nucleo import acciones
+from sistema.atajos import legible
+from nucleo.config import nombre_gesto
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Interruptor, TextoRecortado
 from interfaz.componentes.historial import ListaHistorial

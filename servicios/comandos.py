@@ -9,9 +9,7 @@ La búsqueda no distingue mayúsculas ni tildes y entiende iniciales ("mp" -> Mo
 import unicodedata
 from dataclasses import dataclass, field
 
-import acciones
-
-
+from nucleo import acciones
 @dataclass
 class Comando:
     titulo: str

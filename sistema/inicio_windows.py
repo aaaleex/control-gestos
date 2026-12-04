@@ -11,7 +11,7 @@ from pathlib import Path
 
 import win32com.client
 
-CARPETA_PROYECTO = Path(__file__).parent.resolve()
+CARPETA_PROYECTO = Path(__file__).resolve().parent.parent
 RUTA_ICONO = CARPETA_PROYECTO / "datos" / "icono.ico"
 NOMBRE = "control-gestos.lnk"
 NOMBRE_CERRAR = "Cerrar control-gestos.lnk"
@@ -69,7 +69,7 @@ def crear_accesos():
     guardar_icono()
     _crear(carpeta_escritorio() / NOMBRE, "main.py", "Abrir control-gestos")
     _crear(_menu_programas() / NOMBRE, "main.py", "Abrir control-gestos")
-    _crear(_menu_programas() / NOMBRE_CERRAR, "cerrar.py", "Cerrar control-gestos del todo")
+    _crear(_menu_programas() / NOMBRE_CERRAR, "sistema/cerrar.py", "Cerrar control-gestos del todo")
     return [carpeta_escritorio() / NOMBRE, _menu_programas() / NOMBRE, _menu_programas() / NOMBRE_CERRAR]
 
 

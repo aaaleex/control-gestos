@@ -18,7 +18,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "tests"))
 
-import config as configuracion
+from nucleo import config as configuracion
 from motor import personalizados as pers
 from motor.manos import Procesador
 from utilidades import lectura, mano_sintetica

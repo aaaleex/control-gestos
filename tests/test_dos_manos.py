@@ -251,8 +251,8 @@ def test_procesado_con_dos_manos():
 
 def test_exportar_e_importar_gestos_de_dos_manos():
     import json
-    import config as configuracion
-    import intercambio
+    from nucleo import config as configuracion
+    from nucleo import intercambio
     pose_dos = dos_manos.pose_doble(mano("izquierda", INDICE, 0.3), mano("derecha", TODOS, 0.7))
     g_pose = gesto("mezcla", "pose", personalizado=True, mano="ambas", pose="custom:mezcla", muestras=[pose_dos] * 5)
     g_mov = gesto_juntar()
@@ -283,7 +283,7 @@ def test_que_manos_admite_cada_gesto():
 
 def test_las_poses_de_dos_manos_no_se_ofrecen_en_las_secuencias():
     import json
-    import config as configuracion
+    from nucleo import config as configuracion
     config = configuracion.completar(json.loads(json.dumps(configuracion.POR_DEFECTO)))
     pose_dos = dos_manos.pose_doble(mano("izquierda", INDICE, 0.3), mano("derecha", TODOS, 0.7))
     config["gestos"].append(configuracion.completar_gesto(

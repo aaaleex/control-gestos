@@ -9,7 +9,8 @@ import json
 import shutil
 from pathlib import Path
 
-CARPETA = Path(__file__).parent
+CARPETA = Path(__file__).resolve().parent.parent   # carpeta del proyecto
+RUTA_MODELO = CARPETA / "models" / "gesture_recognizer.task"
 CARPETA_DATOS = CARPETA / "datos"
 RUTA_CONFIG = CARPETA_DATOS / "config.json"
 RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1

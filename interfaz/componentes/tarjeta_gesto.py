@@ -8,7 +8,7 @@ from PySide6.QtCore import QMimeData, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
-import acciones
+from nucleo import acciones
 from interfaz.componentes.controles import Deslizador, Interruptor, TextoRecortado
 from interfaz.componentes.panel import Panel
 from interfaz.tema import tokens

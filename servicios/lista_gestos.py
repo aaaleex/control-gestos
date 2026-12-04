@@ -4,8 +4,8 @@ El orden de config["gestos"] es el que ves en la pantalla. Además, dentro de un
 (poses, secuencias, movimientos), el detector prueba los gestos en ese orden, así que si
 dos pudieran dispararse a la vez gana el que está antes.
 """
-import acciones
-from config import nombre_gesto
+from nucleo import acciones
+from nucleo.config import nombre_gesto
 from motor.movimiento import DIRECCIONES
 
 TIPOS = {"pose": "Pose mantenida", "secuencia": "Secuencia", "movimiento": "Movimiento"}

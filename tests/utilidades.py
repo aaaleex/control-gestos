@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import config as configuracion
+from nucleo import config as configuracion
 from motor.detector import Detector
 
 PASO = 0.05  # 20 fotogramas por segundo

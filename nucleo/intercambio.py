@@ -11,8 +11,8 @@ Al importar, el archivo puede venir de cualquier sitio, así que se revisa todo:
 import copy
 import math
 
-import acciones
-from config import POSES, completar_gesto, nuevo_id, nuevo_id_accion
+from nucleo import acciones
+from nucleo.config import POSES, completar_gesto, nuevo_id, nuevo_id_accion
 from motor.personalizados import marcar_antiguos
 
 FORMATO = "control-gestos"

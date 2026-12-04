@@ -26,7 +26,7 @@ Windows) y **transparencia reducida** para quien la prefiera opaca. En castellan
 ## Entrar y salir
 
 **Para abrirlo:** doble clic en el acceso directo **control-gestos** del escritorio o del menú
-Inicio (se crean solos la primera vez; también vale `iniciar.bat`). Si ya estaba abierto, solo
+Inicio (se crean solos la primera vez; también vale `lanzadores\iniciar.bat`). Si ya estaba abierto, solo
 muestra su ventana. Si estaba abierta una versión anterior (has actualizado el código) o se había
 quedado colgado, se cierra solo y se abre el nuevo.
 
@@ -35,7 +35,7 @@ quedado colgado, se cierra solo y se abre el nuevo.
 - **Salir** al pie de la barra lateral de la ventana.
 - Clic derecho en el icono de la bandeja (junto al reloj) → **Salir**.
 - El atajo `Ctrl+Alt+Q`.
-- **Cerrar control-gestos** en el menú Inicio, o `cerrar.bat`: lo cierra aunque no responda o
+- **Cerrar control-gestos** en el menú Inicio, o `lanzadores\cerrar.bat`: lo cierra aunque no responda o
   no veas la ventana.
 
 **La ✕ de la ventana** te pregunta si quieres salir o dejarlo funcionando en la bandeja (puedes
@@ -109,10 +109,10 @@ y luego **Importar…** en el otro PC (o copia la carpeta `datos\` entera, con e
 
 ## Uso
 
-- **Acceso directo «control-gestos»** (escritorio / menú Inicio) o **`iniciar.bat`**: abre el
+- **Acceso directo «control-gestos»** (escritorio / menú Inicio) o **`lanzadores\iniciar.bat`**: abre el
   programa sin consola. Si algo falla al arrancar, aparece una ventana con el error.
-- **`iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
-- **`cerrar.bat`** o **Cerrar control-gestos** (menú Inicio): lo cierra del todo.
+- **`lanzadores\iniciar_consola.bat`**: lo mismo pero con consola, para ver mensajes y errores.
+- **`lanzadores\cerrar.bat`** o **Cerrar control-gestos** (menú Inicio): lo cierra del todo.
 
 ### Primera vez: el tutorial
 
@@ -370,15 +370,19 @@ rediseño), el tema pasa a modo claro/oscuro + transparencia y un color elegido 
 ## Cómo funciona
 
 ```
-main.py                 arranca la app y une las piezas: ventana, bandeja, atajos, hilo de cámara
-config.py               valores por defecto, gestos predefinidos, cargar/guardar, migraciones (v1, v5)
-acciones.py             catálogo de acciones (cuáles son delicadas o se revisan al importar)
-atajos.py               atajos globales de teclado (pynput)
-intercambio.py          exportar/importar gestos, validando todo lo que viene de fuera
-inicio_windows.py       accesos directos: escritorio, menú Inicio e iniciar con Windows
-instancia.py            una sola copia abierta: mostrarla, sustituir versiones antiguas, cerrar
-programas.py            juegos de Steam/Epic y programas del menú Inicio (para «Abrir un programa o juego»)
-cerrar.py               cierra el programa pase lo que pase (lo usa cerrar.bat)
+main.py                 puerta de entrada: si ya está abierto solo muestra la ventana; si no, arranca
+lanzadores/             iniciar.bat, iniciar_consola.bat (con consola) y cerrar.bat
+nucleo/
+  aplicacion.py         une las piezas: ventana, bandeja, atajos, hilo de cámara, servicios
+  config.py             valores por defecto, gestos predefinidos, cargar/guardar, migraciones (v1, v5)
+  acciones.py           catálogo de acciones (cuáles son delicadas o se revisan al importar)
+  intercambio.py        exportar/importar gestos, validando todo lo que viene de fuera
+sistema/                integración con Windows
+  atajos.py             atajos globales de teclado (pynput)
+  instancia.py          una sola copia abierta: mostrarla, sustituir versiones antiguas, cerrar
+  inicio_windows.py     accesos directos: escritorio, menú Inicio e iniciar con Windows
+  programas.py          juegos de Steam/Epic y programas del menú Inicio (para «Abrir un programa o juego»)
+  cerrar.py             cierra el programa pase lo que pase (lo usa lanzadores/cerrar.bat)
 motor/
   camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
   reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
@@ -446,7 +450,7 @@ tests/                  pruebas sin cámara ni pantalla: detector, característi
 
 ### Añadir una acción nueva
 
-En `acciones.py`, dentro de `ACCIONES`:
+En `nucleo/acciones.py`, dentro de `ACCIONES`:
 
 - Si es una combinación de teclas fija, basta una línea:
   `"mi_accion": _teclas("Nombre visible", "<ctrl>+<alt>+k", "Grupo"),`
@@ -476,6 +480,11 @@ movimientos y 2 poses personalizadas): ~0,35 ms de media con una mano y ~0,5 ms 
 (referencia sin gestos personalizados: ~0,1 ms). MediaPipe gasta aparte unos 10–30 ms por
 fotograma; para comparar con tu cámara 1 mano frente a 2: `python -m herramientas.medir_mediapipe`.
 
+**Arranque:** `main.py` solo carga lo mínimo para saber si el programa ya está abierto (entonces
+muestra su ventana al momento, ~0,3 s). Si no lo está, la ventana aparece en ~1 s; MediaPipe (más
+de 1 s de carga) se carga al encender la cámara, no al abrir. Si haces doble clic en el acceso
+directo mientras arranca, la segunda vez espera a la primera en vez de empezar de cero.
+
 El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
 aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de
 cristal se pintan una vez y se reutilizan. Para equipos lentos: *Transparencia reducida* y sin
@@ -494,8 +503,8 @@ fondo animado.
 | La ventana va lenta o se ve mal el cristal | Apariencia → *Transparencia reducida* y quita el fondo animado |
 | No veo la ventana | Está en la bandeja del sistema (junto al reloj; puede estar en la flecha ^), o vuelve a abrir el acceso directo |
 | Algo se ha desconfigurado | Ajustes → Copias de seguridad → **Restaurar** una copia anterior |
-| No responde o algo raro | Ciérralo con **Cerrar control-gestos** (menú Inicio) o `cerrar.bat` y vuelve a abrirlo |
-| Ver qué está pasando | Arranca con `iniciar_consola.bat` o Acerca de → *Abrir el registro de errores* |
+| No responde o algo raro | Ciérralo con **Cerrar control-gestos** (menú Inicio) o `lanzadores\cerrar.bat` y vuelve a abrirlo |
+| Ver qué está pasando | Arranca con `lanzadores\iniciar_consola.bat` o Acerca de → *Abrir el registro de errores* |
 
 ## Tecnología
 

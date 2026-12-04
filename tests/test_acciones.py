@@ -1,12 +1,10 @@
-﻿"""Pruebas del catálogo de acciones (sin ejecutar nada que toque el sistema)."""
+"""Pruebas del catálogo de acciones (sin ejecutar nada que toque el sistema)."""
 import utilidades  # noqa: F401  (añade la carpeta del proyecto al path)
 
 import pytest
 from pynput.keyboard import Key, KeyCode
 
-import acciones
-
-
+from nucleo import acciones
 def test_las_acciones_delicadas():
     assert acciones.DELICADAS == {"cerrar_ventana", "bloquear_equipo", "suspender_equipo",
                                   "ejecutar_comando"}

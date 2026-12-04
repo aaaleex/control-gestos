@@ -14,7 +14,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-CARPETAS = ["interfaz", "servicios"]
+CARPETAS = ["interfaz", "servicios", "nucleo", "sistema"]
 ARCHIVOS = ["main.py"]
 
 
@@ -58,14 +58,14 @@ def textos():
     for archivo in ARCHIVOS:
         claves.update(_llamadas_tr(RAIZ / archivo))
     # Datos que se traducen al mostrarlos
-    import acciones
-    import config
+    from nucleo import acciones
+    from nucleo import config
     from motor.movimiento import DIRECCIONES
     for datos in acciones.ACCIONES.values():
         claves.update(t for t in (datos["nombre"], datos["grupo"], datos["descripcion"]) if t)
         if datos["parametro"]:
             claves.add(datos["parametro"]["etiqueta"])
-    claves.update(t for t in _devueltos(RAIZ / "acciones.py") if _parece_texto(t))
+    claves.update(t for t in _devueltos(RAIZ / "nucleo" / "acciones.py") if _parece_texto(t))
     claves.update(config.NOMBRES_GESTOS.values())
     claves.update(g["nombre"] for g in config.GESTOS_PREDEFINIDOS)
     claves.update(DIRECCIONES.values())

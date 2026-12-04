@@ -13,9 +13,9 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                                QScrollArea, QVBoxLayout, QWidget)
 
-import acciones
-import intercambio
-from config import nuevo_id, registrar_nombres
+from nucleo import acciones
+from nucleo import intercambio
+from nucleo.config import nuevo_id, registrar_nombres
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Deslizador, Interruptor, Segmentado
 from interfaz.componentes.panel import Panel

@@ -2,9 +2,7 @@
 import copy
 import json
 
-import config as configuracion
-
-
+from nucleo import config as configuracion
 def config_v4(**interfaz):
     """Una configuración de la versión 4 tal como se guardaba."""
     c = configuracion.completar(copy.deepcopy(configuracion.POR_DEFECTO))

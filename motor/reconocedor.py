@@ -1,11 +1,13 @@
-﻿"""Cámara + MediaPipe Gesture Recognizer (API Tasks).
+"""Cámara + MediaPipe Gesture Recognizer (API Tasks).
 
 Todo se procesa en memoria: los fotogramas no se guardan ni se envían a ningún sitio.
+
+MediaPipe tarda más de un segundo en cargarse, así que este módulo solo se importa al
+encender la cámara (motor/camara_hilo.py), no al abrir el programa.
 """
 import os
 import threading
 import time
-from pathlib import Path
 
 # Silencia los mensajes internos de MediaPipe (hay que hacerlo antes de importarlo)
 os.environ.setdefault("GLOG_minloglevel", "2")
@@ -16,10 +18,8 @@ import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
 from mediapipe.tasks.python.components.processors import ClassifierOptions
 
-# Ruta del modelo relativa a este archivo, para que funcione en cualquier PC
-RUTA_MODELO = Path(__file__).parent.parent / "models" / "gesture_recognizer.task"
-
 from motor.manos import asignar_manos, lateralidad
+from nucleo.config import RUTA_MODELO  # models/gesture_recognizer.task
 
 # El fotograma se voltea (espejo) antes de analizarlo: la lateralidad de MediaPipe, que
 # supone una imagen en espejo, es entonces la real (ver motor/manos.py)

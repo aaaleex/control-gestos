@@ -1,8 +1,8 @@
 """Búsqueda, categorías y reordenar de la pantalla Gestos."""
 import copy
 
-import acciones
-import config as configuracion
+from nucleo import acciones
+from nucleo import config as configuracion
 from servicios import lista_gestos as lg
 
 

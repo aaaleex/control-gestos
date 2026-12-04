@@ -4,8 +4,8 @@ import json
 import pytest
 from utilidades import gesto
 
-import config as configuracion
-from intercambio import ErrorImportar, exportar, importar
+from nucleo import config as configuracion
+from nucleo.intercambio import ErrorImportar, exportar, importar
 
 POSE = [[0.0, 0.0, 0.0]] * 21
 
