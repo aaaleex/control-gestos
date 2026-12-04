@@ -26,7 +26,8 @@ from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scrol
 from interfaz.idioma import tr
 from interfaz.mano_proyectada import caja_mano, capa_cristal, pintar_estela, pintar_mano, pintar_recorte
 from interfaz.tema.estado import TEMA
-from motor.modo_pantalla import ANCLA, ControlPuntero
+from interfaz.puntero_pellizco import DURACION_ONDA, caja_puntero, pintar_hilo, pintar_puntero, radio_anillo
+from motor.modo_pantalla import ANCLA, CalibradorPellizco, ControlPuntero, distancia_puntas
 from motor.proyeccion import Calibrador, Estela, escala_uniforme, proyectar, zona_activa
 from motor.seguimiento import Interpolador
 from sistema import pantallas
@@ -50,10 +51,14 @@ class Superposicion(QWidget):
         self.recorte = None       # {"mano", "imagen", "rect", "ancla", "aspecto"} (estilo «real»)
         self.calibracion = None   # estado del Calibrador mientras se calibra
         self.mensaje = None       # (texto, hasta) para un aviso breve en la píldora
-        self.cursor = None        # (x, y) del puntero en coordenadas de esta ventana
+        self.cursor = None        # (x, y) del puntero en coordenadas de esta ventana (donde se hace clic)
+        self._cursor_visto = None # el que se dibuja: va hacia `cursor` con suavidad (a la frecuencia de la pantalla)
         self.hay_mano = False
         self.estado = "sin_mano"
         self.cercania = 0.0
+        self.apertura = 1.0       # distancia normalizada entre pulgar e índice (tamaño del anillo)
+        self.pulso = None         # instante del último pellizco (onda y destello)
+        self.calib_pellizco = None   # estado del CalibradorPellizco mientras se calibra
         self._manos = []          # [(puntos en píxeles, esqueleto)] del último repintado
         self._recorrido = []      # estela
         self._cristal = {}        # mano -> (capa, caja, ancla, instante): mano de cristal ya pintada
@@ -101,6 +106,17 @@ class Superposicion(QWidget):
     def _color(self):
         return QColor(self._opciones().get("tinte") or TEMA.acento)
 
+    def _opciones_puntero(self):
+        return self._opciones().get("puntero", {})
+
+    def _color_puntero(self):
+        return QColor(self._opciones_puntero().get("color") or self._color())
+
+    def pellizco(self):
+        """Acaba de pulsar: onda y destello."""
+        self.pulso = time.monotonic()
+        self._despertar()
+
     def _paso(self):
         """Calcula dónde va cada mano y repinta solo lo que cambia."""
         ahora = time.monotonic()
@@ -117,21 +133,35 @@ class Superposicion(QWidget):
         self._recorrido = self.estela.recorrido(ahora) if op["estela"] and TEMA.animaciones else []
         if self.mensaje and ahora > self.mensaje[1]:
             self.mensaje = None
+        # El puntero dibujado alcanza al de verdad en ~1 fotograma de la cámara (sin saltos)
+        moviendo_puntero = False
+        if self.cursor is None:
+            self._cursor_visto = None
+        elif self._cursor_visto is None:
+            self._cursor_visto = self.cursor
+        else:
+            (vx, vy), (cx, cy) = self._cursor_visto, self.cursor
+            f = min(1.0, (self._temporizador.interval() / 1000) / (1 / 30))
+            self._cursor_visto = (vx + (cx - vx) * f, vy + (cy - vy) * f)
+            moviendo_puntero = abs(cx - vx) + abs(cy - vy) > 0.5
+        animando_pulso = self.pulso is not None and ahora - self.pulso < DURACION_ONDA + 0.05
 
         sucio = QRectF(self._rect_pildora()).adjusted(-8, -8, 8, 12)
         for pts, _ in self._manos:
             sucio = sucio.united(caja_mano(pts, MARGEN_SUCIO + 20))
         for x, y, _ in self._recorrido:
             sucio = sucio.united(QRectF(x - 20, y - 20, 40, 40))
-        if self.cursor:
-            sucio = sucio.united(QRectF(self.cursor[0] - 40, self.cursor[1] - 40, 80, 80))
-        if self.calibracion:
+        tamano_puntero = self._opciones_puntero().get("tamano", 1.0)
+        for punto in (self.cursor, self._cursor_visto):
+            if punto:
+                sucio = sucio.united(caja_puntero(punto[0], punto[1], tamano_puntero))
+        if self.calibracion or self.calib_pellizco:
             sucio = QRectF(self.rect())
         self.update(sucio.united(self._sucio_anterior).toAlignedRect())
         self._sucio_anterior = sucio
         # Quieto: se para hasta que llegue algo nuevo (no gasta)
         if not self.interpolador.animando(ahora) and not self._recorrido and not self.calibracion \
-                and not self.mensaje:
+                and not self.calib_pellizco and not self.mensaje and not moviendo_puntero and not animando_pulso:
             self._temporizador.stop()
 
     # ---------- Pintar ----------
@@ -155,7 +185,9 @@ class Superposicion(QWidget):
             else:
                 pintar_mano(p, pts, op["estilo"], op, color, TEMA.reducida)
         p.setOpacity(1.0)
-        if self.cursor and self.hay_mano and not self.calibracion:
+        if self.calib_pellizco:
+            self._pintar_calibracion_pellizco(p)
+        elif self._cursor_visto and self.hay_mano and not self.calibracion:
             self._pintar_puntero(p)
         self._pintar_aviso(p)
         p.end()
@@ -217,7 +249,7 @@ class Superposicion(QWidget):
     def _pintar_puntero(self, p):
         """Aro que se va cerrando al juntar los dedos (como en el Vision Pro) y se llena al
         hacer clic; flechas al hacer scroll; "‖" en pausa."""
-        x, y = self.cursor
+        x, y = self._cursor_visto
         centro = QPointF(x, y)
         color = self._color()
         blanco = QColor(255, 255, 255, 235)
@@ -243,26 +275,38 @@ class Superposicion(QWidget):
                 p.drawLine(QPointF(x, y + signo * 24), QPointF(x + 7, y + signo * 17))
             return
 
-        pulsado = estado in ("pulsado", "arrastrando")
-        radio = 13 if pulsado else 22 - 8 * self.cercania  # se encoge al acercar los dedos
-        p.setPen(QPen(sombra, 5))
-        p.setBrush(Qt.NoBrush)
-        p.drawEllipse(centro, radio, radio)
-        p.setPen(QPen(blanco, 2.5))
-        p.setBrush(color if pulsado else QColor(255, 255, 255, 45))
-        p.drawEllipse(centro, radio, radio)
-        if not pulsado and self.cercania > 0.05:
-            p.setPen(QPen(color, 4, Qt.SolidLine, Qt.RoundCap))
-            p.drawArc(QRectF(x - radio - 6, y - radio - 6, 2 * radio + 12, 2 * radio + 12),
-                      90 * 16, int(-360 * 16 * self.cercania))
-        if estado == "arrastrando":
-            p.setPen(QPen(blanco, 2))
+        # Entre el pulgar y el índice: anillo (o punto, o cruz) que se cierra al acercar los
+        # dedos y se llena al pellizcar. Opcional: hilo de cristal entre las dos puntas
+        op = self._opciones_puntero()
+        brillo = 0.0 if TEMA.reducida else op.get("brillo", 0.6)
+        color = self._color_puntero()
+        if op.get("hilo", True) and self._manos and estado != "arrastrando":
+            pts = self._manos[0][0]
+            pintar_hilo(p, pts[4], pts[8], color, brillo)
+        desde = time.monotonic() - self.pulso if self.pulso is not None else None
+        pintar_puntero(p, x, y, color, self.apertura, self.cercania, estado in ("pulsado", "arrastrando"),
+                       desde, op.get("forma", "anillo"), op.get("tamano", 1.0), brillo, TEMA.animaciones)
+
+    def _pintar_calibracion_pellizco(self, p):
+        """En el centro: el anillo con la apertura de ahora y el progreso del paso."""
+        estado = self.calib_pellizco
+        p.fillRect(self.rect(), QColor(0, 0, 0, 60))
+        x, y = self.width() / 2, self.height() / 2
+        color = self._color_puntero()
+        pintar_puntero(p, x, y, color, self.apertura, 0.0, False, None, "anillo", 3.0, 0.6, TEMA.animaciones)
+        if estado["progreso"] > 0:
+            r = radio_anillo(self.apertura, 0.0, 3.0) + 16
+            p.setPen(QPen(color, 6, Qt.SolidLine, Qt.RoundCap))
             p.setBrush(Qt.NoBrush)
-            p.drawEllipse(centro, radio + 7, radio + 7)
+            p.drawArc(QRectF(x - r, y - r, 2 * r, 2 * r), 90 * 16, int(-360 * 16 * estado["progreso"]))
 
     def _texto_aviso(self):
         if self.mensaje:
             return self.mensaje[0]
+        if self.calib_pellizco:
+            if self.calib_pellizco["paso"] == "abrir":
+                return tr("Pellizco 1/2: separa bien el pulgar y el índice y mantenlos quietos")
+            return tr("Pellizco 2/2: junta el pulgar y el índice como para hacer clic y mantenlos")
         if self.calibracion:
             if self.calibracion["esquina"] == "arriba_izquierda":
                 return tr("Calibrar: lleva la mano a la esquina de arriba a la izquierda y mantenla quieta")
@@ -303,7 +347,7 @@ class Superposicion(QWidget):
         acento = self._color().name()
         colores = {"pulsado": acento, "arrastrando": acento, "pausa": "#8e8e93", "scroll": "#5e5ce6",
                    "apuntando": "#ff9f0a"}
-        punto = acento if (self.calibracion or self.mensaje) else (
+        punto = acento if (self.calibracion or self.calib_pellizco or self.mensaje) else (
             colores.get(self.estado, "#34c759") if self.hay_mano else "#ff3b30")
         p.setBrush(QColor(punto))
         p.setPen(Qt.NoPen)
@@ -317,6 +361,7 @@ class ModoPantalla(QObject):
     pedir_camara = Signal(bool)
     recorte_pedido = Signal(bool)    # el hilo de la cámara debe (o no) recortar la mano
     calibracion_cambiada = Signal(str)   # "marcando", "terminado" o "cancelado"
+    pellizco_calibrado = Signal(str)     # "midiendo", "terminado", "cancelado" o "fallido"
 
     def __init__(self, config):
         super().__init__()
@@ -326,6 +371,8 @@ class ModoPantalla(QObject):
         self.superposicion = Superposicion(config)
         self.control = None
         self.calibrador = None
+        self.calibrador_pellizco = None
+        self.sonido = None   # "tic" al pellizcar (se crea la primera vez que hace falta)
         self.pantalla = None
         self.fisico = (0, 0, 1, 1)   # rectángulo de la pantalla en píxeles reales (los del ratón)
 
@@ -361,6 +408,8 @@ class ModoPantalla(QObject):
             self.raton.release(Button.left)  # que no se quede el botón pulsado
         if self.calibrador:
             self._fin_calibracion("cancelado")
+        if self.calibrador_pellizco:
+            self._fin_calibracion_pellizco("cancelado")
         self.activo = False
         self._actualizar_superposicion()
         self.pedir_camara.emit(False)
@@ -369,7 +418,8 @@ class ModoPantalla(QObject):
     # ---------- Superposición ----------
 
     def visible(self):
-        return self.activo and (self._opciones()["mano_visible"] or self.calibrador is not None)
+        calibrando = self.calibrador is not None or self.calibrador_pellizco is not None
+        return self.activo and (self._opciones()["mano_visible"] or calibrando)
 
     def _actualizar_superposicion(self):
         """Muestra u oculta la superposición, y pide el recorte solo si de verdad hace falta."""
@@ -425,6 +475,41 @@ class ModoPantalla(QObject):
         self._actualizar_superposicion()
         self.calibracion_cambiada.emit(estado)
 
+    def calibrar_pellizco(self):
+        """Calibración guiada del pellizco: dedos separados y luego juntos (enciende el modo)."""
+        if not self.activo:
+            self.activar()
+        self.calibrador_pellizco = CalibradorPellizco(time.monotonic())
+        self.superposicion.calib_pellizco = self.calibrador_pellizco.actualizar(None, time.monotonic())
+        self._actualizar_superposicion()
+        self.pellizco_calibrado.emit("midiendo")
+
+    def cancelar_calibracion_pellizco(self):
+        if self.calibrador_pellizco:
+            self._fin_calibracion_pellizco("cancelado")
+
+    def _fin_calibracion_pellizco(self, estado):
+        if estado == "terminado":
+            op = self._opciones()
+            op["pellizco_pulsar"], op["pellizco_soltar"] = self.calibrador_pellizco.umbrales
+            self.superposicion.avisar(tr("Pellizco calibrado"))
+        elif estado == "fallido":
+            self.superposicion.avisar(tr("No se notaba la diferencia: prueba a separar más los dedos"), 3)
+        self.calibrador_pellizco = None
+        self.superposicion.calib_pellizco = None
+        self._actualizar_superposicion()
+        self.pellizco_calibrado.emit(estado)
+
+    def _sonar(self):
+        """Un "tic" suave al pellizcar (si está activado en Apariencia → Puntero)."""
+        if not self._opciones().get("puntero", {}).get("sonido"):
+            return
+        if self.sonido is None:
+            from interfaz.sonido import crear_tic
+            self.sonido = crear_tic(self)
+        if self.sonido is not None:
+            self.sonido.play()
+
     # ---------- Datos del hilo de cámara ----------
 
     def al_esqueletos(self, esqueletos):
@@ -448,6 +533,16 @@ class ModoPantalla(QObject):
             if s.calibracion["estado"] != "marcando":
                 self._fin_calibracion(s.calibracion["estado"])
             return
+        if self.calibrador_pellizco:
+            # Calibrando el pellizco: solo se mide la distancia entre las puntas; ni clics ni movimiento
+            distancia = distancia_puntas(lectura["mundo"], 4, 8) if lectura else None
+            if distancia is not None:
+                s.apertura = distancia
+            s.calib_pellizco = self.calibrador_pellizco.actualizar(distancia, time.monotonic())
+            s._despertar()
+            if s.calib_pellizco["estado"] != "midiendo":
+                self._fin_calibracion_pellizco(s.calib_pellizco["estado"])
+            return
         x0, y0 = self.fisico[0], self.fisico[1]
         for evento in self.control.actualizar(lectura, time.monotonic()):
             tipo = evento[0]
@@ -455,6 +550,8 @@ class ModoPantalla(QObject):
                 self.raton.position = (int(x0 + evento[1]), int(y0 + evento[2]))
             elif tipo == "pulsar":
                 self.raton.press(Button.left)
+                s.pellizco()
+                self._sonar()
             elif tipo == "soltar":
                 self.raton.release(Button.left)
             elif tipo == "clic_derecho":
@@ -465,6 +562,7 @@ class ModoPantalla(QObject):
         cambio = (s.estado, round(s.cercania, 2)) != (self.control.estado, round(self.control.cercania, 2))
         s.estado = self.control.estado
         s.cercania = self.control.cercania
+        s.apertura = self.control.apertura
         escala = self._escala()
         s.cursor = (self.control.posicion[0] / escala, self.control.posicion[1] / escala)
         if cambio or lectura is not None:
@@ -477,6 +575,8 @@ class PaginaModoPantalla(QWidget):
     calibrar = Signal()
     cancelar_calibracion = Signal()
     opciones_cambiadas = Signal()   # monitor o zona: el modo pantalla los aplica al momento
+    calibrar_pellizco = Signal()
+    cancelar_pellizco = Signal()
 
     def __init__(self, config):
         super().__init__()
@@ -501,8 +601,8 @@ class PaginaModoPantalla(QWidget):
         capa.addWidget(marco)
 
         marco, f = seccion(tr("Cómo se usa"))
-        for gesto, accion in (("✋  Mueve la mano", "Mueve el puntero (sigue al nudillo del índice: no se "
-                                                   "desvía al pellizcar)."),
+        for gesto, accion in (("✋  Mueve la mano", "Mueve el puntero, que está entre las puntas del pulgar y "
+                                                   "el índice: justo donde pellizcas."),
                               ("👌  Pulgar + índice", "Clic. El aro se va cerrando al juntar los dedos. Mantén "
                                                      "pellizcado y mueve para arrastrar (p. ej. una ventana por su "
                                                      "barra de arriba). Dos pellizcos rápidos = doble clic."),
@@ -533,6 +633,30 @@ class PaginaModoPantalla(QWidget):
         f.addRow(self.texto_zona)
         capa.addWidget(marco)
 
+        # --- Pellizco ---
+        marco, f = seccion(tr("Pellizco"),
+                           tr("Cuánto hay que juntar el pulgar y el índice para hacer clic, medido según el "
+                              "tamaño de tu mano (da igual lo cerca que estés de la cámara)."))
+        self.pulsar = Deslizador(0.10, 0.50, 0.01, "{:.2f}", nombre_accesible=tr("Distancia para hacer clic"))
+        self.soltar = Deslizador(0.20, 0.80, 0.01, "{:.2f}", nombre_accesible=tr("Distancia para soltar"))
+        f.addRow(tr("Hacer clic por debajo de"), self.pulsar)
+        f.addRow(tr("Soltar por encima de"), self.soltar)
+        f.addRow(QLabel(tr("Soltar tiene que ser mayor que hacer clic: así el clic no parpadea."),
+                        objectName="secundario", wordWrap=True))
+        botones = QHBoxLayout()
+        self.boton_pellizco = Boton(tr("Calibrar el pellizco"), "hand")
+        self.boton_pellizco.clicked.connect(self._pulsar_calibrar_pellizco)
+        boton_pellizco_defecto = Boton(tr("Valores recomendados"), "rotate-ccw", "boton_plano")
+        boton_pellizco_defecto.clicked.connect(self._pellizco_recomendado)
+        botones.addWidget(self.boton_pellizco)
+        botones.addWidget(boton_pellizco_defecto)
+        botones.addStretch(1)
+        f.addRow(botones)
+        self.texto_pellizco = QLabel(tr("Calibrar: separa los dedos un segundo y luego pellízcalos otro segundo."),
+                                     objectName="secundario", wordWrap=True)
+        f.addRow(self.texto_pellizco)
+        capa.addWidget(marco)
+
         marco, f = seccion(tr("Ajustes"))
         self.suavizado = Deslizador(0.0, 1.0, 0.05, "{:.0%}", nombre_accesible=tr("Suavizado del puntero"))
         self.margen = Deslizador(0.0, 0.3, 0.01, "{:.0%}", nombre_accesible=tr("Margen de la cámara"))
@@ -556,6 +680,11 @@ class PaginaModoPantalla(QWidget):
         for control, clave in ((self.derecho, "clic_derecho"), (self.scroll, "scroll")):
             control.toggled.connect(lambda v, c=clave: self._poner(c, v))
         self.monitor.currentIndexChanged.connect(self._poner_monitor)
+        self.pulsar.poner(opciones["pellizco_pulsar"])
+        self.soltar.poner(opciones["pellizco_soltar"])
+        self.pulsar.cambiado.connect(lambda v: self._poner("pellizco_pulsar", v))
+        self.soltar.cambiado.connect(lambda v: self._poner("pellizco_soltar", v))
+        self.calibrando_pellizco = False
         self.calibrando = False
         self.mostrar_activo(False)
         self.listar_pantallas()
@@ -593,6 +722,37 @@ class PaginaModoPantalla(QWidget):
             self.cancelar_calibracion.emit()
         else:
             self.calibrar.emit()
+
+    def _pulsar_calibrar_pellizco(self):
+        if self.calibrando_pellizco:
+            self.cancelar_pellizco.emit()
+        else:
+            self.calibrar_pellizco.emit()
+
+    def _pellizco_recomendado(self):
+        from nucleo.config import POR_DEFECTO
+        for control, clave in ((self.pulsar, "pellizco_pulsar"), (self.soltar, "pellizco_soltar")):
+            control.poner(POR_DEFECTO["modo_pantalla"][clave])
+            self._poner(clave, POR_DEFECTO["modo_pantalla"][clave])
+
+    def mostrar_pellizco(self, estado):
+        """Lo que va pasando con la calibración del pellizco (lo avisa el modo pantalla)."""
+        self.calibrando_pellizco = estado == "midiendo"
+        self.boton_pellizco.setText(tr("Cancelar") if self.calibrando_pellizco else tr("Calibrar el pellizco"))
+        op = self.config["modo_pantalla"]
+        textos = {
+            "midiendo": tr("Calibrando… sigue las indicaciones que aparecen arriba en la pantalla."),
+            "terminado": tr("Listo: clic por debajo de {a} y soltar por encima de {b}.",
+                            a=f"{op['pellizco_pulsar']:.2f}", b=f"{op['pellizco_soltar']:.2f}"),
+            "fallido": tr("No se notaba la diferencia entre los dedos separados y juntos. Prueba otra vez "
+                          "separándolos más."),
+            "cancelado": tr("Calibración cancelada: siguen los valores de antes."),
+        }
+        self.texto_pellizco.setText(textos.get(estado, ""))
+        if estado == "terminado":
+            self.pulsar.poner(op["pellizco_pulsar"])
+            self.soltar.poner(op["pellizco_soltar"])
+            self.cambiado.emit()
 
     def _quitar_zona(self):
         self._poner("zona", None)

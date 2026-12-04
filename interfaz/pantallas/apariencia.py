@@ -24,6 +24,8 @@ MODOS = [("auto", "Automático"), ("claro", "Claro"), ("oscuro", "Oscuro")]
 FONDOS = [("acrilico", "Acrílico"), ("mica", "Mica")]
 # Estilos de la mano proyectada del modo pantalla
 ESTILOS = [("cristal", "Cristal"), ("real", "Real"), ("esqueleto", "Esqueleto"), ("puntero", "Puntero")]
+# Formas del puntero del pellizco (entre el pulgar y el índice)
+FORMAS = [("anillo", "Anillo"), ("punto", "Punto"), ("cruz", "Cruz")]
 POSICIONES = [("arriba_izquierda", "↖ Arriba izq."), ("arriba_derecha", "↗ Arriba der."),
               ("abajo_izquierda", "↙ Abajo izq."), ("abajo_derecha", "↘ Abajo der.")]
 
@@ -232,7 +234,54 @@ class PantallaApariencia(QWidget):
         self.espejo_mano.toggled.connect(lambda si: self._poner_mano("espejo", si))
         capa.addWidget(fila(tr("Como en un espejo"), self.espejo_mano,
                             tr("Desactivado, la mano se ve al revés (como la vería otra persona).")))
+
+        # --- Puntero: entre el pulgar y el índice (donde se hace el clic) ---
+        separador = QLabel(tr("Puntero"), objectName="nombre_fila")
+        separador.setContentsMargins(0, 10, 0, 0)
+        capa.addWidget(separador)
+        capa.addWidget(QLabel(tr("Está entre las puntas del pulgar y el índice: se cierra al juntarlos y se "
+                                 "llena al hacer clic."), objectName="secundario", wordWrap=True))
+        self.forma_puntero = Segmentado([tr(t) for _, t in FORMAS], nombre_accesible=tr("Forma del puntero"))
+        self.forma_puntero.cambiado.connect(lambda i: self._poner_puntero("forma", FORMAS[i][0]))
+        capa.addWidget(fila(tr("Forma"), self.forma_puntero, apilar=True))
+        self.tamano_puntero = Deslizador(0.6, 1.8, 0.05, "{:.0%}", nombre_accesible=tr("Tamaño del puntero"))
+        self.tamano_puntero.cambiado.connect(lambda v: self._poner_puntero("tamano", v))
+        capa.addWidget(fila(tr("Tamaño del puntero"), self.tamano_puntero, apilar=True))
+        self.brillo_puntero = Deslizador(0.0, 1.0, 0.05, "{:.0%}", nombre_accesible=tr("Brillo del puntero"))
+        self.brillo_puntero.cambiado.connect(lambda v: self._poner_puntero("brillo", v))
+        capa.addWidget(fila(tr("Brillo del puntero"), self.brillo_puntero, apilar=True))
+        colores = QWidget()
+        capa_colores = QHBoxLayout(colores)
+        capa_colores.setContentsMargins(0, 0, 0, 0)
+        self.muestra_puntero = MuestraColor("#888888", tr("Color del puntero"))
+        self.muestra_puntero.setCheckable(False)
+        self.muestra_puntero.clicked.connect(self._elegir_color_puntero)
+        self.boton_color_puntero = Boton(tr("Como la mano"), "rotate-ccw", "boton_plano")
+        self.boton_color_puntero.clicked.connect(lambda: self._poner_puntero("color", ""))
+        capa_colores.addWidget(self.muestra_puntero)
+        capa_colores.addWidget(self.boton_color_puntero)
+        capa_colores.addStretch(1)
+        capa.addWidget(fila(tr("Color del puntero"), colores, apilar=True))
+        self.hilo_puntero = Interruptor(nombre_accesible=tr("Hilo entre los dedos"))
+        self.hilo_puntero.toggled.connect(lambda si: self._poner_puntero("hilo", si))
+        capa.addWidget(fila(tr("Hilo entre los dedos"), self.hilo_puntero,
+                            tr("Una línea fina de cristal entre las puntas del pulgar y el índice.")))
+        self.sonido_puntero = Interruptor(nombre_accesible=tr("Sonido al hacer clic"))
+        self.sonido_puntero.toggled.connect(lambda si: self._poner_puntero("sonido", si))
+        capa.addWidget(fila(tr("Sonido al hacer clic"), self.sonido_puntero, tr("Un «tic» suave al pellizcar.")))
         return panel
+
+    def _poner_puntero(self, clave, valor):
+        self.op_mano["puntero"][clave] = valor
+        self._actualizar_mano()
+        self.mano_cambiada.emit()
+        self.cambiado.emit()
+
+    def _elegir_color_puntero(self):
+        actual = self.op_mano["puntero"].get("color") or self.op_mano.get("tinte") or TEMA.acento
+        color = QColorDialog.getColor(QColor(actual), self, tr("Color del puntero"))
+        if color.isValid():
+            self._poner_puntero("color", color.name())
 
     def _poner_mano(self, clave, valor):
         self.op_mano[clave] = valor
@@ -248,6 +297,10 @@ class PantallaApariencia(QWidget):
         self.muestra_tinte.color = op.get("tinte") or TEMA.acento
         self.muestra_tinte.update()
         self.boton_tinte.setEnabled(bool(op.get("tinte")))
+        puntero = op["puntero"]
+        self.muestra_puntero.color = puntero.get("color") or op.get("tinte") or TEMA.acento
+        self.muestra_puntero.update()
+        self.boton_color_puntero.setEnabled(bool(puntero.get("color")))
         real = op["estilo"] == "real"
         self.fila_real.setVisible(real)
         if not real:
@@ -351,6 +404,15 @@ class PantallaApariencia(QWidget):
         for interruptor, clave in ((self.estela_mano, "estela"), (self.espejo_mano, "espejo")):
             interruptor.blockSignals(True)
             interruptor.setChecked(bool(op[clave]))
+            interruptor.blockSignals(False)
+        puntero = op["puntero"]
+        formas = [f for f, _ in FORMAS]
+        self.forma_puntero.poner(formas.index(puntero["forma"]) if puntero["forma"] in formas else 0, animar=False)
+        for control, clave in ((self.tamano_puntero, "tamano"), (self.brillo_puntero, "brillo")):
+            control.poner(puntero[clave])
+        for interruptor, clave in ((self.hilo_puntero, "hilo"), (self.sonido_puntero, "sonido")):
+            interruptor.blockSignals(True)
+            interruptor.setChecked(bool(puntero[clave]))
             interruptor.blockSignals(False)
         self._actualizar_mano()
         self.aplicar_tema()

@@ -307,7 +307,7 @@ vuelve casi opaco y sin resplandor; sin animaciones, no hay estela.
 
 | Gesto | Qué hace |
 |---|---|
-| Mover la mano | Mueve el puntero. Sigue al **nudillo del índice**, que no se mueve al pellizcar |
+| Mover la mano | Mueve el puntero, que está **entre las puntas del pulgar y el índice**: justo donde pellizcas, y en el mismo sitio que en la mano proyectada |
 | 👌 Pulgar + índice | Clic. El aro del puntero se va cerrando al juntar los dedos y se congela justo antes, para que el clic no se desvíe. Mantén pellizcado y mueve para **arrastrar** (p. ej. una ventana por su barra). Dos pellizcos rápidos = doble clic |
 | Pulgar + corazón | Clic derecho |
 | ✌ Índice y corazón estirados | Scroll tipo joystick: sube o baja la mano desde donde empezaste (más lejos = más rápido) |
@@ -320,6 +320,17 @@ un pequeño arrastre), puntero quieto un instante tras soltar (doble clic) y med
 margen si se pierde la mano (no se suelta un arrastre). La zona de la cámara que se usa está algo
 desplazada hacia arriba para que la muñeca no se salga al apuntar abajo, y es la misma que ves en
 pantalla. Mientras está activo, los gestos normales no ejecutan acciones.
+
+**El puntero** es un anillo de cristal entre el pulgar y el índice: su tamaño indica cuánto
+separas los dedos, se cierra y gana brillo al acercarlos y, al pellizcar, se convierte en un punto
+lleno con una pequeña onda. En **Apariencia → Puntero** se elige la forma (anillo, punto o cruz
+fina), el tamaño, el color, el brillo, un hilo de cristal entre las dos puntas y un «tic» opcional.
+
+**El pellizco** se mide como la distancia entre las dos puntas dividida por el tamaño de la mano
+(de la muñeca a la base del corazón), así que da igual lo cerca que estés de la cámara. Tiene dos
+umbrales (hacer clic por debajo de uno, soltar por encima de otro mayor) para que no parpadee. Se
+ajustan en **Modo pantalla → Pellizco** o con **Calibrar el pellizco**: separas los dedos un
+segundo, los juntas otro segundo y se colocan solos.
 
 Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se repinta a la
 frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve; la mano de

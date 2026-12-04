@@ -64,11 +64,11 @@ def test_escala_y_caja():
 
 
 def test_el_puntero_usa_la_zona_calibrada():
-    """Con una zona calibrada, el nudillo en su esquina lleva el puntero a la esquina."""
+    """Con una zona calibrada, la mano en su esquina lleva el puntero a la esquina."""
     zona = [0.3, 0.3, 0.7, 0.7]
     control = ControlPuntero(1000, 800, {**OPCIONES, "zona": zona})
     puntos = [(0.5, 0.5)] * 21
-    puntos[5] = (0.3, 0.3)
+    puntos[5] = puntos[4] = puntos[8] = (0.3, 0.3)   # nudillo y puntas en la esquina
     lectura = {"puntos": puntos, "mundo": mano_sintetica(("indice", "corazon", "anular", "menique", "pulgar")),
                "mano": "derecha"}
     for i in range(10):

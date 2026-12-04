@@ -144,6 +144,20 @@ POR_DEFECTO = {
         "brillo": 0.6,           # resplandor alrededor de la mano (0-1)
         "estela": True,          # estela de la punta del índice al moverla
         "espejo": True,          # la mano como en un espejo (lo natural)
+        # Pellizco pulgar + índice: distancia entre las puntas en "tamaños de mano" (muñeca a
+        # base del corazón). Por debajo de "pulsar" hace clic; se suelta por encima de "soltar"
+        # (más grande: histéresis, no parpadea). Modo pantalla → Calibrar el pellizco
+        "pellizco_pulsar": 0.28,
+        "pellizco_soltar": 0.42,
+        # Puntero entre las puntas del pulgar y el índice (Apariencia → Puntero)
+        "puntero": {
+            "forma": "anillo",   # "anillo", "punto" o "cruz"
+            "tamano": 1.0,
+            "color": "",         # "" = el de la mano
+            "brillo": 0.6,
+            "hilo": True,        # hilo de cristal entre las dos puntas
+            "sonido": False,     # un "tic" suave al pellizcar
+        },
     },
     # Resolución: 1280x720 (más precisión con la mano lejos) o 640x480 (menos CPU)
     "camara": {"indice": 0, "fps": 30, "ancho": 1280, "alto": 720},

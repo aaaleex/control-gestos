@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from interfaz.idioma import tr
 from interfaz.mano_proyectada import pintar_estela, pintar_mano
+from interfaz.puntero_pellizco import pintar_hilo, pintar_puntero
 from interfaz.tema.estado import TEMA
 
 # Mano derecha abierta vista como en un espejo (x, y relativos a la muñeca; y hacia abajo)
@@ -69,6 +70,15 @@ class VistaMano(QWidget):
         estilo = op.get("estilo", "cristal")
         pintar_mano(p, pts, "cristal" if estilo == "real" else estilo, op, color, TEMA.reducida)
         p.setOpacity(1.0)
+        # Puntero entre el pulgar y el índice, como en el modo pantalla
+        puntero = op.get("puntero", {})
+        color_puntero = QColor(puntero.get("color") or color)
+        brillo = 0.0 if TEMA.reducida else puntero.get("brillo", 0.6)
+        if puntero.get("hilo", True):
+            pintar_hilo(p, pts[4], pts[8], color_puntero, brillo)
+        medio = ((pts[4][0] + pts[8][0]) / 2, (pts[4][1] + pts[8][1]) / 2)
+        pintar_puntero(p, medio[0], medio[1], color_puntero, 0.8, 0.0, False, None,
+                       puntero.get("forma", "anillo"), puntero.get("tamano", 1.0), brillo, TEMA.animaciones)
         if estilo == "real":
             # Sin cámara no se puede enseñar tu mano: se explica sobre la vista previa
             caja = QRectF(r.left() + 12, r.bottom() - 40, r.width() - 24, 28)

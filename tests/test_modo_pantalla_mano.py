@@ -72,3 +72,29 @@ def test_cancelar_calibracion_deja_la_zona(modo):
     modo.calibrar()
     modo.cancelar_calibracion()
     assert modo.config["modo_pantalla"]["zona"] is None and modo.calibrador is None
+
+
+def test_pinta_el_puntero_y_la_calibracion_del_pellizco(modo):
+    """Pintar el puntero (los tres estados) y la calibración del pellizco no falla."""
+    modo.activar()
+    s = modo.superposicion
+    s.hay_mano, s.cursor = True, (300.0, 200.0)
+    for estado, cercania in (("moviendo", 0.0), ("apuntando", 0.7), ("pulsado", 1.0)):
+        s.estado, s.cercania = estado, cercania
+        if estado == "pulsado":
+            s.pellizco()
+        s._paso()
+        assert not s.grab().isNull()
+    modo.calibrar_pellizco()
+    assert s.calib_pellizco is not None
+    s._paso()
+    assert not s.grab().isNull()
+    modo.cancelar_calibracion_pellizco()
+    assert s.calib_pellizco is None and modo.calibrador_pellizco is None
+
+
+def test_el_tic_es_corto_y_no_satura():
+    from interfaz.sonido import muestras_tic
+    muestras = muestras_tic()
+    assert 1000 < len(muestras) < 4000
+    assert max(abs(m) for m in muestras) <= 32767
