@@ -293,8 +293,9 @@ class Escena(QObject):
             return self.mensaje[0]
         if self.calib_pellizco:
             if self.calib_pellizco["paso"] == "abrir":
-                return tr("Pellizco 1/2: separa bien el pulgar y el índice y mantenlos quietos")
-            return tr("Pellizco 2/2: junta el pulgar y el índice como para hacer clic y mantenlos")
+                return tr("Pellizco 1/2: abre la mano, con el pulgar y el índice bien separados, y mantenla quieta")
+            return tr("Pellizco 2/2: pellizca como para hacer clic y vuelve a abrir ({n}/{total})",
+                      n=self.calib_pellizco.get("hechos", 0), total=self.calib_pellizco.get("total", 3))
         if self.calibracion:
             textos = {"arriba_izquierda": tr("la esquina de arriba a la izquierda"),
                       "arriba_derecha": tr("la esquina de arriba a la derecha"),

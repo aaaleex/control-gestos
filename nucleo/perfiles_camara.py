@@ -2,7 +2,7 @@
 portátil no ve lo mismo que una externa). Se guardan por cámara y resolución y se recuperan
 al volver a abrirla: así, al pasar al ordenador de sobremesa, cada cámara tiene lo suyo.
 """
-CLAVES = ("zona", "espejo", "pellizco_pulsar", "pellizco_soltar")
+CLAVES = ("zona", "espejo", "pellizco_abierto", "pellizco_cerrado", "pellizco_entrar", "pellizco_salir")
 
 
 def clave(indice, resolucion):

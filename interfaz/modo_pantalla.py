@@ -16,11 +16,13 @@ from pynput.mouse import Controller as Raton
 
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones, pagina_con_scroll, seccion
+from interfaz.componentes.grafico_pellizco import GraficoPellizco
 from interfaz.componentes.mapa_pantallas import EditorZona, MapaPantallas, MedidorDistancia
 from interfaz.idioma import tr
 from interfaz.tema.estado import TEMA
 from interfaz.superposicion import Escena
-from motor.modo_pantalla import ANCLA, CalibradorPellizco, ControlPuntero, distancia_puntas
+from motor.modo_pantalla import ANCLA, ControlPuntero
+from motor.pellizco import CalibradorPellizco, Pellizco, PruebaPellizco, distancia_yemas, opciones_desde
 from motor.escritorio import Proyector, firma as firma_monitores
 from motor.proyeccion import Calibrador, zona_activa
 from sistema import pantallas
@@ -204,7 +206,7 @@ class ModoPantalla(QObject):
     def _fin_calibracion_pellizco(self, estado):
         if estado == "terminado":
             op = self._opciones()
-            op["pellizco_pulsar"], op["pellizco_soltar"] = self.calibrador_pellizco.umbrales
+            op.update(self.calibrador_pellizco.resultado)
             self.escena.avisar(tr("Pellizco calibrado"))
         elif estado == "fallido":
             self.escena.avisar(tr("No se notaba la diferencia: prueba a separar más los dedos"), 3)
@@ -252,7 +254,7 @@ class ModoPantalla(QObject):
             return
         if self.calibrador_pellizco:
             # Calibrando el pellizco: solo se mide la distancia entre las puntas; ni clics ni movimiento
-            distancia = distancia_puntas(lectura["mundo"], 4, 8) if lectura else None
+            distancia = distancia_yemas(lectura)[0] if lectura else None
             if distancia is not None:
                 s.apertura = distancia
             s.calib_pellizco = self.calibrador_pellizco.actualizar(distancia, time.monotonic())
@@ -441,13 +443,17 @@ class PaginaModoPantalla(QWidget):
 
         # --- Pellizco ---
         marco, f = seccion(tr("Pellizco"),
-                           tr("Cuánto hay que juntar el pulgar y el índice para hacer clic, medido según el "
-                              "tamaño de tu mano (da igual lo cerca que estés de la cámara)."))
-        self.pulsar = Deslizador(0.10, 0.50, 0.01, "{:.2f}", nombre_accesible=tr("Distancia para hacer clic"))
-        self.soltar = Deslizador(0.20, 0.80, 0.01, "{:.2f}", nombre_accesible=tr("Distancia para soltar"))
-        f.addRow(tr("Hacer clic por debajo de"), self.pulsar)
-        f.addRow(tr("Soltar por encima de"), self.soltar)
-        f.addRow(QLabel(tr("Soltar tiene que ser mayor que hacer clic: así el clic no parpadea."),
+                           tr("Se mide en 3D entre las yemas del pulgar y el índice, según el tamaño de tu mano: "
+                              "da igual lo cerca que estés de la cámara o cómo la gires. La fuerza va de 0 % "
+                              "(dedos abiertos) a 100 % (yemas juntas)."))
+        self.entrar = Deslizador(0.40, 0.95, 0.01, "{:.0%}", nombre_accesible=tr("Fuerza para hacer clic"))
+        self.salir = Deslizador(0.10, 0.80, 0.01, "{:.0%}", nombre_accesible=tr("Fuerza para soltar"))
+        self.confirmar = Deslizador(0.0, 0.20, 0.01, "{:.2f} s", nombre_accesible=tr("Tiempo para confirmar el clic"))
+        f.addRow(tr("Clic a partir de"), self.entrar)
+        f.addRow(tr("Soltar por debajo de"), self.salir)
+        f.addRow(tr("Confirmar tras"), self.confirmar)
+        f.addRow(QLabel(tr("Soltar tiene que ser menor que hacer clic: así el clic no rebota. Confirmar evita "
+                           "clics por un roce; más tiempo = más seguro pero más lento."),
                         objectName="secundario", wordWrap=True))
         botones = QHBoxLayout()
         self.boton_pellizco = Boton(tr("Calibrar el pellizco"), "hand")
@@ -458,9 +464,28 @@ class PaginaModoPantalla(QWidget):
         botones.addWidget(boton_pellizco_defecto)
         botones.addStretch(1)
         f.addRow(botones)
-        self.texto_pellizco = QLabel(tr("Calibrar: separa los dedos un segundo y luego pellízcalos otro segundo."),
-                                     objectName="secundario", wordWrap=True)
+        self.texto_pellizco = QLabel(tr("Calibrar: abre la mano un segundo y luego pellizca tres veces. Se guarda "
+                                        "para esta cámara."), objectName="secundario", wordWrap=True)
         f.addRow(self.texto_pellizco)
+        capa.addWidget(marco)
+
+        # --- Probar el pellizco ---
+        marco, f = seccion(tr("Probar el pellizco"),
+                           tr("La fuerza en directo, con los umbrales y cada clic. El test pide 20 pellizcos a "
+                              "propósito y luego 30 segundos moviendo la mano sin pellizcar."))
+        self.grafico = GraficoPellizco()
+        f.addRow(self.grafico)
+        botones = QHBoxLayout()
+        self.boton_test = Boton(tr("Empezar el test"), "target")
+        self.boton_test.clicked.connect(self._pulsar_test)
+        botones.addWidget(self.boton_test)
+        botones.addStretch(1)
+        f.addRow(botones)
+        self.texto_test = QLabel(objectName="secundario", wordWrap=True)
+        self.texto_test.hide()
+        f.addRow(self.texto_test)
+        self.prueba = None
+        self.motor_prueba = Pellizco("indice", opciones)
         capa.addWidget(marco)
 
         marco, f = seccion(tr("Ajustes"))
@@ -493,10 +518,11 @@ class PaginaModoPantalla(QWidget):
         self.escalar.toggled.connect(lambda v: (self._poner("escalar_distancia", v), self.opciones_cambiadas.emit()))
         self.espejo.setChecked(opciones.get("espejo", True))
         self.espejo.toggled.connect(lambda v: (self._poner("espejo", v), self.opciones_cambiadas.emit()))
-        self.pulsar.poner(opciones["pellizco_pulsar"])
-        self.soltar.poner(opciones["pellizco_soltar"])
-        self.pulsar.cambiado.connect(lambda v: self._poner("pellizco_pulsar", v))
-        self.soltar.cambiado.connect(lambda v: self._poner("pellizco_soltar", v))
+        for control, clave in ((self.entrar, "pellizco_entrar"), (self.salir, "pellizco_salir"),
+                               (self.confirmar, "pellizco_confirmar")):
+            control.poner(opciones[clave])
+            control.cambiado.connect(lambda v, c=clave: (self._poner(c, v), self._umbrales_grafico()))
+        self._umbrales_grafico()
         self.calibrando_pellizco = False
         self.calibrando = False
         self.mostrar_activo(False)
@@ -573,6 +599,12 @@ class PaginaModoPantalla(QWidget):
         if not self.isVisible():
             return
         lectura = datos["lectura"] if datos else None
+        ahora = time.monotonic()
+        eventos = self.motor_prueba.actualizar(lectura, ahora)
+        self.grafico.anadir(ahora, self.motor_prueba.fuerza, self.motor_prueba.pellizcando, eventos)
+        if self.prueba is not None:
+            latencia = ahora - datos["capturado"] if datos and datos.get("capturado") else None
+            self._mostrar_test(self.prueba.actualizar(self.motor_prueba.fuerza, eventos, ahora, latencia))
         if lectura is None:
             self.medidor.poner(None)
             self.editor_zona.poner_mano(None)
@@ -650,9 +682,46 @@ class PaginaModoPantalla(QWidget):
 
     def _pellizco_recomendado(self):
         from nucleo.config import POR_DEFECTO
-        for control, clave in ((self.pulsar, "pellizco_pulsar"), (self.soltar, "pellizco_soltar")):
+        for clave in ("pellizco_abierto", "pellizco_cerrado"):
+            self._poner(clave, POR_DEFECTO["modo_pantalla"][clave])
+        for control, clave in ((self.entrar, "pellizco_entrar"), (self.salir, "pellizco_salir"),
+                               (self.confirmar, "pellizco_confirmar")):
             control.poner(POR_DEFECTO["modo_pantalla"][clave])
             self._poner(clave, POR_DEFECTO["modo_pantalla"][clave])
+        self._umbrales_grafico()
+
+    def _umbrales_grafico(self):
+        op = opciones_desde(self.config["modo_pantalla"])
+        self.grafico.poner_umbrales(op["entrar"], op["salir"])
+
+    # ---------- Probar el pellizco ----------
+
+    def _pulsar_test(self):
+        if self.prueba is not None:
+            self.prueba = None
+            self.boton_test.setText(tr("Empezar el test"))
+            self.texto_test.setText(tr("Test cancelado."))
+            return
+        self.prueba = PruebaPellizco(time.monotonic())
+        self.boton_test.setText(tr("Cancelar el test"))
+        self.texto_test.show()
+        self._mostrar_test(self.prueba.resumen(time.monotonic()))
+
+    def _mostrar_test(self, r):
+        latencia = tr("{ms} ms", ms=round(r["latencia"] * 1000)) if r["latencia"] is not None else "—"
+        if r["fase"] == "pellizcos":
+            texto = tr("Parte 1/2: pellizca 20 veces a propósito ({n}/{total}). Detectados {d}, perdidos {p}.",
+                       n=r["intentos"], total=r["total"], d=r["detectados"], p=r["perdidos"])
+        elif r["fase"] == "libre":
+            texto = tr("Parte 2/2: mueve la mano por todas partes SIN pellizcar ({s} s). Falsos clics: {f}.",
+                       s=round(r["restante"]), f=r["falsos"])
+        else:
+            texto = tr("Resultado: {d} de {total} pellizcos detectados, {p} perdidos y {f} falsos clics en 30 s. "
+                       "Latencia (cámara → clic): {latencia}.", d=r["detectados"], total=r["total"], p=r["perdidos"],
+                       f=r["falsos"], latencia=latencia)
+            self.prueba = None
+            self.boton_test.setText(tr("Repetir el test"))
+        self.texto_test.setText(texto)
 
     def mostrar_pellizco(self, estado):
         """Lo que va pasando con la calibración del pellizco (lo avisa el modo pantalla)."""
@@ -660,17 +729,15 @@ class PaginaModoPantalla(QWidget):
         self.boton_pellizco.setText(tr("Cancelar") if self.calibrando_pellizco else tr("Calibrar el pellizco"))
         op = self.config["modo_pantalla"]
         textos = {
-            "midiendo": tr("Calibrando… sigue las indicaciones que aparecen arriba en la pantalla."),
-            "terminado": tr("Listo: clic por debajo de {a} y soltar por encima de {b}.",
-                            a=f"{op['pellizco_pulsar']:.2f}", b=f"{op['pellizco_soltar']:.2f}"),
+            "midiendo": tr("Calibrando… sigue las indicaciones que aparecen en la pantalla."),
+            "terminado": tr("Listo: con la mano abierta mides {a} y pellizcando {c} (guardado para esta cámara).",
+                            a=f"{op['pellizco_abierto']:.2f}", c=f"{op['pellizco_cerrado']:.2f}"),
             "fallido": tr("No se notaba la diferencia entre los dedos separados y juntos. Prueba otra vez "
                           "separándolos más."),
             "cancelado": tr("Calibración cancelada: siguen los valores de antes."),
         }
         self.texto_pellizco.setText(textos.get(estado, ""))
         if estado == "terminado":
-            self.pulsar.poner(op["pellizco_pulsar"])
-            self.soltar.poner(op["pellizco_soltar"])
             self.cambiado.emit()
 
     def _quitar_zona(self):

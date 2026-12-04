@@ -19,7 +19,7 @@ def casi_pellizco():
     mundo = list(PELLIZCO)
     tamano = math.dist(mundo[0], mundo[9])
     x, y, z = mundo[8]
-    mundo[4] = (x + 0.33 * tamano, y, z)
+    mundo[4] = (x, y, z - 0.6 * tamano)   # hacia la cámara: cerca, pero por debajo del clic
     return mundo
 
 
@@ -85,12 +85,18 @@ def test_un_toque_brevisimo_no_hace_clic():
     assert s.tipos() == []
 
 
-def test_al_acercar_los_dedos_el_puntero_se_congela_antes_del_clic():
-    s = Simulador().ver(ABIERTA, 0.3)
-    antes = len(s.eventos)
+def test_al_acercar_los_dedos_el_puntero_va_mas_despacio():
+    """Con los dedos casi juntos (a punto de hacer clic) el puntero recorre mucho menos que
+    con la mano abierta: no se desvía del sitio donde vas a pellizcar."""
+    libre = Simulador().ver(ABIERTA, 0.3)
+    x0 = libre.control.posicion[0]
+    libre.ver(ABIERTA, 0.3, x=0.5, hasta=(0.6, 0.4))
+    recorrido_libre = libre.control.posicion[0] - x0
+    s = Simulador().ver(ABIERTA, 0.3).ver(casi_pellizco(), 0.2)
+    x0 = s.control.posicion[0]
     s.ver(casi_pellizco(), 0.3, x=0.5, hasta=(0.6, 0.4))  # la mano se mueve, pero va a hacer clic
-    assert s.movimientos(antes) == [] and s.tipos() == []
-    assert s.control.estado == "apuntando" and s.control.cercania > 0.3
+    assert s.tipos() == [] and s.control.estado == "apuntando" and s.control.cercania > 0.3
+    assert abs(s.control.posicion[0] - x0) < 0.5 * recorrido_libre
 
 
 def test_un_clic_con_algo_de_temblor_no_arrastra():

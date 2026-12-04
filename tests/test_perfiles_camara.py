@@ -3,7 +3,7 @@ from nucleo import perfiles_camara as pc
 
 
 def test_cada_camara_recupera_lo_suyo():
-    op = {"zona": [0.2, 0.2, 0.8, 0.7], "espejo": True, "pellizco_pulsar": 0.3, "pellizco_soltar": 0.45}
+    op = {"zona": [0.2, 0.2, 0.8, 0.7], "espejo": True, "pellizco_abierto": 0.9, "pellizco_cerrado": 0.2}
     assert pc.aplicar(op, pc.clave(0, (1280, 720))) is False   # nueva: se crea con lo de ahora
     op["zona"] = [0.1, 0.1, 0.9, 0.9]
     pc.guardar(op)

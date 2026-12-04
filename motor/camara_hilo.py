@@ -158,7 +158,8 @@ class HiloCamara(QThread):
                 poses = resultado["poses"].get(principal, {}) if principal else {}
                 manos = [{"lectura": lecturas[m], "poses": resultado["poses"][m]}
                          for m in ("derecha", "izquierda") if m in lecturas]
-                self.mano.emit({"lectura": lectura, "poses": poses, "manos": manos} if lectura else None)
+                self.mano.emit({"lectura": lectura, "poses": poses, "manos": manos, "capturado": capturado}
+                               if lectura else None)
 
                 # Fotogramas por segundo, recalculados cada segundo
                 fotogramas += 1

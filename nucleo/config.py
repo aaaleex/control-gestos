@@ -19,7 +19,7 @@ RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
 RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
-VERSION = 8
+VERSION = 9
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -157,11 +157,16 @@ POR_DEFECTO = {
         "brillo": 0.6,           # resplandor alrededor de la mano (0-1)
         "estela": True,          # estela de la punta del índice al moverla
         "espejo": True,          # la mano como en un espejo (lo natural)
-        # Pellizco pulgar + índice: distancia entre las puntas en "tamaños de mano" (muñeca a
-        # base del corazón). Por debajo de "pulsar" hace clic; se suelta por encima de "soltar"
-        # (más grande: histéresis, no parpadea). Modo pantalla → Calibrar el pellizco
-        "pellizco_pulsar": 0.28,
-        "pellizco_soltar": 0.42,
+        # Pellizco pulgar + índice (motor/pellizco.py). Distancia entre las yemas, en "tamaños
+        # de mano" (muñeca a base del corazón), con los dedos abiertos y con el pellizco: la
+        # fuerza va de 0 a 1 entre las dos. Clic al pasar de "entrar" durante "confirmar"
+        # segundos; se suelta por debajo de "salir" (menor: histéresis, no rebota).
+        # Modo pantalla → Calibrar el pellizco (se guarda por cámara)
+        "pellizco_abierto": 0.95,
+        "pellizco_cerrado": 0.18,
+        "pellizco_entrar": 0.72,
+        "pellizco_salir": 0.45,
+        "pellizco_confirmar": 0.05,
         # Puntero entre las puntas del pulgar y el índice (Apariencia → Puntero)
         "puntero": {
             "forma": "anillo",   # "anillo", "punto" o "cruz"
@@ -281,6 +286,16 @@ def completar(config):
     if config["version"] < 8:
         config["modo_pantalla"]["tamano_mano"] = 0.09
         config["version"] = 8
+    # Versión 9: el pellizco pasa a medirse entre las yemas, con fuerza continua (los
+    # umbrales antiguos, entre las puntas, no valen: se vuelve a los recomendados)
+    if config["version"] < 9:
+        modo = config["modo_pantalla"]
+        for clave in ("pellizco_pulsar", "pellizco_soltar"):
+            modo.pop(clave, None)
+        for perfil in modo.get("perfiles_camara", {}).values():
+            for clave in ("pellizco_pulsar", "pellizco_soltar"):
+                perfil.pop(clave, None)
+        config["version"] = 9
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:
