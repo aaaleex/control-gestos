@@ -80,7 +80,6 @@ class Aplicacion(QObject):
         idioma.cargar(self.config["interfaz"].get("idioma", "auto"))   # antes de crear la interfaz
         self.reiniciando = False
         self.hilo = HiloCamara(self.config)
-        self.hilo.esqueleto_en_imagen = False  # lo dibuja la interfaz, en cristal
         self.estadisticas = Estadisticas(configuracion.RUTA_ESTADISTICAS)
         self.deshacer = Deshacer(acciones.ejecutar)
         self.ventana = VentanaPrincipal(self.config, self.hilo.esta_activo, self.estadisticas, self.copias,
@@ -130,31 +129,40 @@ class Aplicacion(QObject):
         h.fotograma.connect(self.vista.mostrar)
         h.deteccion.connect(self.inicio.mostrar_deteccion)
         h.mano.connect(asistente.al_mano)
-        # El esqueleto de cristal lo dibuja cada vista con los puntos de la mano (si está activado)
-        h.mano.connect(lambda mano: self.inicio.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        # El esqueleto lo dibuja cada vista en su propia capa, con los puntos suavizados
+        # (si está activado en Apariencia)
+        def con_esqueleto(esqueletos):
+            return esqueletos if self.config["interfaz"]["esqueleto"] else []
+        h.esqueletos.connect(lambda e: self.inicio.poner_esqueletos(con_esqueleto(e)))
         # En el asistente se ve siempre: son los puntos que se están grabando
         for vista in (asistente.camara_grabar, asistente.camara_probar):
-            h.mano.connect(vista.poner_mano)
-        h.mano.connect(self.vista.poner_mano)
+            h.esqueletos.connect(lambda e, v=vista: v.poner_esqueletos(e) if v.isVisible() else None)
+        h.esqueletos.connect(self.vista.poner_esqueletos)
         h.gesto_disparado.connect(self.ejecutar_gesto)
         h.gesto_disparado.connect(self.inicio.gesto_ejecutado)
         h.camara_encendida.connect(self.al_cambiar_estado)
         h.camara_encendida.connect(asistente.al_cambiar_camara)
         h.camara_encendida.connect(self.vista.al_cambiar_camara)
         h.error.connect(self.al_error)
+        # Panel de diagnóstico (Ajustes): cifras cada segundo; con la cámara apagada, vacío
+        ajustes = self.ventana.ajustes
+        h.diagnostico.connect(lambda datos: ajustes.mostrar_diagnostico(datos, self.hilo.resolucion_real))
+        h.camara_encendida.connect(lambda encendida: encendida or ajustes.mostrar_diagnostico(None))
         # Práctica y tutorial
         practica, tutorial = self.ventana.practica, self.ventana.tutorial
         h.fotograma.connect(practica.al_fotograma)
-        h.mano.connect(lambda mano: practica.poner_mano(mano if self.config["interfaz"]["esqueleto"] else None))
+        h.esqueletos.connect(lambda e: practica.poner_esqueletos(con_esqueleto(e)))
         h.camara_encendida.connect(practica.al_cambiar_camara)
         h.fotograma.connect(tutorial.al_fotograma)
         h.mano.connect(tutorial.al_mano)
+        h.esqueletos.connect(tutorial.poner_esqueletos)
         h.deteccion.connect(tutorial.al_deteccion)
         h.camara_encendida.connect(tutorial.al_cambiar_camara)
         h.error.connect(tutorial.al_error)
         # Modo pantalla
         h.fotograma.connect(self.modo.al_fotograma)
         h.mano.connect(self.modo.al_mano)
+        h.esqueletos.connect(self.modo.al_esqueletos)
         h.camara_encendida.connect(lambda encendida: encendida or self.modo.desactivar())
 
     def _conectar_paginas(self):

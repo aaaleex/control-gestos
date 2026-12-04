@@ -230,9 +230,9 @@ class PantallaPractica(QWidget):
         if self.isVisible():
             self.camara.mostrar(imagen)
 
-    def poner_mano(self, mano):
+    def poner_esqueletos(self, esqueletos):
         if self.isVisible():
-            self.camara.poner_mano(mano)
+            self.camara.poner_esqueletos(esqueletos)
 
     def al_cambiar_camara(self, encendida):
         if not encendida:

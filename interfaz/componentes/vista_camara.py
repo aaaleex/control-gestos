@@ -2,29 +2,31 @@
 
 - La imagen se ve entera (sin recortar: importa ver los bordes del encuadre al hacer
   gestos), centrada en el recuadro y con esquinas redondas.
-- El esqueleto se dibuja encima con los puntos de la mano (`poner_mano`). Con dos manos se
-  dibujan las dos, cada una con su color (la izquierda, naranja).
+- El esqueleto se dibuja encima, en su propia capa, con los puntos suavizados de la señal
+  `esqueletos` (`poner_esqueletos`). Entre dos detecciones se interpola, y mientras se mueve
+  se repinta a la frecuencia de la pantalla: se ve fluido aunque la cámara vaya a 30 fps.
+  Con dos manos se dibujan las dos, cada una con su color (la izquierda, naranja).
 - Cápsula flotante abajo (`poner_gesto`): cristal esmerilado DE VERDAD (desenfoca la imagen
   de la cámara que tiene debajo), icono del gesto, nombre y anillo de progreso.
 - Texto grande en el centro (`superponer`): cuenta atrás del asistente, "¡Ahora!"...
 - Rastro (`poner_rastro`): el recorrido que se está grabando, como una línea.
 - Apagada: superficie oscura con un icono y un texto.
 
-Coste: solo se repinta este recuadro, como mucho a tokens.FPS_CAMARA. La imagen se escala
-Coste medido: la imagen se convierte una vez por fotograma al formato más rápido de pintar
-(RGB32) y se amplía al pintar, recortada con las esquinas redondas. Ampliar 640x480 a toda
-la vista cuesta ~6 ms; es lo que más gasta, por eso se limita a tokens.FPS_CAMARA. El desenfoque de la
-cápsula reduce un trozo pequeño de la imagen a 1/10 y lo amplía suavizado (barato).
+Coste: solo se repinta este recuadro. La imagen llega como mucho a tokens.FPS_CAMARA y se
+escala UNA vez por fotograma al tamaño de la vista (lo que más gasta, unos ms); los
+repintados del esqueleto entre fotogramas solo copian esa imagen ya escalada. El desenfoque
+de la cápsula reduce un trozo pequeño de la imagen y lo amplía suavizado (barato).
 """
 import time
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QTransform)
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QImage, QLinearGradient,
+                           QPainter, QPainterPath, QPen, QPixmap, QTransform)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from interfaz.componentes.animaciones import animar_valor
-from interfaz.componentes.esqueleto import color_mano, pintar_anillo, pintar_esqueleto
+from interfaz.componentes.esqueleto import color_mano, pintar_anillo, pintar_esqueletos
+from motor.seguimiento import Interpolador
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
@@ -75,9 +77,12 @@ class VistaCamara(QWidget):
         self.radio = tokens.RADIO["panel"] if radio is None else radio
         self.con_capsula = capsula
         self.ultima_imagen = None   # QImage
-        self._rgb32 = None          # la última imagen, ya convertida a RGB32
+        self._escalada = None       # la última imagen ya escalada al tamaño de la vista (QPixmap)
         self._ultimo_repintado = 0.0
-        self.puntos = None          # [(mano, puntos)] de las manos que se ven
+        self.interpolador = Interpolador()   # esqueletos entre dos detecciones
+        self._animacion = QTimer(self)
+        self._animacion.setTimerType(Qt.PreciseTimer)
+        self._animacion.timeout.connect(self._animar)
         self.rastro = {}            # {mano: [(x, y)] normalizados 0-1}: recorrido que se graba
         self.texto_grande = ""
         self.escala_texto = 1.0
@@ -98,19 +103,27 @@ class VistaCamara(QWidget):
 
     def mostrar(self, imagen):
         self.ultima_imagen = imagen
-        self._rgb32 = None
+        self._escalada = None
         ahora = time.monotonic()
         if ahora - self._ultimo_repintado >= 1 / tokens.FPS_CAMARA - 0.004:
             self._ultimo_repintado = ahora
             self.update(self._rect_imagen().toAlignedRect().adjusted(-2, -2, 2, 2))   # solo la imagen
 
-    def poner_mano(self, mano):
-        """`mano`: lo que emite el hilo ({"lectura": {...}, "manos": [...]}) o None."""
-        if not mano or not mano.get("lectura"):
-            self.puntos = None
-            return
-        manos = mano.get("manos") or [mano]
-        self.puntos = [(m["lectura"].get("mano"), m["lectura"]["puntos"]) for m in manos]
+    def poner_esqueletos(self, esqueletos):
+        """Lo que emite el hilo en `esqueletos` (lista, vacía si no hay mano)."""
+        self.interpolador.anadir(esqueletos or [], time.monotonic())
+        if not self._animacion.isActive() and self.isVisible():
+            # A la frecuencia de la pantalla (60 Hz si no se sabe)
+            pantalla = self.screen() or QGuiApplication.primaryScreen()
+            hz = pantalla.refreshRate() if pantalla else 60
+            self._animacion.start(max(4, int(1000 / max(30, min(hz, 240)))))
+
+    def _animar(self):
+        """Repinta el esqueleto mientras se mueve; cuando llega a la última pose, se para."""
+        if not self.isVisible() or not self.interpolador.animando(time.monotonic()):
+            self._animacion.stop()
+        if self.ultima_imagen is not None:
+            self.update(self._rect_imagen().toAlignedRect().adjusted(-2, -2, 2, 2))
 
     def poner_rastro(self, puntos):
         """Recorrido que se está grabando: [(x, y)] normalizados 0-1, o {mano: [(x, y)]} con dos
@@ -138,7 +151,9 @@ class VistaCamara(QWidget):
 
     def apagar(self):
         self.ultima_imagen = None
-        self.puntos = None
+        self._escalada = None
+        self.interpolador.vaciar()
+        self._animacion.stop()
         self.rastro = {}
         self.gesto = None
         self.update()
@@ -201,9 +216,8 @@ class VistaCamara(QWidget):
                                  Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
                     p.setPen(pluma)
                     p.drawPolyline([a_pantalla(x, y) for x, y in rastro])
-            for mano, puntos in self.puntos or []:
-                pintar_esqueleto(p, puntos, a_pantalla, escala=min(1.3, destino.width() / 900),
-                                 color=color_mano(mano, len(self.puntos) > 1))
+            pintar_esqueletos(p, self.interpolador.en(time.monotonic()), a_pantalla,
+                              escala=min(1.3, destino.width() / 900))
             if self.con_capsula and self.gesto:
                 self._pintar_capsula(p, destino)
         if self.texto_grande:
@@ -218,15 +232,20 @@ class VistaCamara(QWidget):
         p.drawPath(forma)
 
     def _pintar_imagen(self, p, r, destino):
-        """La imagen ampliada para llenar la vista, recortada con las esquinas redondas."""
-        if self._rgb32 is None:
-            imagen = self.ultima_imagen
-            self._rgb32 = imagen if imagen.format() == QImage.Format_RGB32 else imagen.convertToFormat(QImage.Format_RGB32)
+        """La imagen ampliada para llenar la vista, recortada con las esquinas redondas. Se
+        escala una vez por fotograma (o al cambiar de tamaño); los repintados del esqueleto
+        entre fotogramas reutilizan la imagen ya escalada."""
+        dpr = self.devicePixelRatioF()
+        tamano = QSize(round(destino.width() * dpr), round(destino.height() * dpr))
+        if self._escalada is None or self._escalada.size() != tamano:
+            escalada = self.ultima_imagen.scaled(tamano, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            self._escalada = QPixmap.fromImage(escalada)
+            self._escalada.setDevicePixelRatio(dpr)
         p.save()
         forma = QPainterPath()
         forma.addRoundedRect(r, self.radio, self.radio)
         p.setClipPath(forma)
-        p.drawImage(destino, self._rgb32)
+        p.drawPixmap(destino.topLeft(), self._escalada)
         p.restore()
 
     def _pintar_apagada(self, p, r):
@@ -250,7 +269,7 @@ class VistaCamara(QWidget):
         p.setPen(Qt.NoPen)
         # Cristal esmerilado: el trozo de imagen de debajo, muy reducido y ampliado de nuevo
         # (se pinta como pincel del rectángulo redondeado: sin recortes, que son caros)
-        imagen = self._rgb32 if self._rgb32 is not None else self.ultima_imagen
+        imagen = self.ultima_imagen
         origen = None
         if imagen is not None and destino is not None:
             sx = imagen.width() / destino.width()
@@ -258,11 +277,16 @@ class VistaCamara(QWidget):
             origen = QRectF((c.left() - destino.left()) * sx, (c.top() - destino.top()) * sy,
                             c.width() * sx, c.height() * sy).toRect().intersected(imagen.rect())
         if origen is not None and not origen.isEmpty():
-            if TEMA.efectos_avanzados:
-                trozo = refractar(imagen.copy(origen))   # lente: el borde dobla lo de debajo
-            else:
-                trozo = imagen.copy(origen).scaled(max(1, origen.width() // 10), max(1, origen.height() // 10),
-                                                   Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            # Una vez por fotograma: los repintados del esqueleto entre fotogramas lo reutilizan
+            clave = (id(imagen), origen.getRect(), TEMA.efectos_avanzados)
+            if getattr(self, "_trozo", (None, None))[0] != clave:
+                if TEMA.efectos_avanzados:
+                    trozo = refractar(imagen.copy(origen))   # lente: el borde dobla lo de debajo
+                else:
+                    trozo = imagen.copy(origen).scaled(max(1, origen.width() // 10), max(1, origen.height() // 10),
+                                                       Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+                self._trozo = (clave, trozo)
+            trozo = self._trozo[1]
             pincel = QBrush(trozo)
             pincel.setTransform(QTransform.fromTranslate(c.left(), c.top()).scale(
                 c.width() / trozo.width(), c.height() / trozo.height()))

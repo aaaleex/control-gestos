@@ -183,8 +183,8 @@ class PantallaInicio(QWidget):
     def mostrar_fotograma(self, imagen):
         self.camara.mostrar(imagen)
 
-    def poner_mano(self, mano):
-        self.camara.poner_mano(mano)
+    def poner_esqueletos(self, esqueletos):
+        self.camara.poner_esqueletos(esqueletos)
 
     def mostrar_deteccion(self, datos):
         etiqueta = datos["etiqueta"]

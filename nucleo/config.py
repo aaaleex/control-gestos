@@ -17,7 +17,7 @@ RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
 RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
-VERSION = 5
+VERSION = 6
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -135,14 +135,25 @@ POR_DEFECTO = {
         "clic_derecho": True,    # pulgar + corazón = clic derecho
         "scroll": True,          # pellizco con pulgar + anular y mover = scroll
     },
-    "camara": {"indice": 0, "fps": 30},
+    # Resolución: 1280x720 (más precisión con la mano lejos) o 640x480 (menos CPU)
+    "camara": {"indice": 0, "fps": 30, "ancho": 1280, "alto": 720},
     "deteccion": {
-        "confianza_minima": 0.6,    # para detectar la mano
+        # Umbrales de MediaPipe (ver motor/reconocedor.py): mano nueva, mano presente, seguirla
+        "confianza_deteccion": 0.6,
+        "confianza_presencia": 0.5,
+        "confianza_seguimiento": 0.5,
         "max_manos": 2,             # manos que se buscan a la vez (1 gasta menos si el PC va justo)
         "tiempo_estable": 0.1,      # una pose "cuenta" (p. ej. para romper una secuencia) tras esto
         "tiempo_max_cambio": 1.0,   # segundos máximos para pasar de una pose a otra
         "tiempo_sin_mano": 0.3,     # si la mano desaparece más que esto, se reinicia
         "extra_delicadas": 1.0,     # segundos más que hay que mantener las acciones delicadas
+    },
+    # Esqueleto estable (motor/seguimiento.py): suavizado One Euro, retención y saltos imposibles
+    "seguimiento": {
+        "corte_minimo": 1.0,      # Hz: más bajo = menos temblor con la mano quieta
+        "beta": 10.0,             # más alto = menos retraso al moverla deprisa
+        "retener": 0.3,           # segundos que se mantiene la mano al perderla (con fundido)
+        "rechazar_saltos": True,  # descartar fotogramas con huesos de longitud imposible
     },
     "interfaz": {
         # Apariencia (versión 5, Liquid Glass). Ver interfaz/tema/estado.py
@@ -206,6 +217,13 @@ def completar(config):
     if config["version"] < 5:
         migrar_interfaz_v5(config["interfaz"])
         config["version"] = 5
+    # Versión 6: la confianza única se separa en los tres umbrales de MediaPipe. La de
+    # detección conserva la que tenías; presencia y seguimiento, los valores recomendados
+    if config["version"] < 6:
+        antigua = config["deteccion"].pop("confianza_minima", None)
+        if antigua is not None:
+            config["deteccion"]["confianza_deteccion"] = antigua
+        config["version"] = 6
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:
@@ -248,7 +266,7 @@ def migrar_v1(v1):
         "version": 2,
         "atajos": dict(v1.get("atajos", {})),
         "camara": {"indice": v1.get("camara", 0)},
-        "deteccion": {"confianza_minima": v1.get("confianza_minima", 0.6), **tiempos},
+        "deteccion": {"confianza_deteccion": v1.get("confianza_minima", 0.6), **tiempos},
         "interfaz": {"mostrar_camara": v1.get("vista_previa", True)},
         "gestos": [],
     }

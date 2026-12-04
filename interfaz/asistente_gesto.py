@@ -30,7 +30,7 @@ from nucleo import acciones
 from nucleo import config as configuracion
 from motor import dos_manos
 from motor import personalizados as pers
-from motor.camara_hilo import CONEXIONES
+from motor.seguimiento import CONEXIONES
 from motor.caracteristicas import etiqueta_principal
 from motor.detector import SUPERA_MOVIMIENTO, umbral_pose
 from interfaz.componentes.controles import Boton, Deslizador

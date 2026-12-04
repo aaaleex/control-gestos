@@ -333,9 +333,15 @@ va a tirones); sin soporte, o con la transparencia de Windows apagada, se usa un
 ### Ajustes
 
 Atajos globales (clic y pulsa la combinación), cámara (**Buscar cámaras** sin congelar la
-ventana) y fotogramas por segundo, detección (incluido **Detectar dos manos**), qué hace la ✕, **iniciar con Windows**, **iniciar
+ventana), fotogramas por segundo y **resolución** (1280 × 720 o 640 × 480), detección (incluido **Detectar dos manos**), qué hace la ✕, **iniciar con Windows**, **iniciar
 minimizado**, **idioma** (automático según Windows, castellano, catalán o inglés), **copias de
 seguridad** y **restablecer** los valores por defecto (tus gestos se conservan).
+
+**Seguimiento de la mano (avanzado):** los tres umbrales de MediaPipe (encontrar la mano, seguir
+viéndola y no volver a buscarla), el suavizado One Euro del esqueleto (corte mínimo y respuesta),
+cuánto se mantiene la mano al perderla, **descartar fotogramas imposibles** y **Restablecer
+valores recomendados**. Debajo, el panel de **Diagnóstico**: fotogramas por segundo, latencia
+(de la cámara a los gestos), confianza de la mano, pérdidas de seguimiento y resolución real.
 
 **Copias de seguridad:** al abrir el programa se hace una copia de la configuración y de tus gestos
 (solo si algo ha cambiado; se guardan las 10 últimas). En Ajustes puedes hacer una ahora o
@@ -385,7 +391,9 @@ sistema/                integración con Windows
   cerrar.py             cierra el programa pase lo que pase (lo usa lanzadores/cerrar.bat)
 motor/
   camara_hilo.py        hilo aparte con cámara y reconocimiento (la interfaz no se bloquea)
-  reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks)
+  reconocedor.py        cámara + MediaPipe Gesture Recognizer (API Tasks, modo VIDEO)
+  seguimiento.py        esqueleto estable: saltos imposibles fuera, suavizado One Euro por punto,
+                        la mano se mantiene un instante al perderla, interpolación y diagnóstico
   caracteristicas.py    poses calculadas con los puntos: dedos levantados, pellizco, OK
   movimiento.py         deslizar a izquierda, derecha, arriba o abajo
   manos.py              lateralidad de cada mano y Procesador: lo que se hace con cada fotograma
@@ -480,6 +488,14 @@ movimientos y 2 poses personalizadas): ~0,35 ms de media con una mano y ~0,5 ms 
 (referencia sin gestos personalizados: ~0,1 ms). MediaPipe gasta aparte unos 10–30 ms por
 fotograma; para comparar con tu cámara 1 mano frente a 2: `python -m herramientas.medir_mediapipe`.
 
+**Seguimiento de la mano** (`python -m herramientas.medir_seguimiento`, una mano quieta delante):
+fotogramas por segundo, ms del modelo y latencia en 640 × 480 y 1280 × 720, y el **temblor** de los
+puntos sin suavizar y con el suavizado One Euro. Con la webcam de referencia: 30 fps en las dos
+resoluciones, MediaPipe ~15 ms por fotograma con la mano a la vista (~28 ms buscándola) y unos
+30 ms de latencia; se usa 1280 × 720 por defecto (más precisión con la mano lejos, y su forma
+16:9 coincide con la de la pantalla). Dibujar el esqueleto cuesta ~1,5 ms por mano, y solo se
+repinta a la frecuencia de la pantalla mientras se mueve.
+
 **Arranque:** `main.py` solo carga lo mínimo para saber si el programa ya está abierto (entonces
 muestra su ventana al momento, ~0,3 s). Si no lo está, la ventana aparece en ~1 s; MediaPipe (más
 de 1 s de carga) se carga al encender la cámara, no al abrir. Si haces doble clic en el acceso
@@ -497,6 +513,7 @@ fondo animado.
 | Aviso "No se puede abrir la cámara" | Otra aplicación la está usando: pulsa **Reintentar** o elige otra en Ajustes → Cámara |
 | Aviso "La cámara envía imagen negra" | Está tapada o desactivada (muchos portátiles tienen una tecla o tapa de cámara) |
 | Aviso "Falta el modelo de reconocimiento" | Descarga `gesture_recognizer.task` en la carpeta `models` (ver la instalación) |
+| El esqueleto tiembla, se pierde o se deforma | Ajustes → Seguimiento de la mano: baja el corte mínimo (temblor), baja «seguir viéndola» (se pierde), deja activado **Descartar fotogramas imposibles**; mira las cifras en **Diagnóstico** |
 | Un gesto no se reconoce bien | Sube su **sensibilidad** en Gestos, practícalo en **Práctica** o mira en Inicio qué detecta |
 | Un gesto se dispara sin querer | Baja su sensibilidad o sube su tiempo mantenido; deshazlo con `Ctrl+Alt+Z` |
 | El atajo no hace nada | Puede que otra aplicación use la misma combinación: cámbiala en Ajustes |

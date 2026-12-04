@@ -29,7 +29,7 @@ def test_migracion_conserva_los_ajustes():
     assert CONFIG_V1["atajos"].items() <= c["atajos"].items()  # los de la v1, sin cambios
     assert c["camara"]["indice"] == 1
     assert c["interfaz"]["mostrar_camara"] is False
-    assert c["deteccion"]["confianza_minima"] == 0.7
+    assert c["deteccion"]["confianza_deteccion"] == 0.7
 
 
 def test_migracion_conserva_las_secuencias_activas():
@@ -170,3 +170,15 @@ def test_al_cargar_los_movimientos_del_metodo_antiguo_se_marcan_sin_borrar_muest
     configuracion.guardar(cargada)
     guardadas = json.loads((datos_aislados / "gestos_personalizados.json").read_text(encoding="utf-8"))
     assert guardadas["viejo"]["muestras"] == [[[0, 0], [1, 0]]]   # siguen en el archivo
+
+
+def test_migracion_v6_separa_los_umbrales():
+    """La confianza única de antes pasa a ser la de detección; presencia y seguimiento toman
+    los valores recomendados, y aparecen la resolución y el seguimiento estable."""
+    c = configuracion.completar({"version": 5, "deteccion": {"confianza_minima": 0.75}, "gestos": []})
+    d = c["deteccion"]
+    assert "confianza_minima" not in d
+    assert d["confianza_deteccion"] == 0.75
+    assert d["confianza_presencia"] == 0.5 and d["confianza_seguimiento"] == 0.5
+    assert (c["camara"]["ancho"], c["camara"]["alto"]) == (1280, 720)
+    assert c["seguimiento"]["rechazar_saltos"] is True

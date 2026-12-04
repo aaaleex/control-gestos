@@ -16,11 +16,9 @@ class VistaFlotante(Flotante):
         capa.addWidget(self.imagen)
         self.activa = False
 
-    def poner_mano(self, mano):
-        if self.isVisible() and self.config["interfaz"]["esqueleto"]:
-            self.imagen.poner_mano(mano)
-        else:
-            self.imagen.poner_mano(None)
+    def poner_esqueletos(self, esqueletos):
+        if self.isVisible():
+            self.imagen.poner_esqueletos(esqueletos if self.config["interfaz"]["esqueleto"] else [])
 
     def al_cambiar_camara(self, encendida):
         self.activa = encendida

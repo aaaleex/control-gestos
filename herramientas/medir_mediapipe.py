@@ -20,8 +20,8 @@ from nucleo import config as configuracion
 from motor.reconocedor import Reconocedor
 
 
-def medir(max_manos, segundos, camara, fps, confianza):
-    reconocedor = Reconocedor(camara, confianza, fps, max_manos)
+def medir(max_manos, segundos, camara, fps, umbrales, resolucion):
+    reconocedor = Reconocedor(camara, fps, max_manos, umbrales, resolucion)
     modelo_ms = []
     original = reconocedor.modelo.recognize_for_video
 
@@ -40,7 +40,7 @@ def medir(max_manos, segundos, camara, fps, confianza):
         fotogramas, manos_vistas = 0, []
         inicio = time.monotonic()
         while time.monotonic() - inicio < segundos:
-            fotograma, lecturas = reconocedor.leer()
+            fotograma, lecturas, _ = reconocedor.leer()
             if fotograma is None:
                 continue
             fotogramas += 1
@@ -66,8 +66,10 @@ def main():
     for manos in (1, 2):
         input(f"\nPrueba con {manos} mano{'s' if manos > 1 else ''}: pon las DOS manos delante de la cámara "
               f"y pulsa Intro ({opciones.segundos:.0f} s)… ")
-        resultados[manos] = medir(manos, opciones.segundos, camara["indice"], camara["fps"],
-                                  deteccion["confianza_minima"])
+        umbrales = (deteccion["confianza_deteccion"], deteccion["confianza_presencia"],
+                    deteccion["confianza_seguimiento"])
+        resultados[manos] = medir(manos, opciones.segundos, camara["indice"], camara["fps"], umbrales,
+                                  (camara["ancho"], camara["alto"]))
         r = resultados[manos]
         print(f"  {r['fps']:.1f} fps · modelo {r['modelo_ms']:.1f} ms (p95 {r['modelo_p95_ms']:.1f} ms)"
               f" · fotogramas con dos manos: {r['con_dos_manos']:.0%}")

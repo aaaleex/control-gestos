@@ -17,7 +17,7 @@ def config_v4(**interfaz):
 def test_tema_cristal_pasa_a_modo_claro_con_paleta():
     c = configuracion.completar(config_v4())
     i = c["interfaz"]
-    assert c["version"] == 5
+    assert c["version"] == configuracion.VERSION
     assert "tema" not in i
     assert (i["modo"], i["transparencia_reducida"], i["paleta"], i["color_propio"]) == ("claro", False, "Océano", "")
 
@@ -61,6 +61,6 @@ def test_al_cargar_se_guarda_copia_intacta(tmp_path, monkeypatch):
     original = config_v4(color="#ff9f43")
     (datos / "config.json").write_text(json.dumps(original), encoding="utf-8")
     c = configuracion.cargar()
-    assert c["version"] == 5 and c["interfaz"]["color_propio"] == "#ff9f43"
+    assert c["version"] == configuracion.VERSION and c["interfaz"]["color_propio"] == "#ff9f43"
     assert json.loads((datos / "copia.json").read_text(encoding="utf-8")) == original
-    assert json.loads((datos / "config.json").read_text(encoding="utf-8"))["version"] == 5
+    assert json.loads((datos / "config.json").read_text(encoding="utf-8"))["version"] == configuracion.VERSION

@@ -30,26 +30,37 @@ class Reconocedor:
     """Carga el modelo una vez y abre/cierra la cámara cuando se le pide.
 
     La cámara se lee en un hilo aparte: mientras el modelo analiza un fotograma,
-    el hilo ya está capturando el siguiente. Así siempre se analiza la imagen
-    más reciente y el reconocimiento va más fluido.
+    el hilo ya está capturando el siguiente, y solo se guarda el último. Si el análisis va
+    más lento que la cámara, los fotogramas viejos se descartan: siempre se analiza la
+    imagen más reciente.
+
+    Modo VIDEO de MediaPipe (no IMAGE): entre fotogramas SIGUE la mano encontrada en vez de
+    buscarla otra vez desde cero, que es lo que la hace estable. Necesita marcas de tiempo
+    estrictamente crecientes: se usa el instante en que la cámara capturó el fotograma.
+
+    Umbrales (Ajustes → Seguimiento de la mano):
+      deteccion    confianza para dar por encontrada una mano nueva (alto = menos manos falsas)
+      presencia    confianza para seguir creyendo que la mano está; por debajo se vuelve a
+                   buscar desde cero (alto = la mano "se pierde" más)
+      seguimiento  cuánto tiene que coincidir la mano con la del fotograma anterior para
+                   seguirla en vez de buscarla otra vez (alto = más búsquedas = más saltos)
     """
 
-    def __init__(self, indice_camara=0, confianza_minima=0.6, fps=30, max_manos=2):
+    def __init__(self, indice_camara=0, fps=30, max_manos=2, umbrales=(0.6, 0.5, 0.5), resolucion=(1280, 720)):
         self.indice_camara = indice_camara
         self.fps = fps
-        self.confianza_minima = confianza_minima
+        self.resolucion = resolucion
         self.inicio = time.monotonic()
         self.ultima_marca_ms = -1
+        deteccion, presencia, seguimiento = umbrales
 
         opciones = vision.GestureRecognizerOptions(
             base_options=BaseOptions(model_asset_path=str(RUTA_MODELO)),
             running_mode=vision.RunningMode.VIDEO,
             num_hands=max_manos,
-            min_hand_detection_confidence=confianza_minima,
-            min_hand_presence_confidence=confianza_minima,
-            # El seguimiento de una mano ya encontrada puede ser algo más permisivo:
-            # así no se "pierde" la mano en mitad de un gesto
-            min_tracking_confidence=max(0.3, confianza_minima - 0.2),
+            min_hand_detection_confidence=deteccion,
+            min_hand_presence_confidence=presencia,
+            min_tracking_confidence=seguimiento,
             # Todas las puntuaciones, no solo la mejor: si el modelo duda entre
             # "sin gesto" y "palma", la palma sigue contando
             canned_gesture_classifier_options=ClassifierOptions(max_results=8, score_threshold=0.0),
@@ -58,20 +69,37 @@ class Reconocedor:
 
         self.camara = None
         self.hilo = None
-        self.ultimo_fotograma = None
+        self.ultimo_fotograma = None   # (fotograma, instante de la captura)
         self.hay_nuevo = threading.Event()
         self.capturando = False
 
     # ---------- Cámara ----------
 
-    def abrir_camara(self):
+    def _abrir(self, mjpg):
         # CAP_DSHOW abre la webcam mucho más rápido que el backend por defecto en Windows
-        self.camara = cv2.VideoCapture(self.indice_camara, cv2.CAP_DSHOW)
-        if not self.camara.isOpened():
-            self.camara = None
+        camara = cv2.VideoCapture(self.indice_camara, cv2.CAP_DSHOW)
+        if not camara.isOpened():
+            return None
+        if mjpg:
+            # Con MJPG muchas webcams dan 1280x720 a 30 fps; sin comprimir, a veces solo 10
+            camara.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        ancho, alto = self.resolucion
+        camara.set(cv2.CAP_PROP_FRAME_WIDTH, ancho)
+        camara.set(cv2.CAP_PROP_FRAME_HEIGHT, alto)
+        camara.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # no acumular fotogramas viejos
+        camara.set(cv2.CAP_PROP_FPS, self.fps)
+        if not camara.read()[0]:
+            camara.release()
+            return None
+        return camara
+
+    def abrir_camara(self):
+        # Primero con MJPG; si la cámara no lo admite, como venga
+        self.camara = self._abrir(mjpg=True) or self._abrir(mjpg=False)
+        if self.camara is None:
             raise RuntimeError(f"No se pudo abrir la cámara {self.indice_camara}")
-        self.camara.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # no acumular fotogramas viejos
-        self.camara.set(cv2.CAP_PROP_FPS, self.fps)
+        self.resolucion_real = (int(self.camara.get(cv2.CAP_PROP_FRAME_WIDTH)),
+                                int(self.camara.get(cv2.CAP_PROP_FRAME_HEIGHT)))
 
         self.capturando = True
         self.hilo = threading.Thread(target=self._bucle_captura, daemon=True)
@@ -83,7 +111,8 @@ class Reconocedor:
             if not ok:
                 time.sleep(0.01)
                 continue
-            self.ultimo_fotograma = fotograma
+            # Solo se guarda el último: si el análisis va lento, los viejos se pierden
+            self.ultimo_fotograma = (fotograma, time.monotonic())
             self.hay_nuevo.set()
 
     def cerrar_camara(self):
@@ -101,32 +130,35 @@ class Reconocedor:
     # ---------- Reconocimiento ----------
 
     def leer(self):
-        """Espera al siguiente fotograma y devuelve (fotograma, lecturas).
+        """Espera al siguiente fotograma y devuelve (imagen, lecturas, instante de la captura).
 
-        fotograma es None si la cámara ha dejado de enviar imagen.
+        imagen: el fotograma ya en espejo y en RGB (la misma que analiza MediaPipe: así no
+        hay que convertirla otra vez para enseñarla). None si la cámara ha dejado de enviar.
         lecturas es {"izquierda": lectura, "derecha": lectura} con las manos que se ven
         (vacío si no hay ninguna). La mano se sabe por su lateralidad, no por el orden en que
         MediaPipe las encuentra. Cada lectura es un diccionario con:
           - etiqueta, confianza: gesto del modelo ("Open_Palm", "None"...) y su puntuación
           - puntos: 21 puntos (x, y) normalizados entre 0 y 1, para dibujar y para el movimiento
+          - z: profundidad de cada punto respecto a la muñeca (negativa = más cerca de la cámara)
+          - seguridad: confianza de MediaPipe en esta mano (0-1)
           - mundo: 21 puntos (x, y, z) en metros centrados en la mano; no dependen
                    de dónde esté la mano en la imagen ni de lo lejos que esté
           - mano: "izquierda" o "derecha"
           - aspecto: ancho / alto de la imagen
         """
         if not self.hay_nuevo.wait(timeout=2):
-            return None, {}
+            return None, {}, time.monotonic()
         self.hay_nuevo.clear()
-        fotograma = cv2.flip(self.ultimo_fotograma, 1)  # efecto espejo, más natural
-
-        rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
+        fotograma, capturado = self.ultimo_fotograma
+        # Espejo (se voltea UNA sola vez, aquí) y RGB, que es lo que pide MediaPipe
+        rgb = cv2.cvtColor(cv2.flip(fotograma, 1), cv2.COLOR_BGR2RGB)
         imagen = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
         # El modo VIDEO necesita marcas de tiempo estrictamente crecientes (ms)
-        marca_ms = max(int((time.monotonic() - self.inicio) * 1000), self.ultima_marca_ms + 1)
+        marca_ms = max(int((capturado - self.inicio) * 1000), self.ultima_marca_ms + 1)
         self.ultima_marca_ms = marca_ms
         resultado = self.modelo.recognize_for_video(imagen, marca_ms)
 
-        alto, ancho = fotograma.shape[:2]
+        alto, ancho = rgb.shape[:2]
         detecciones = []
         for i, puntos in enumerate(resultado.hand_landmarks):
             categorias = resultado.gestures[i]
@@ -137,11 +169,13 @@ class Reconocedor:
                 "confianza": mejor.score,
                 "gestos": {c.category_name: c.score for c in categorias},  # todas las puntuaciones
                 "puntos": [(p.x, p.y) for p in puntos],
+                "z": [p.z for p in puntos],
+                "seguridad": lado.score,
                 "mundo": [(p.x, p.y, p.z) for p in resultado.hand_world_landmarks[i]],
                 "aspecto": ancho / alto,
             }
             detecciones.append((lateralidad(lado.category_name, VOLTEADA), lado.score, lectura))
-        return fotograma, asignar_manos(detecciones)
+        return rgb, asignar_manos(detecciones), capturado
 
     def cerrar(self):
         self.cerrar_camara()

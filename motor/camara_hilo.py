@@ -5,46 +5,21 @@ gestos que se disparan. Las acciones NO se ejecutan aquí: se ejecutan en el hil
 de la interfaz, que es quien decide si toca hacerlo.
 
 Desactivado, el hilo duerme esperando un aviso: cámara liberada y CPU casi a cero.
+
+Cada fotograma: cámara -> MediaPipe -> estabilizador (motor/seguimiento.py: descarta saltos
+imposibles, suaviza y mantiene la mano un instante si se pierde) -> gestos. El esqueleto NO
+se pinta sobre la imagen: la interfaz lo dibuja en su propia capa con la señal `esqueletos`.
 """
 import threading
 import time
 
-import cv2
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
 from nucleo import acciones
 from motor.caracteristicas import etiqueta_principal, num_dedos
 from motor.manos import Procesador
-
-# Pares de puntos de la mano que se unen con líneas (modelo de 21 puntos de MediaPipe)
-CONEXIONES = [
-    (0, 1), (1, 2), (2, 3), (3, 4),          # pulgar
-    (0, 5), (5, 6), (6, 7), (7, 8),          # índice
-    (5, 9), (9, 10), (10, 11), (11, 12),     # corazón
-    (9, 13), (13, 14), (14, 15), (15, 16),   # anular
-    (13, 17), (17, 18), (18, 19), (19, 20),  # meñique
-    (0, 17),                                 # base de la palma
-]
-
-
-# Color de la mano izquierda cuando se ven dos (la derecha usa el color principal)
-COLOR_IZQUIERDA = "#ff9f0a"
-
-
-def dibujar_mano(fotograma, puntos, color_bgr, color_lineas=(255, 255, 255)):
-    alto, ancho = fotograma.shape[:2]
-    pixeles = [(int(x * ancho), int(y * alto)) for x, y in puntos]
-    for a, b in CONEXIONES:
-        cv2.line(fotograma, pixeles[a], pixeles[b], color_lineas, 2, cv2.LINE_AA)
-    for p in pixeles:
-        cv2.circle(fotograma, p, 4, color_bgr, -1, cv2.LINE_AA)
-
-
-def color_hex_a_bgr(color):
-    color = color.lstrip("#")
-    r, g, b = (int(color[i:i + 2], 16) for i in (0, 2, 4))
-    return (b, g, r)
+from motor.seguimiento import Diagnostico, Estabilizador
 
 
 def crear_procesador(config):
@@ -59,6 +34,11 @@ class HiloCamara(QThread):
     # {"lectura", "poses", "manos": [{"lectura", "poses"}, ...]} o None. "lectura" y "poses" son
     # los de la mano principal (para lo que solo usa una); "manos", todas las que se ven
     mano = Signal(object)
+    # [{"mano", "puntos": [(x, y, z)] suavizados, "opacidad", "confianza", "retenida"}] en cada
+    # fotograma: para dibujar el esqueleto (incluye la mano que se acaba de perder, desvaneciéndose)
+    esqueletos = Signal(list)
+    # Una vez por segundo: {"fps", "latencia_ms", "confianza", "con_mano", "perdidas", "rechazados"}
+    diagnostico = Signal(dict)
     gesto_disparado = Signal(str)     # id del gesto que se ha completado
     camara_encendida = Signal(bool)   # estado real de la cámara
     error = Signal(str)
@@ -70,10 +50,8 @@ class HiloCamara(QThread):
         self._salir = False
         self._reiniciar = False
         self._despertar = threading.Event()
-        self.forzar_imagen = False  # el modo pantalla necesita la imagen aunque Inicio no la muestre
-        # La interfaz nueva dibuja ella misma el esqueleto (en cristal) con los puntos de la
-        # señal `mano`; entonces no se pinta sobre la imagen (salvo en el modo pantalla)
-        self.esqueleto_en_imagen = True
+        self.forzar_imagen = False  # alguien necesita la imagen aunque Inicio no la muestre
+        self.resolucion_real = None  # (ancho, alto) que da de verdad la cámara abierta
 
     # ---- Llamadas desde la interfaz ----
 
@@ -115,8 +93,9 @@ class HiloCamara(QThread):
                     from motor.reconocedor import Reconocedor
                     # El modelo se carga la primera vez que se activa (tarda medio segundo)
                     camara, d = self.config["camara"], self.config["deteccion"]
-                    reconocedor = Reconocedor(camara["indice"], d["confianza_minima"], camara["fps"],
-                                              d.get("max_manos", 2))
+                    umbrales = (d["confianza_deteccion"], d["confianza_presencia"], d["confianza_seguimiento"])
+                    reconocedor = Reconocedor(camara["indice"], camara["fps"], d.get("max_manos", 2),
+                                              umbrales, (camara["ancho"], camara["alto"]))
                 self._sesion(reconocedor)
         finally:
             if reconocedor is not None:
@@ -131,20 +110,29 @@ class HiloCamara(QThread):
             self.camara_encendida.emit(False)
             return
 
+        self.resolucion_real = reconocedor.resolucion_real
         self.camara_encendida.emit(True)
         procesador = crear_procesador(self.config)
+        estabilizador = Estabilizador(self.config["seguimiento"])
+        diagnostico = Diagnostico()
         interfaz = self.config["interfaz"]
         fotogramas, inicio_fps, fps = 0, time.monotonic(), 0.0
         negro_desde, aviso_negro = None, False
+        habia_esqueleto = False
 
         try:
             while self._activo and not self._salir and not self._reiniciar:
-                fotograma, lecturas = reconocedor.leer()
+                fotograma, lecturas, capturado = reconocedor.leer()
                 if fotograma is None:
                     self.error.emit("La cámara ha dejado de enviar imagen")
                     break
 
                 ahora = time.monotonic()
+                # Fotogramas imposibles fuera; puntos suavizados para dibujar
+                lecturas, esqueletos, eventos = estabilizador.procesar(lecturas, ahora)
+                if esqueletos or habia_esqueleto:   # (sin mano, no se repite la lista vacía)
+                    self.esqueletos.emit(esqueletos)
+                habia_esqueleto = bool(esqueletos)
                 resultado = procesador.procesar(lecturas, ahora)
                 for gesto_id in resultado["disparados"]:
                     self.gesto_disparado.emit(gesto_id)
@@ -181,20 +169,17 @@ class HiloCamara(QThread):
                 })
 
                 if interfaz["mostrar_camara"] or self.forzar_imagen:
-                    # En el modo pantalla manda su propio ajuste de esqueleto
-                    esqueleto = (self.config["modo_pantalla"]["esqueleto"] if self.forzar_imagen
-                                 else interfaz["esqueleto"])
-                    if esqueleto and lectura and (self.esqueleto_en_imagen or self.forzar_imagen):
-                        # Se lee cada vez: un cambio de color en Apariencia se ve al momento.
-                        # Con dos manos, la izquierda va en otro color
-                        for mano, lec in lecturas.items():
-                            color = COLOR_IZQUIERDA if mano == "izquierda" and len(lecturas) > 1 else interfaz["color"]
-                            dibujar_mano(fotograma, lec["puntos"], color_hex_a_bgr(color))
-                    rgb = cv2.cvtColor(fotograma, cv2.COLOR_BGR2RGB)
-                    alto, ancho = rgb.shape[:2]
+                    # El fotograma ya viene en RGB (el mismo que ha analizado MediaPipe).
                     # .copy(): la imagen debe tener sus propios datos al cruzar de hilo
-                    imagen = QImage(rgb.data, ancho, alto, 3 * ancho, QImage.Format_RGB888).copy()
+                    alto, ancho = fotograma.shape[:2]
+                    imagen = QImage(fotograma.data, ancho, alto, 3 * ancho, QImage.Format_RGB888).copy()
                     self.fotograma.emit(imagen)
+
+                # Diagnóstico: latencia = desde que la cámara capturó hasta aquí
+                diagnostico.fotograma(ahora, time.monotonic() - capturado, lecturas, eventos)
+                resumen = diagnostico.resumen(ahora)
+                if resumen:
+                    self.diagnostico.emit(resumen)
         finally:
             reconocedor.cerrar_camara()
             if not self._reiniciar or self._salir:

@@ -242,10 +242,13 @@ class Tutorial(Superposicion):
         if self.isVisible() and self.paso == 1:
             self._marcar(self.estado_camara, False, mensaje)
 
+    def poner_esqueletos(self, esqueletos):
+        if self.isVisible():
+            self.camara.poner_esqueletos(esqueletos)
+
     def al_mano(self, datos):
         if not self.isVisible():
             return
-        self.camara.poner_mano(datos)
         if self.paso != 2:
             return
         if not datos:

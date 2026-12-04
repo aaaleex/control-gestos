@@ -1,13 +1,14 @@
-"""Pantalla Ajustes: atajos, cámara, detección, entrar y salir, inicio con Windows y
-restablecer, en secciones de cristal (dos columnas si caben).
+"""Pantalla Ajustes: atajos, cámara, detección, seguimiento de la mano (avanzado),
+diagnóstico, entrar y salir, inicio con Windows y restablecer, en secciones de cristal.
 
 Los cambios se aplican al momento. Buscar cámaras se hace en otro hilo: probar cada cámara
 tarda y la interfaz no debe quedarse congelada.
 """
+import copy
 import os
 
 import cv2
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMessageBox, QVBoxLayout, QWidget
 
 from sistema import inicio_windows
@@ -15,8 +16,10 @@ from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones, pagina_con_scroll, seccion
 from interfaz.controles import CapturaAtajo
 from interfaz.idioma import IDIOMAS, tr
+from nucleo.config import POR_DEFECTO
 
 FPS = [15, 20, 30, 60]
+UMBRALES = ("confianza_deteccion", "confianza_presencia", "confianza_seguimiento")
 CAMARAS_A_PROBAR = 5
 
 
@@ -87,19 +90,23 @@ class PantallaAjustes(QWidget):
         f.addRow(tr("Cámara"), self.camara)
         f.addRow("", self.boton_buscar)
         f.addRow(self.texto_buscar)
+        self.resolucion = SelectorOpciones(nombre_accesible=tr("Resolución"))
+        # 1280x720 da más precisión con la mano lejos; 640x480 gasta menos CPU
+        self.resolucion.addItem("1280 × 720", "1280x720")
+        self.resolucion.addItem("640 × 480", "640x480")
         f.addRow(tr("Fotogramas"), self.fps)
+        f.addRow(tr("Resolución"), self.resolucion)
         f.addRow(QLabel(tr("Más fps = gestos más rápidos y más consumo de CPU. Muchas webcams "
                         "no pasan de 30."), objectName="secundario", wordWrap=True))
+        f.addRow(QLabel(tr("1280 × 720 sigue mejor la mano lejos de la cámara; 640 × 480 gasta menos CPU."),
+                        objectName="secundario", wordWrap=True))
         capa.addWidget(marco)
 
         # --- Detección ---
-        marco, f = seccion(tr("Detección"), tr("Afinan cuándo cuenta un gesto. Si se disparan solos, sube la "
-                                        "confianza; si cuesta que se reconozcan, bájala."))
-        self.confianza = Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para detectar la mano"))
+        marco, f = seccion(tr("Detección"), tr("Afinan cuándo cuenta un gesto."))
         self.sin_mano = Deslizador(0.0, 2.0, 0.05, "{:.2f} s", nombre_accesible=tr("Reiniciar si la mano desaparece"))
         self.max_cambio = Deslizador(0.3, 3.0, 0.1, "{:.1f} s", nombre_accesible=tr("Tiempo máximo entre dos poses"))
         self.extra = Deslizador(0.0, 3.0, 0.1, "{:.1f} s", nombre_accesible=tr("Tiempo extra en acciones delicadas"))
-        f.addRow(tr("Confianza para detectar la mano"), self.confianza)
         f.addRow(tr("Reiniciar si la mano desaparece"), self.sin_mano)
         f.addRow(tr("Tiempo máximo entre dos poses"), self.max_cambio)
         f.addRow(tr("Tiempo extra en acciones delicadas"), self.extra)
@@ -108,6 +115,54 @@ class PantallaAjustes(QWidget):
                                      "úsalo si los fps bajan mucho (los gestos de las dos manos no funcionarán)."))
         f.addRow(self.dos_manos)
         capa.addWidget(marco)
+
+        # --- Seguimiento de la mano (avanzado) ---
+        marco, f = seccion(tr("Seguimiento de la mano (avanzado)"),
+                           tr("Si el esqueleto se pierde, baja «seguir viéndola»; si aparecen manos donde "
+                              "no las hay, sube «encontrar la mano». Si tiembla, baja el corte mínimo; si "
+                              "va con retraso, sube la respuesta."))
+        self.umbrales = {
+            "confianza_deteccion": Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para encontrar la mano")),
+            "confianza_presencia": Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para seguir viéndola")),
+            "confianza_seguimiento": Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para no volver a buscarla")),
+        }
+        f.addRow(tr("Confianza para encontrar la mano"), self.umbrales["confianza_deteccion"])
+        f.addRow(tr("Confianza para seguir viéndola"), self.umbrales["confianza_presencia"])
+        f.addRow(tr("Confianza para no volver a buscarla"), self.umbrales["confianza_seguimiento"])
+        self.corte = Deslizador(0.2, 5.0, 0.1, "{:.1f} Hz", nombre_accesible=tr("Corte mínimo del filtro"))
+        self.beta = Deslizador(0.0, 40.0, 1.0, "{:.0f}", nombre_accesible=tr("Respuesta al moverla deprisa"))
+        self.retener = Deslizador(0.0, 1.0, 0.05, "{:.2f} s", nombre_accesible=tr("Mantener la mano al perderla"))
+        f.addRow(tr("Corte mínimo del filtro"), self.corte)
+        f.addRow(QLabel(tr("Filtro One Euro con la mano quieta: más bajo, menos temblor y algo más de retraso."),
+                        objectName="secundario", wordWrap=True))
+        f.addRow(tr("Respuesta al moverla deprisa"), self.beta)
+        f.addRow(tr("Mantener la mano al perderla"), self.retener)
+        self.rechazar = CasillaInterruptor(tr("Descartar fotogramas imposibles"))
+        self.rechazar.setToolTip(tr("Si los huesos de los dedos cambian de longitud de forma absurda de un "
+                                    "fotograma a otro, ese fotograma se ignora."))
+        f.addRow(self.rechazar)
+        recomendados = Boton(tr("Restablecer valores recomendados"), "rotate-ccw", "boton_plano")
+        recomendados.clicked.connect(self._recomendados)
+        f.addRow(recomendados)
+        capa.addWidget(marco)
+
+        # --- Diagnóstico ---
+        marco, f = seccion(tr("Diagnóstico"), tr("Cómo va el seguimiento ahora mismo. Se actualiza cada segundo "
+                                                 "con la cámara encendida."))
+        self.diag = {clave: QLabel("—", objectName="nombre_fila") for clave in
+                     ("fps", "latencia", "confianza", "perdidas", "resolucion")}
+        f.addRow(tr("Fotogramas por segundo"), self.diag["fps"])
+        f.addRow(tr("Latencia (cámara → gestos)"), self.diag["latencia"])
+        f.addRow(tr("Confianza de la mano"), self.diag["confianza"])
+        f.addRow(tr("Pérdidas de seguimiento"), self.diag["perdidas"])
+        f.addRow(tr("Resolución real de la cámara"), self.diag["resolucion"])
+        self.texto_diag = QLabel(tr("Activa el reconocimiento para ver las cifras."), objectName="secundario",
+                                 wordWrap=True)
+        f.addRow(self.texto_diag)
+        capa.addWidget(marco)
+        # Los umbrales obligan a crear otra vez el modelo: se espera a soltar el deslizador
+        self._reinicio_pendiente = QTimer(self, singleShot=True, interval=700)
+        self._reinicio_pendiente.timeout.connect(self.reiniciar_camara)
 
         # --- Entrar y salir ---
         marco, f = seccion(
@@ -204,7 +259,12 @@ class PantallaAjustes(QWidget):
         self.boton_buscar.clicked.connect(self._buscar_camaras)
         self.camara.currentIndexChanged.connect(lambda: self._poner_camara("indice", self.camara.currentData()))
         self.fps.currentIndexChanged.connect(lambda: self._poner_camara("fps", self.fps.currentData()))
-        self.confianza.cambiado.connect(self._poner_confianza)
+        self.resolucion.currentIndexChanged.connect(self._poner_resolucion)
+        for clave, control in self.umbrales.items():
+            control.cambiado.connect(lambda v, c=clave: self._poner_umbral(c, v))
+        for control, clave in ((self.corte, "corte_minimo"), (self.beta, "beta"), (self.retener, "retener")):
+            control.cambiado.connect(lambda v, c=clave: self._poner_seguimiento(c, v))
+        self.rechazar.toggled.connect(lambda v: self._poner_seguimiento("rechazar_saltos", v))
         self.sin_mano.cambiado.connect(lambda v: self._poner_deteccion("tiempo_sin_mano", v))
         self.max_cambio.cambiado.connect(lambda v: self._poner_deteccion("tiempo_max_cambio", v))
         self.extra.cambiado.connect(lambda v: self._poner_deteccion("extra_delicadas", v))
@@ -221,7 +281,8 @@ class PantallaAjustes(QWidget):
     def cargar(self):
         c = self.config
         controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.al_cerrar, self.idioma,
-                     self.dos_manos)
+                     self.dos_manos, self.resolucion, self.rechazar, self.corte, self.beta, self.retener,
+                     *self.umbrales.values())
         for w in controles:
             w.blockSignals(True)
         self.al_cerrar.setCurrentIndex(max(0, self.al_cerrar.findData(c["interfaz"]["al_cerrar"])))
@@ -232,8 +293,16 @@ class PantallaAjustes(QWidget):
         self.atajo_chuleta.poner(c["atajos"]["chuleta"])
         self.camara.setCurrentIndex(max(0, self.camara.findData(c["camara"]["indice"])))
         self.fps.setCurrentIndex(max(0, self.fps.findData(c["camara"]["fps"])))
+        resolucion = f'{c["camara"]["ancho"]}x{c["camara"]["alto"]}'
+        self.resolucion.setCurrentIndex(max(0, self.resolucion.findData(resolucion)))
         d = c["deteccion"]
-        self.confianza.poner(d["confianza_minima"])
+        for clave, control in self.umbrales.items():
+            control.poner(d[clave])
+        seg = c["seguimiento"]
+        self.corte.poner(seg["corte_minimo"])
+        self.beta.poner(seg["beta"])
+        self.retener.poner(seg["retener"])
+        self.rechazar.setChecked(seg["rechazar_saltos"])
         self.sin_mano.poner(d["tiempo_sin_mano"])
         self.max_cambio.poner(d["tiempo_max_cambio"])
         self.extra.poner(d["extra_delicadas"])
@@ -263,10 +332,48 @@ class PantallaAjustes(QWidget):
         self.reiniciar_camara.emit()
         self.cambiado.emit()
 
-    def _poner_confianza(self, valor):
-        self.config["deteccion"]["confianza_minima"] = valor
-        self.reiniciar_camara.emit()  # el modelo se crea con esta confianza
+    def _poner_resolucion(self):
+        ancho, alto = (int(n) for n in self.resolucion.currentData().split("x"))
+        self.config["camara"]["ancho"], self.config["camara"]["alto"] = ancho, alto
+        self.reiniciar_camara.emit()
         self.cambiado.emit()
+
+    def _poner_umbral(self, clave, valor):
+        self.config["deteccion"][clave] = valor
+        self._reinicio_pendiente.start()   # el modelo se crea con estos umbrales
+        self.cambiado.emit()
+
+    def _poner_seguimiento(self, clave, valor):
+        self.config["seguimiento"][clave] = valor   # se aplica al momento, sin reiniciar
+        self.cambiado.emit()
+
+    def _recomendados(self):
+        """Umbrales y seguimiento como vienen de fábrica."""
+        for clave in UMBRALES:
+            self.config["deteccion"][clave] = POR_DEFECTO["deteccion"][clave]
+        self.config["seguimiento"].clear()
+        self.config["seguimiento"].update(copy.deepcopy(POR_DEFECTO["seguimiento"]))
+        self.cargar()
+        self.reiniciar_camara.emit()
+        self.cambiado.emit()
+
+    def mostrar_diagnostico(self, datos, resolucion=None):
+        """Cifras del hilo de la cámara (una vez por segundo), o None con la cámara apagada."""
+        if not datos:
+            for etiqueta in self.diag.values():
+                etiqueta.setText("—")
+            self.texto_diag.setText(tr("Activa el reconocimiento para ver las cifras."))
+            self.texto_diag.show()
+            return
+        self.texto_diag.hide()
+        self.diag["fps"].setText(f'{datos["fps"]:.0f}')
+        self.diag["latencia"].setText(f'{datos["latencia_ms"]:.0f} ms')
+        confianza = datos["confianza"]
+        self.diag["confianza"].setText(f"{confianza:.0%}" if confianza is not None else tr("Sin mano"))
+        self.diag["perdidas"].setText(tr("{n} (y {r} fotogramas imposibles descartados)",
+                                         n=datos["perdidas"], r=datos["rechazados"]))
+        if resolucion:
+            self.diag["resolucion"].setText(f"{resolucion[0]} × {resolucion[1]}")
 
     def _poner_dos_manos(self, activado):
         self.config["deteccion"]["max_manos"] = 2 if activado else 1

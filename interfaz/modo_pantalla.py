@@ -16,6 +16,7 @@ from pynput.mouse import Controller as Raton
 
 from sistema.atajos import legible
 from interfaz.componentes.controles import Boton, Deslizador
+from interfaz.componentes.esqueleto import pintar_esqueletos
 from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
 from motor.modo_pantalla import ControlPuntero, zona_util
 from interfaz.idioma import tr
@@ -31,6 +32,7 @@ class Superposicion(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.config = config
         self.imagen = None
+        self.esqueletos = []    # manos (puntos suavizados) para dibujar encima
         self.cursor = None      # (x, y) en coordenadas de esta ventana
         self.pulsado = False
         self.hay_mano = False
@@ -54,6 +56,11 @@ class Superposicion(QWidget):
             p.drawImage(QRectF(self.rect()), self.imagen, origen)
             p.setOpacity(1.0)
         p.setRenderHint(QPainter.Antialiasing)
+        if self.esqueletos and opciones["esqueleto"]:
+            x0, y0, x1, y1 = zona_util(opciones["margen"])
+            def a_pantalla(x, y):
+                return QPointF((x - x0) / (x1 - x0) * self.width(), (y - y0) / (y1 - y0) * self.height())
+            pintar_esqueletos(p, self.esqueletos, a_pantalla, escala=1.3)
         if self.cursor and self.hay_mano:
             self._pintar_puntero(p)
         self._pintar_aviso(p)
@@ -192,6 +199,10 @@ class ModoPantalla(QObject):
     def al_fotograma(self, imagen):
         if self.activo:
             self.superposicion.imagen = imagen
+
+    def al_esqueletos(self, esqueletos):
+        if self.activo:
+            self.superposicion.esqueletos = esqueletos
 
     def al_mano(self, datos):
         if not self.activo or self.control is None:

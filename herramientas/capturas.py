@@ -1,6 +1,7 @@
 """Genera las capturas del README (docs/capturas/*.png) (herramienta de desarrollo).
 
     .venv\\Scripts\\python -m herramientas.capturas
+    .venv\\Scripts\\python -m herramientas.capturas --salida C:\\carpeta   (para revisar, sin tocar docs)
 
 Usa la configuración POR DEFECTO en una carpeta temporal (no sale nada tuyo), una cámara
 simulada y acciones falsas. Las capturas son solo de la ventana (lo que pinta Qt), sobre un
@@ -18,6 +19,9 @@ SALIDA = RAIZ / "docs" / "capturas"
 
 
 def main():
+    global SALIDA
+    if "--salida" in sys.argv:
+        SALIDA = Path(sys.argv[sys.argv.index("--salida") + 1])
     from nucleo import config as configuracion
     tmp = Path(tempfile.mkdtemp(prefix="control-gestos-capturas-"))
     for nombre, ruta in (("CARPETA_DATOS", tmp), ("RUTA_CONFIG", tmp / "config.json"),
@@ -45,7 +49,7 @@ def main():
         def listen(self, nombre):
             return True
     programa.QLocalServer = SinServidor
-    app = QApplication(sys.argv)
+    app = QApplication(sys.argv[:1])
     a = programa.Aplicacion(app, "capturas")
     c = a.config
     c["interfaz"].update(tutorial_visto=True, idioma="es", color_propio="", paleta="Océano")
@@ -81,6 +85,8 @@ def main():
     def fotograma():
         a.hilo.fotograma.emit(imagen)
         a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha"}, "poses": {}})
+        a.hilo.esqueletos.emit([{"mano": "derecha", "puntos": [(x, y, 0.0) for x, y in puntos],
+                                 "opacidad": 1.0, "confianza": 0.95, "retenida": False}])
         a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30})
     camara = QTimer(interval=33)
     camara.timeout.connect(fotograma)
@@ -116,6 +122,10 @@ def main():
         (lambda: foto("paleta_comandos"), 100),
         (lambda: (v.paleta.cerrar(), a.abrir_chuleta()), 700),
         (lambda: foto("chuleta"), 100),
+        (lambda: (v.chuleta.cerrar() if hasattr(v.chuleta, "cerrar") else v.chuleta.hide(), v.ir_a("ajustes"),
+                  v.ajustes.mostrar_diagnostico({"fps": 30, "latencia_ms": 41, "confianza": 0.93, "perdidas": 2,
+                                                 "rechazados": 1, "con_mano": 1.0}, (1280, 720))), 700),
+        (lambda: foto("ajustes"), 100),
     ]
 
     def ejecutar(i=0):
