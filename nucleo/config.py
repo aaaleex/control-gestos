@@ -214,6 +214,9 @@ POR_DEFECTO = {
         "color": "#0a84ff",
         "mostrar_camara": True,         # imagen de la cámara en Inicio
         "esqueleto": True,              # dibujar los puntos y líneas de la mano
+        # Cómo se dibuja el esqueleto (nucleo/esqueleto_temas.py): estilo, colores...,
+        # el preset elegido y los guardados por ti
+        "esqueleto_estilo": {"preset": "Huesos", "opciones": {}, "propios": {}},
         "vista_flotante": False,        # mini vista de la cámara siempre encima
         "tamano_vista": 320,
         "posicion_vista": "abajo_derecha",

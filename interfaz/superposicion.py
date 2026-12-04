@@ -66,6 +66,7 @@ class Escena(QObject):
         self.manos = []           # [(puntos reales, esqueleto, monitor)]
         self.recorrido = []       # estela [(x, y, vida)]
         self.escala_ui = 1.0      # escalado del monitor de la mano (puntero del mismo tamaño en todos)
+        self.fondo_claro = False  # ¿el fondo de escritorio es claro? (el cristal se adapta)
         self.superposiciones = {}  # nombre del monitor -> Superposicion
         self.gpu = cristal_gpu.CapaCristalGPU() if cristal_gpu.disponible() else None
         self.usando_gpu = False
@@ -98,6 +99,7 @@ class Escena(QObject):
     def mostrar(self, monitores):
         """Una ventana por monitor (las de monitores que ya no están se cierran)."""
         from sistema.pantallas import qscreen
+        self.fondo_claro = fondo_es_claro()
         nombres = {m["nombre"] for m in monitores}
         for nombre in list(self.superposiciones):
             if nombre not in nombres:
@@ -133,7 +135,7 @@ class Escena(QObject):
         self.recorte = None
         self.manos, self.recorrido = [], []
         for s in self.superposiciones.values():
-            s.cache = {}
+            s.cache.vaciar()
 
     def cerrar(self):
         self.ocultar()
@@ -341,7 +343,8 @@ class Superposicion(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.escena = escena
         self.monitor = monitor
-        self.cache = {}   # mano -> imagen ya pintada (para no repintar la mano entera cada vez)
+        from interfaz.mano_estilos import Cache
+        self.cache = Cache()   # la mano ya pintada (se repinta como mucho a 30 fps)
         self._pildora_anterior = QRectF()
 
     def mostrar(self, pantalla):
@@ -423,7 +426,7 @@ class Superposicion(QWidget):
                 continue
             if op["estilo"] == "cristal" and e.usando_gpu:
                 continue   # la pinta la capa por GPU, justo debajo
-            dibujar_mano(p, pts, esqueleto, op, color, self.cache)
+            dibujar_mano(p, pts, esqueleto, op, color, self.cache, e.fondo_claro)
         p.setOpacity(1.0)
         if e.cursor_visto and e.hay_mano and not e.calibracion and not e.calib_pellizco:
             if self._visible_aqui(caja_puntero(e.cursor_visto[0], e.cursor_visto[1], 2.0)):
@@ -589,8 +592,19 @@ class Superposicion(QWidget):
         p.drawText(caja.adjusted(18, 0, 0, 0), Qt.AlignCenter, texto)
 
 
-def dibujar_mano(p, pts, esqueleto, op, color, cache):
+def dibujar_mano(p, pts, esqueleto, op, color, cache, fondo_claro=False):
     """La mano en el estilo elegido (pts en píxeles reales). Los estilos están en
     interfaz/mano_estilos.py (cristal, contorno, silueta) y interfaz/esqueleto_estilos.py."""
     from interfaz.mano_proyectada import pintar_mano
-    pintar_mano(p, pts, op["estilo"], op, color, TEMA.reducida)
+    pintar_mano(p, pts, op["estilo"], op, color, TEMA.reducida, cache, esqueleto["mano"], time.monotonic(),
+                fondo_claro)
+
+
+def fondo_es_claro():
+    """¿El fondo de escritorio es claro? (por su color medio; sin imagen, según el tema)."""
+    from interfaz.tema.fondo_pantalla import color_fondo
+    from nucleo.tema_cristal import luminancia
+    color = color_fondo()
+    if color:
+        return luminancia(color) > 0.35
+    return TEMA.modo == "claro"

@@ -9,7 +9,10 @@ from interfaz.mano_proyectada import pintar_estela, pintar_mano
 from interfaz.puntero_pellizco import pintar_hilo, pintar_puntero
 from interfaz.tema.estado import TEMA
 
-# Mano derecha abierta vista como en un espejo (x, y relativos a la muñeca; y hacia abajo)
+from motor.poses_sinteticas import con_apertura, en_pixeles
+
+# Mano derecha abierta en 2D (x, y relativos a la muñeca; y hacia abajo): la usa la vista
+# previa del cristal por GPU (Ajustes → Liquid Glass), que no necesita profundidad
 POSE = [(0.0, 0.0),
         (-0.035, -0.020), (-0.060, -0.045), (-0.080, -0.070), (-0.095, -0.095),
         (-0.030, -0.090), (-0.038, -0.130), (-0.043, -0.155), (-0.047, -0.178),
@@ -34,11 +37,11 @@ class VistaMano(QWidget):
         self.update()
 
     def _puntos(self, r):
-        """La pose de ejemplo en píxeles, centrada y escalada con el tamaño elegido."""
-        escala = r.height() * 0.62 / 0.192 * self.opciones.get("tamano", 1.0) * 0.8
-        signo = 1 if self.opciones.get("espejo", True) else -1
-        cx, cy = r.center().x() + 10, r.bottom() - r.height() * 0.16
-        return [(cx + signo * x * escala, cy + y * escala, 0.0) for x, y in POSE]
+        """Una mano a punto de pellizcar (así se ve el puntero entre el pulgar y el índice), en
+        píxeles con profundidad y con el tamaño elegido."""
+        tamano = r.height() * 0.58 * min(1.3, self.opciones.get("tamano", 1.0))
+        return en_pixeles(con_apertura(0.3), r.center().x() + 10, r.center().y(), tamano,
+                          espejo=not self.opciones.get("espejo", True))
 
     def paintEvent(self, e):
         p = QPainter(self)
@@ -62,13 +65,15 @@ class VistaMano(QWidget):
         color = QColor(op.get("tinte") or TEMA.acento)
         pts = self._puntos(r)
         if op.get("estela", True) and TEMA.animaciones:
-            x, y = pts[8][0], pts[8][1]
-            recorrido = [(x - 70 + i * 7, y + 34 - i * 3.4, i / 10) for i in range(11)]
+            # Estela detrás del puntero (como si la mano viniera de abajo a la izquierda)
+            x, y = (pts[4][0] + pts[8][0]) / 2, (pts[4][1] + pts[8][1]) / 2
+            recorrido = [(x - 80 + i * 8, y + 40 - i * 4, i / 10) for i in range(11)]
             pintar_estela(p, recorrido, color, 0.0 if TEMA.reducida else op.get("brillo", 0.6),
                           grosor=abs(pts[17][0] - pts[5][0]) * 0.22)
         p.setOpacity(op.get("opacidad", 0.9))
         estilo = op.get("estilo", "cristal")
-        pintar_mano(p, pts, "cristal" if estilo == "real" else estilo, op, color, TEMA.reducida)
+        pintar_mano(p, pts, "cristal" if estilo == "real" else estilo, op, color, TEMA.reducida,
+                    fondo_claro=False)
         p.setOpacity(1.0)
         # Puntero entre el pulgar y el índice, como en el modo pantalla
         puntero = op.get("puntero", {})

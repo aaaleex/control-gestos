@@ -35,16 +35,8 @@ def fondo(p, ancho, alto, oscuro):
 def puntos_en_casilla(nombre, lado, tamano):
     """Los 21 puntos de la pose en píxeles de una casilla de `lado`, con la mano de `tamano`
     píxeles (muñeca a la punta del corazón) centrada."""
-    import numpy as np
-    from motor.poses_sinteticas import pose
-    m = np.asarray(pose(nombre), dtype=float)
-    # Escala por la palma (muñeca -> base del corazón), que no cambia al cerrar los dedos:
-    # una mano abierta mide unas 2,1 palmas de la muñeca a la punta del corazón
-    palma = float(np.linalg.norm(m[9] - m[0])) or 0.094
-    k = tamano / (2.1 * palma)
-    cx = (m[:, 0].min() + m[:, 0].max()) / 2
-    cy = (m[:, 1].min() + m[:, 1].max()) / 2
-    return [(lado / 2 + (x - cx) * k, lado / 2 + (y - cy) * k, z * k / lado) for x, y, z in m]
+    from motor.poses_sinteticas import en_pixeles
+    return en_pixeles(nombre, lado / 2, lado / 2, tamano)
 
 
 def estilos():

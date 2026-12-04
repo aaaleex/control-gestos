@@ -605,6 +605,9 @@ class Aplicacion(QObject):
         """Aplica al momento el tema (modo, color, cristal...) y las ventanas flotantes."""
         interfaz = self.config["interfaz"]
         TEMA.configurar(interfaz)
+        from interfaz import esqueleto_estilos
+        from nucleo.esqueleto_temas import opciones_de_config
+        esqueleto_estilos.poner_actuales(opciones_de_config(interfaz.get("esqueleto_estilo")))
         interfaz["color"] = TEMA.acento  # color en uso: lo leen el esqueleto del modo pantalla y la bandeja
         # Los diálogos antiguos miran esta propiedad para poner su barra de título oscura
         self.app.setProperty("tema", "cristal" if TEMA.claro else "cristal_oscuro")

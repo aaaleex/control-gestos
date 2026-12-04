@@ -160,6 +160,22 @@ NOMBRES = {"abierta": "Palma abierta", "puno": "Puño", "indice": "Índice", "pe
            "victoria": "Victoria", "pulgar_arriba": "Pulgar arriba"}
 
 
+def en_pixeles(nombre_o_mundo, cx, cy, tamano, espejo=False):
+    """Los 21 puntos de la pose en píxeles, centrada en (cx, cy) y con la mano de `tamano`
+    píxeles (muñeca a la punta del corazón, abierta). z también en píxeles (como da
+    Proyector.proyectar). Para vistas previas y la galería, sin cámara."""
+    mundo = pose(nombre_o_mundo) if isinstance(nombre_o_mundo, str) else nombre_o_mundo
+    m = np.asarray(mundo, dtype=float)
+    # Escala por la palma (muñeca -> base del corazón), que no cambia al cerrar los dedos:
+    # una mano abierta mide unas 2,1 palmas de la muñeca a la punta del corazón
+    palma = float(np.linalg.norm(m[9] - m[0])) or 0.094
+    k = tamano / (2.1 * palma)
+    mx = (m[:, 0].min() + m[:, 0].max()) / 2
+    my = (m[:, 1].min() + m[:, 1].max()) / 2
+    signo = -1 if espejo else 1
+    return [(cx + signo * (x - mx) * k, cy + (y - my) * k, z * k) for x, y, z in m]
+
+
 def con_apertura(apertura):
     """Mano intermedia entre abierta (apertura 1) y pellizco (0), para probar el pellizco."""
     a, b = np.array(pose("abierta")), np.array(pose("pellizco"))

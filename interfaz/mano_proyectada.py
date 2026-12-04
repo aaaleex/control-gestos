@@ -154,7 +154,8 @@ def pintar_puntero(p, pts, color, brillo=0.6, tamano=1.0):
 
 
 def pintar_esqueleto_proyectado(p, pts, color, tamano=1.0):
-    pintar_esqueleto(p, pts, lambda x, y: QPointF(x, y), escala=1.2 * tamano, color=color)
+    from interfaz import esqueleto_estilos
+    esqueleto_estilos.pintar(p, pts, esqueleto_estilos.opciones_actuales(color), escala_minima=1.2 * tamano)
 
 
 def pintar_estela(p, recorrido, color, brillo=0.6, grosor=10.0):
@@ -181,12 +182,27 @@ def pintar_recorte(p, imagen, destino):
     p.restore()
 
 
-def pintar_mano(p, pts, estilo, opciones, color, reducida=False):
-    """Una mano en el estilo elegido (sin la estela ni el recorte, que van aparte)."""
+def material(opciones, color, reducida=False, fondo_claro=False):
+    """Material de interfaz/mano_estilos.py a partir de las opciones del modo pantalla."""
+    return {"tinte": QColor(color).name(), "brillo": 0.0 if reducida else opciones.get("brillo", 0.6),
+            "reducida": reducida, "fondo": "claro" if fondo_claro else "oscuro"}
+
+
+def pintar_mano(p, pts, estilo, opciones, color, reducida=False, cache=None, clave="mano", ahora=0.0,
+                fondo_claro=False):
+    """Una mano en el estilo elegido (sin la estela ni el recorte, que van aparte).
+    `pts` con z en píxeles (Proyector.proyectar). Estilos de la mano: cristal, contorno y
+    silueta (interfaz/mano_estilos.py); esqueleto (interfaz/esqueleto_estilos.py); puntero."""
+    from interfaz import esqueleto_estilos, mano_estilos
     brillo = 0.0 if reducida else opciones.get("brillo", 0.6)
     if estilo == "puntero":
-        pintar_puntero(p, pts, color, brillo, opciones.get("tamano", 1.0))
+        pintar_puntero(p, pts, color, brillo, 1.0)
     elif estilo == "esqueleto":
-        pintar_esqueleto_proyectado(p, pts, color, opciones.get("tamano", 1.0))
+        esqueleto_estilos.pintar(p, pts, esqueleto_estilos.opciones_actuales(color))
     else:
-        pintar_cristal(p, pts, color, brillo, reducida)
+        estilo = estilo if estilo in dict(mano_estilos.ESTILOS) else mano_estilos.POR_DEFECTO
+        datos = material(opciones, color, reducida, fondo_claro)
+        if cache is not None:
+            cache.pintar(p, clave, pts, estilo, datos, ahora)
+        else:
+            mano_estilos.pintar(p, pts, estilo, datos)

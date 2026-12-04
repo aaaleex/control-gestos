@@ -203,15 +203,17 @@ class Proyector:
             self._escalas.pop(mano, None)
 
     def proyectar(self, puntos, aspecto=16 / 9, mano="derecha", ahora=None, ancla=None):
-        """Los 21 puntos -> ([(X, Y, z)] reales, monitor). `ancla`: el nudillo ya filtrado
-        (si no, el de los puntos)."""
+        """Los 21 puntos -> ([(X, Y, Z)] reales, monitor). `ancla`: el nudillo ya filtrado
+        (si no, el de los puntos). Z (profundidad, negativa = hacia la cámara) también en
+        píxeles, a la misma escala que X: así el modelo de la mano (motor/mano_modelo.py)
+        puede medir los huesos en 3D."""
         ax, ay = ancla if ancla is not None else puntos[ANCLA][:2]
         cx, cy, monitor = self.ancla(ax, ay, ahora)
         k = self.escala(puntos, monitor, aspecto, mano)
         signo = 1.0 if self.opciones.get("espejo", True) else -1.0
         px, py = puntos[ANCLA][0], puntos[ANCLA][1]
-        return [(cx + signo * (p[0] - px) * aspecto * k, cy + (p[1] - py) * k, p[2] if len(p) > 2 else 0.0)
-                for p in puntos], monitor
+        return [(cx + signo * (p[0] - px) * aspecto * k, cy + (p[1] - py) * k,
+                 (p[2] if len(p) > 2 else 0.0) * aspecto * k) for p in puntos], monitor
 
     def punto(self, puntos, medio, aspecto=16 / 9, mano="derecha", ancla=None, ahora=None):
         """Un punto de la cámara (el del pellizco) colocado igual que la mano dibujada. Con

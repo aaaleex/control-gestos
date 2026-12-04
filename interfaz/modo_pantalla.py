@@ -162,7 +162,7 @@ class ModoPantalla(QObject):
         self.proyector.actual = None if self._opciones().get("mapeo") != "seguir" else self.proyector.actual
         self.proyector.olvidar()
         for s in self.escena.superposiciones.values():
-            s.cache = {}
+            s.cache.vaciar()
         self._actualizar_superposicion()
         self.escena.despertar()
 

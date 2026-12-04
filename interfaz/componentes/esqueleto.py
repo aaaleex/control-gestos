@@ -100,7 +100,27 @@ def factor_profundidad(z):
 
 
 def pintar_esqueleto(p, puntos, a_pantalla, escala=1.0, color=None, opacidad=1.0, confianza=1.0):
-    """Dibuja una mano. `puntos`: [(x, y[, z]), ...] normalizados 0-1 en la imagen;
+    """Dibuja una mano con el estilo elegido en Apariencia (interfaz/esqueleto_estilos.py).
+    `puntos` normalizados 0-1 en la imagen; `a_pantalla(x, y)` -> QPointF del widget."""
+    if not puntos or len(puntos) < 21:
+        return
+    from interfaz import esqueleto_estilos
+    alfa = opacidad_final(opacidad, confianza)
+    if alfa <= 0.01:
+        return
+    origen = a_pantalla(0.0, 0.0)
+    ancho = a_pantalla(1.0, 0.0).x() - origen.x()   # z de MediaPipe va en la escala de x
+    pts = []
+    for pt in puntos:
+        q = a_pantalla(pt[0], pt[1])
+        pts.append((q.x(), q.y(), (pt[2] if len(pt) > 2 else 0.0) * ancho))
+    esqueleto_estilos.pintar(p, pts, esqueleto_estilos.opciones_actuales(color or TEMA.acento), alfa,
+                             escala_minima=max(0.6, escala))
+
+
+def pintar_esqueleto_clasico(p, puntos, a_pantalla, escala=1.0, color=None, opacidad=1.0, confianza=1.0):
+    """El dibujo anterior (antes de los estilos), solo como referencia para comparar.
+    Dibuja una mano. `puntos`: [(x, y[, z]), ...] normalizados 0-1 en la imagen;
     `a_pantalla(x, y)` convierte a coordenadas del widget. `escala`: grosor mínimo según el
     tamaño de la vista. `color`: el de la mano (por defecto, el principal); cada dedo va en
     un tono vecino. `opacidad` (fundido) y `confianza` (0-1) la hacen más transparente."""

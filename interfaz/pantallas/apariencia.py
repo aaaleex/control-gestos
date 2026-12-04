@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QColorDialog, QHBoxLayout, QLabel, 
                                QVBoxLayout, QWidget)
 
 from interfaz.componentes.animaciones import escalonar
+from interfaz.componentes.editor_esqueleto import EditorEsqueleto
 from interfaz.componentes.controles import Boton, Deslizador, Interruptor, MuestraColor, Segmentado
 from interfaz.componentes.panel import panel_con_capa
 from interfaz.componentes.vista_mano import DescargaModelo, VistaMano
@@ -23,7 +24,8 @@ from interfaz.idioma import tr
 MODOS = [("auto", "Automático"), ("claro", "Claro"), ("oscuro", "Oscuro")]
 FONDOS = [("acrilico", "Acrílico"), ("mica", "Mica")]
 # Estilos de la mano proyectada del modo pantalla
-ESTILOS = [("cristal", "Cristal"), ("real", "Real"), ("esqueleto", "Esqueleto"), ("puntero", "Puntero")]
+ESTILOS = [("cristal", "Cristal"), ("contorno", "Contorno"), ("silueta", "Silueta"), ("real", "Real"),
+           ("esqueleto", "Esqueleto"), ("puntero", "Puntero")]
 # Formas del puntero del pellizco (entre el pulgar y el índice)
 FORMAS = [("anillo", "Anillo"), ("punto", "Punto"), ("cruz", "Cruz")]
 POSICIONES = [("arriba_izquierda", "↖ Arriba izq."), ("arriba_derecha", "↗ Arriba der."),
@@ -91,8 +93,9 @@ class PantallaApariencia(QWidget):
         izquierda.setSpacing(0)
         derecha.setSpacing(0)
         self.paneles = [self._panel_aspecto(), self._panel_previa(), self._panel_camara(),
-                        self._panel_vista(), self._panel_aviso(), self._panel_sistema(), self._panel_mano()]
-        for panel in (self.paneles[0], self.paneles[6], self.paneles[3]):
+                        self._panel_vista(), self._panel_aviso(), self._panel_sistema(), self._panel_mano(),
+                        self._panel_esqueleto()]
+        for panel in (self.paneles[0], self.paneles[6], self.paneles[7], self.paneles[3]):
             izquierda.addWidget(panel)
         for panel in (self.paneles[1], self.paneles[2], self.paneles[4], self.paneles[5]):
             derecha.addWidget(panel)
@@ -181,8 +184,24 @@ class PantallaApariencia(QWidget):
         capa.addWidget(fila(tr("Mostrar la imagen en Inicio"), self.mostrar_camara))
         self.esqueleto = Interruptor(nombre_accesible=tr("Dibujar el esqueleto de la mano"))
         self.esqueleto.toggled.connect(lambda si: self._poner("esqueleto", si))
-        capa.addWidget(fila(tr("Esqueleto de la mano"), self.esqueleto, tr("Puntos y líneas de cristal sobre tu mano.")))
+        capa.addWidget(fila(tr("Esqueleto de la mano"), self.esqueleto,
+                            tr("Encima de tu mano; el estilo se elige en «Esqueleto de la mano».")))
         return panel
+
+    def _panel_esqueleto(self):
+        """Cómo se dibuja el esqueleto (en la cámara y en el modo pantalla)."""
+        panel, capa = panel_con_capa(titulo=tr("Esqueleto de la mano"), espacio=6)
+        capa.addWidget(QLabel(tr("Se usa en la imagen de la cámara y en el modo pantalla (estilo «Esqueleto»)."),
+                              objectName="secundario", wordWrap=True))
+        self.editor_esqueleto = EditorEsqueleto(self.interfaz)
+        self.editor_esqueleto.cambiado.connect(self._esqueleto_cambiado)
+        capa.addWidget(self.editor_esqueleto)
+        return panel
+
+    def _esqueleto_cambiado(self):
+        self.vista_mano.update()
+        self.mano_cambiada.emit()
+        self.cambiado.emit()
 
     def _panel_mano(self):
         """La mano proyectada sobre el escritorio en el modo pantalla."""
@@ -190,8 +209,9 @@ class PantallaApariencia(QWidget):
         self.estilo_mano = Segmentado([tr(t) for _, t in ESTILOS], nombre_accesible=tr("Estilo de la mano"))
         self.estilo_mano.cambiado.connect(lambda i: self._poner_mano("estilo", ESTILOS[i][0]))
         capa.addWidget(fila(tr("Estilo"), self.estilo_mano,
-                            tr("Cristal: una silueta ligera, sin píxeles de la cámara. Real: tu mano recortada. "
-                               "Esqueleto o solo un puntero en la punta del índice."), apilar=True))
+                            tr("Cristal, contorno luminoso o silueta sólida: una mano dibujada, sin píxeles de "
+                               "la cámara. Real: tu mano recortada. Esqueleto: con el estilo de abajo. Puntero: "
+                               "solo el punto del pellizco."), apilar=True))
         self.vista_mano = VistaMano(self.op_mano)
         capa.addWidget(self.vista_mano)
         # Estilo «real»: el modelo de segmentación y su consumo
