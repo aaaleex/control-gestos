@@ -170,7 +170,7 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
         for i, entrada in enumerate(self.entradas):
             r = self._rect(i)
             activa = i == self.activa
-            color = TEMA.acento if activa else (c["error"] if entrada["clave"] == "salir" else c["texto"])
+            color = TEMA.acento_texto if activa else (c["error"] if entrada["clave"] == "salir" else c["texto"])
             imagen = pixmap(entrada["icono"], color, 19, grosor=2.2 if activa else None)
             p.drawPixmap(QPointF(r.left() + 16, r.center().y() - 9.5), imagen)
             fuente.setWeight(QFont.DemiBold if activa else QFont.Normal)

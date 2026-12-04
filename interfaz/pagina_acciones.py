@@ -7,7 +7,7 @@ import copy
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMessageBox, QPushButton, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
 from nucleo import acciones
 from nucleo.config import nuevo_id_accion
@@ -15,6 +15,8 @@ from interfaz.componentes.controles import Boton
 from interfaz.componentes.panel import Panel
 from interfaz.editor_accion import EditorAccion
 from interfaz.idioma import nombre_accion, tr
+from interfaz.tema.estado import TEMA
+from interfaz.tema.iconos import pixmap
 
 # Ideas para empezar (se crean con un clic y luego se cambian a tu gusto)
 PLANTILLAS = {
@@ -50,20 +52,23 @@ class PaginaAcciones(QWidget):
         self.config = config
         self.propia = None  # acción propia seleccionada
         capa = QVBoxLayout(self)
-        capa.setContentsMargins(28, 24, 28, 24)
+        capa.setContentsMargins(28, 8, 28, 24)   # título a la misma altura que en las demás páginas
         capa.setSpacing(16)
 
+        # Cabecera como en las demás páginas: título y, justo debajo, la explicación
         cabecera = QHBoxLayout()
-        cabecera.addWidget(QLabel(tr("Acciones"), objectName="titulo_pagina"))
-        cabecera.addStretch()
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        textos.addWidget(QLabel(tr("Acciones"), objectName="titulo_pagina"))
+        textos.addWidget(QLabel(tr("Crea acciones de varios pasos y asígnalas a un gesto en «Gestos» → "
+                                   "Acción → Cambiar… (salen arriba, con ★)."), objectName="secundario",
+                                wordWrap=True))
+        cabecera.addLayout(textos, stretch=1)
         boton_nueva = Boton(tr("Nueva acción"), "plus", "boton_principal")
         boton_nueva.setMinimumWidth(190)
         boton_nueva.clicked.connect(lambda: self._crear("Nueva acción", [{"tipo": "ninguna"}]))
-        cabecera.addWidget(boton_nueva)
+        cabecera.addWidget(boton_nueva, alignment=Qt.AlignTop)
         capa.addLayout(cabecera)
-        capa.addWidget(QLabel(tr("Crea acciones de varios pasos y asígnalas a un gesto en «Gestos» → "
-                              "Acción → Cambiar… (salen arriba, con ★)."), objectName="secundario",
-                              wordWrap=True))
 
         cuerpo = QHBoxLayout()
         cuerpo.setSpacing(16)
@@ -77,6 +82,10 @@ class PaginaAcciones(QWidget):
             boton = Boton(nombre, "plus")
             boton.clicked.connect(lambda _=False, n=nombre, p=pasos: self._crear(n, p))
             izquierda.addWidget(boton)
+        # Sin acciones, la lista se oculta y las ideas suben arriba (no queda un hueco vacío)
+        self.relleno = QWidget()
+        self.relleno.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        izquierda.addWidget(self.relleno, stretch=1)
         cuerpo.addLayout(izquierda, stretch=2)
         cuerpo.addWidget(self._crear_panel(), stretch=3)
 
@@ -90,9 +99,19 @@ class PaginaAcciones(QWidget):
         capa = QVBoxLayout(panel)
         capa.setContentsMargins(20, 18, 20, 18)
         capa.setSpacing(10)
-        self.vacio = QLabel(tr("Crea una acción con «Nueva acción» o con una de las ideas."),
-                            objectName="secundario", wordWrap=True, alignment=Qt.AlignCenter)
-        capa.addWidget(self.vacio)
+        # Estado vacío: icono, qué es esto y qué hacer
+        self.vacio = QWidget()
+        capa_vacio = QVBoxLayout(self.vacio)
+        capa_vacio.addStretch(1)
+        icono = QLabel(alignment=Qt.AlignCenter)
+        icono.setPixmap(pixmap("zap", TEMA.c["tenue"], 40))
+        capa_vacio.addWidget(icono)
+        capa_vacio.addWidget(QLabel(tr("Todavía no tienes acciones propias"), objectName="nombre_fila",
+                                    alignment=Qt.AlignCenter))
+        capa_vacio.addWidget(QLabel(tr("Crea una acción con «Nueva acción» o con una de las ideas."),
+                                    objectName="secundario", wordWrap=True, alignment=Qt.AlignCenter))
+        capa_vacio.addStretch(1)
+        capa.addWidget(self.vacio, stretch=1)
 
         self.contenido = QWidget()
         c = QVBoxLayout(self.contenido)
@@ -173,6 +192,8 @@ class PaginaAcciones(QWidget):
             if propia["id"] == seleccionada:
                 self.lista.setCurrentItem(item)
         self.lista.blockSignals(False)
+        self.lista.setVisible(self.lista.count() > 0)
+        self.relleno.setVisible(self.lista.count() == 0)
         if self.lista.currentItem() is None and self.lista.count():
             self.lista.setCurrentRow(0)
         self._al_elegir(self.lista.currentItem())

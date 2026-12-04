@@ -63,7 +63,10 @@ class PantallaEstadisticas(QWidget):
         self.p_usados, c = panel_con_capa(titulo=tr("Los que más usas"))
         self.usados = BarrasHorizontales()
         c.addWidget(self.usados)
-        c.addWidget(QLabel(tr("En rojo, las veces que deshiciste la acción enseguida (fallos)."), objectName="tenue"))
+        # La leyenda solo tiene sentido con barras
+        self.leyenda_usados = QLabel(tr("En rojo, las veces que deshiciste la acción enseguida (fallos)."),
+                                     objectName="tenue", wordWrap=True)
+        c.addWidget(self.leyenda_usados)
         c.addStretch(1)
         self.p_horas, c = panel_con_capa(titulo=tr("A qué horas"))
         self.horas = BarrasVerticales(cada=3, alto=160)
@@ -104,7 +107,9 @@ class PantallaEstadisticas(QWidget):
         hora = e.hora_favorita()
         self.f_hora[1].setText("—" if hora is None else f"{hora:02d}:00")
         self.f_hora[2].setText(tr("cuando más los usas"))
-        self.usados.poner([(tr(n), u, f) for n, u, f in e.mas_usados(8)], animar)
+        usados = e.mas_usados(8)
+        self.usados.poner([(tr(n), u, f) for n, u, f in usados], animar)
+        self.leyenda_usados.setVisible(bool(usados))
         self.horas.poner([(f"{h}h", n) for h, n in enumerate(e.por_hora())], animar)
         self.dias.poner(e.ultimos_dias(14), animar)
         p = e.datos["practica"]

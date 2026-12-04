@@ -10,6 +10,7 @@ from interfaz.tema.estado import TEMA
 def hoja():
     c = TEMA.c
     a = TEMA.acento
+    at = TEMA.acento_texto   # el color principal cuando es TEXTO: siempre con contraste AA
     claro = TEMA.modo == "claro"
     acento_claro = tokens.aclarar(a, 0.18)
     sobre_acento = tokens.texto_sobre(a)
@@ -57,11 +58,11 @@ def hoja():
                       font-size: {t['enorme']}pt; font-weight: 700; color: {a}; }}
     #estado_texto {{ font-size: {t['titulo']}pt; font-weight: 700; }}
     #nombre_fila, #accion_actual {{ font-weight: 600; }}
-    #enlace {{ color: {a}; font-weight: 600; }}
-    #chip {{ background: {tokens.rgba(a, 0.14)}; color: {a}; border-radius: 10px; padding: 2px 9px;
+    #enlace {{ color: {at}; font-weight: 600; }}
+    #chip {{ background: {tokens.rgba(a, 0.14)}; color: {tokens.legible(a, TEMA.modo, 5.5)}; border-radius: 10px; padding: 2px 9px;
              font-size: {t['pie']}pt; font-weight: 600; }}
     #aviso {{ background: {c['aviso_fondo']}; color: {c['aviso']}; border-radius: 12px; padding: 8px 12px; }}
-    #vista_previa_valor {{ color: {a}; font-weight: 600; }}
+    #vista_previa_valor {{ color: {at}; font-weight: 600; }}
     #grupo_selector {{ color: {c['secundario']}; font-size: {t['pie']}pt; font-weight: 700; padding: 10px 6px 2px 6px; }}
     #logo {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}"; font-size: {t['medio']}pt;
              font-weight: 700; }}
@@ -78,7 +79,8 @@ def hoja():
     QPushButton#boton_principal:hover {{ background: {acento_claro}; }}
     QPushButton#boton_principal:disabled {{ background: {c['relleno']}; color: {c['tenue']}; border-color: transparent; }}
     QPushButton#boton_peligro {{ color: {c['error']}; }}
-    QPushButton#boton_plano {{ background: transparent; border: none; color: {a}; font-weight: 600; padding: 6px 10px; }}
+    QPushButton#boton_plano {{ background: transparent; border: none; color: {at}; font-weight: 600; padding: 6px 10px; }}
+    QPushButton#boton_plano:disabled {{ color: {c['tenue']}; }}
     QPushButton#boton_plano:hover {{ background: {tokens.rgba(a, 0.10)}; }}
     QPushButton#boton_icono {{ background: transparent; border: none; padding: 6px; border-radius: 14px; min-height: 0; }}
     QPushButton#boton_icono:hover {{ background: {c['hover']}; }}
@@ -125,7 +127,7 @@ def hoja():
     #superpuesto {{ background: rgba(0,0,0,0.38); color: white; font-family: "{tokens.FUENTE_TITULOS}";
                     font-size: 64pt; font-weight: 700; border-radius: 40px; padding: 6px 40px;
                     border: 1px solid rgba(255,255,255,0.5); }}
-    #puntos_muestras {{ color: {a}; font-size: 18pt; letter-spacing: 4px; }}
+    #puntos_muestras {{ color: {at}; font-size: 18pt; letter-spacing: 4px; }}
     #indicador_mano {{ border-radius: 12px; padding: 4px 10px; font-weight: 600; }}
     #muestra_color {{ border-radius: 15px; padding: 0; }}
     """

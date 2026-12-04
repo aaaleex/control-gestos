@@ -6,7 +6,7 @@ Mantiene las mismas señales y funciones que la página anterior (main.py las us
 """
 import time
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
 from nucleo import acciones
@@ -141,11 +141,17 @@ class PantallaInicio(QWidget):
         escalonar([self.panel_estado, self.panel_ahora, self.panel_reciente, self.panel_activos])
 
     def resizeEvent(self, e):
-        """La cámara, lo más grande posible en 4:3 dejando sitio a «Gestos activos»."""
         super().resizeEvent(e)
+        self._ajustar_camara()
+
+    def _ajustar_camara(self):
+        """La cámara, lo más grande posible en 4:3 dejando sitio a todo «Gestos activos»
+        (su alto depende de cuántos gestos haya: cada uno ocupa dos líneas)."""
         ancho = self.camara.width()
-        disponible = self.height() - 150   # cabecera y márgenes
-        self.camara.setFixedHeight(max(240, min(round(ancho * 3 / 4), disponible - 130)))
+        arriba = self.camara.mapTo(self, QPoint(0, 0)).y()   # donde empieza la cámara
+        disponible = self.height() - arriba - 28              # menos el margen de abajo
+        activos = max(130, self.panel_activos.sizeHint().height() + 6)
+        self.camara.setFixedHeight(max(240, min(round(ancho * 3 / 4), disponible - activos)))
 
     def aplicar_tema(self):
         self._pintar_estado()
@@ -245,8 +251,15 @@ class PantallaInicio(QWidget):
             self.filas_activos.append(vacio)
         for i, g in enumerate(activos[:MAX_ACTIVOS]):
             icono = QLabel()
-            icono.setPixmap(pixmap(icono_de_gesto(g), TEMA.acento, 18))
-            texto = TextoRecortado(f"{nombre_gesto(g)}  →  {nombre_accion(g['accion'])}")
+            icono.setPixmap(pixmap(icono_de_gesto(g), TEMA.acento, 20))
+            icono.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+            # Gesto arriba y lo que hace debajo: en una sola línea las dos cosas se cortaban
+            texto = QWidget()
+            lineas = QVBoxLayout(texto)
+            lineas.setContentsMargins(0, 0, 0, 4)
+            lineas.setSpacing(0)
+            lineas.addWidget(TextoRecortado(nombre_gesto(g), objectName="nombre_fila"))
+            lineas.addWidget(TextoRecortado(nombre_accion(g["accion"]), objectName="secundario"))
             fila, col = i // 2, (i % 2) * 2
             self.rejilla_activos.addWidget(icono, fila, col)
             self.rejilla_activos.addWidget(texto, fila, col + 1)
@@ -256,6 +269,8 @@ class PantallaInicio(QWidget):
             mas = QLabel(tr("y {n} más…", n=n - MAX_ACTIVOS), objectName="tenue")
             self.rejilla_activos.addWidget(mas, MAX_ACTIVOS // 2, 1)
             self.filas_activos.append(mas)
+        # Cuando la rejilla ya tenga su tamaño nuevo, se recoloca la cámara
+        QTimer.singleShot(0, self._ajustar_camara)
         self.texto_activos.setText(tr("Ningún gesto activo") if n == 0 else (tr("1 gesto activo") if n == 1 else tr("{n} gestos activos", n=n)))
         self._pintar_estado()
 

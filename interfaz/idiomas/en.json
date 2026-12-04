@@ -786,5 +786,7 @@
  "{atajo} para mostrarla u ocultarla": "{atajo} to show or hide it",
  "Área automática (según el margen).": "Automatic area (based on the margin).",
  "Área calibrada: del {x0} al {x1} de ancho y del {y0} al {y1} de alto de la cámara.": "Calibrated area: from {x0} to {x1} of the camera's width and from {y0} to {y1} of its height.",
- "Área de la cámara calibrada": "Camera area calibrated"
+ "Área de la cámara calibrada": "Camera area calibrated",
+ "Todavía no hay datos: aparecerán al usar tus gestos.": "No data yet: it will appear as you use your gestures.",
+ "Todavía no tienes acciones propias": "You don't have any actions of your own yet"
 }

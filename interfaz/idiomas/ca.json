@@ -786,5 +786,7 @@
  "{atajo} para mostrarla u ocultarla": "{atajo} per mostrar-la o amagar-la",
  "Área automática (según el margen).": "Àrea automàtica (segons el marge).",
  "Área calibrada: del {x0} al {x1} de ancho y del {y0} al {y1} de alto de la cámara.": "Àrea calibrada: del {x0} al {x1} d'amplada i del {y0} al {y1} d'alçada de la càmera.",
- "Área de la cámara calibrada": "Àrea de la càmera calibrada"
+ "Área de la cámara calibrada": "Àrea de la càmera calibrada",
+ "Todavía no hay datos: aparecerán al usar tus gestos.": "Encara no hi ha dades: apareixeran quan facis servir els gestos.",
+ "Todavía no tienes acciones propias": "Encara no tens accions pròpies"
 }

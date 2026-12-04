@@ -66,7 +66,7 @@ PALETA_POR_DEFECTO = "Océano"
 # Tuplas (r, g, b, alfa 0-255) para lo que se pinta a mano; textos "rgba()" para la hoja de estilos.
 MODOS = {
     "claro": {
-        "texto": "#1d1d1f", "secundario": "#55555e", "tenue": "#7c7c85",
+        "texto": "#1d1d1f", "secundario": "#55555e", "tenue": "#696972",
         # Velo sobre el cristal de Windows (más opaco = se ve menos lo de detrás)
         "velo": (246, 248, 252, 150),
         "panel_arriba": (255, 255, 255, 205), "panel_abajo": (255, 255, 255, 160),
@@ -83,12 +83,12 @@ MODOS = {
         "exito": "#1a7f34",
     },
     "oscuro": {
-        "texto": "#f5f5f7", "secundario": "#c4c4cd", "tenue": "#a2a2ad",
-        "velo": (16, 18, 26, 200),
-        "panel_arriba": (255, 255, 255, 36), "panel_abajo": (255, 255, 255, 16),
+        "texto": "#f5f5f7", "secundario": "#d4d4dc", "tenue": "#cbcbd4",
+        "velo": (16, 18, 26, 222),
+        "panel_arriba": (255, 255, 255, 26), "panel_abajo": (255, 255, 255, 12),
         "borde_luz": (255, 255, 255, 120), "borde_tenue": (255, 255, 255, 22),
         "borde_calido": (255, 200, 170, 80), "linea_interior": (255, 255, 255, 26),
-        "sombra": (0, 0, 0, 150), "reflejo": 46, "manchas": 55,
+        "sombra": (0, 0, 0, 150), "reflejo": 34, "manchas": 42,
         "relleno": "rgba(118, 118, 128, 0.24)", "relleno_foco": "rgba(118, 118, 128, 0.34)",
         "separador": "rgba(255, 255, 255, 0.09)", "hover": "rgba(255, 255, 255, 0.06)",
         "control_apagado": "#4a4a50", "carril": "rgba(120, 120, 128, 0.36)",
@@ -164,6 +164,25 @@ def contraste(color1, color2):
 def texto_sobre(color):
     """Blanco o casi negro, el que mejor se lea sobre ese color."""
     return "#0b0d12" if contraste(color, "#0b0d12") > contraste(color, "#ffffff") else "#ffffff"
+
+
+# Superficies de panel más claras medidas en capturas reales (con las manchas de color y un
+# escritorio claro detrás): el texto debe leerse también sobre ellas
+SUPERFICIES_MEDIDAS = {"claro": ("#ffffff", "#e9f6fd"), "oscuro": ("#4a576c",)}
+
+
+def legible(color, modo, minimo=4.5):
+    """`color` ajustado (oscurecido en claro, aclarado en oscuro) hasta que se lea como texto
+    sobre cualquier panel de ese modo. Lo usan enlaces, etiquetas y lo activo, en el color
+    principal: el de la paleta (o el elegido) suele quedarse corto sobre el cristal."""
+    fondos = (superficie_panel(modo),) + SUPERFICIES_MEDIDAS.get(modo, ())
+    ajustar = oscurecer if modo == "claro" else aclarar
+    resultado = color
+    for paso in range(1, 21):
+        if min(contraste(resultado, f) for f in fondos) >= minimo:
+            break
+        resultado = ajustar(color, paso * 0.05)
+    return resultado
 
 
 def superficie_panel(modo):

@@ -61,6 +61,11 @@ class EstadoTema:
         return tokens.colores(self.modo)
 
     @property
+    def acento_texto(self):
+        """El color principal, ajustado para leerse como texto (enlaces, etiquetas, lo activo)."""
+        return tokens.legible(self.acento, self.modo)
+
+    @property
     def claro(self):
         return self.modo == "claro"
 

@@ -15,7 +15,19 @@ def test_texto_legible_sobre_cristal(modo):
     fondo = tokens.superficie_panel(modo)
     assert tokens.contraste(c["texto"], fondo) >= 7
     assert tokens.contraste(c["secundario"], fondo) >= 4.5
-    assert tokens.contraste(c["tenue"], fondo) >= 3   # solo para textos de apoyo grandes o pies
+    # El tenue también va en textos pequeños (subtítulos de las tarjetas): AA también
+    for superficie in (fondo,) + tokens.SUPERFICIES_MEDIDAS[modo]:
+        assert tokens.contraste(c["secundario"], superficie) >= 4.5
+        assert tokens.contraste(c["tenue"], superficie) >= 4.5
+
+
+@pytest.mark.parametrize("modo", MODOS)
+@pytest.mark.parametrize("nombre", tokens.PALETAS)
+def test_color_principal_como_texto_se_lee(modo, nombre):
+    """Enlaces, etiquetas y lo activo en el color principal: 4.5 con cualquier paleta."""
+    color = tokens.legible(tokens.paleta(nombre)["acento"], modo)
+    for superficie in (tokens.superficie_panel(modo),) + tokens.SUPERFICIES_MEDIDAS[modo]:
+        assert tokens.contraste(color, superficie) >= 4.5
 
 
 @pytest.mark.parametrize("modo", MODOS)

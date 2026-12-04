@@ -59,7 +59,7 @@ class BarrasHorizontales(_Grafico):
         c = TEMA.c
         if not self.datos:
             p.setPen(QColor(c["secundario"]))
-            p.drawText(QRectF(self.rect()), Qt.AlignCenter, tr("Todavía no hay datos."))
+            p.drawText(QRectF(self.rect()), Qt.AlignCenter, tr("Todavía no hay datos: aparecerán al usar tus gestos."))
             return
         maximo = max(d[1] for d in self.datos) or 1
         ancho_nombre = min(170, self.width() * 0.38)
@@ -107,7 +107,7 @@ class BarrasVerticales(_Grafico):
         n = len(self.datos)
         if not n or not any(d[1] for d in self.datos):
             p.setPen(QColor(c["secundario"]))
-            p.drawText(QRectF(self.rect()), Qt.AlignCenter, tr("Todavía no hay datos."))
+            p.drawText(QRectF(self.rect()), Qt.AlignCenter, tr("Todavía no hay datos: aparecerán al usar tus gestos."))
             return
         maximo = max(d[1] for d in self.datos) or 1
         alto_etiqueta = 18

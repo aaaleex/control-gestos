@@ -274,12 +274,17 @@ class EditorAccion(QWidget):
         self.grupo = QLabel(objectName="chip")
         self.boton_cambiar = Boton(tr("Cambiar…"), None)
         self.boton_cambiar.setCursor(Qt.PointingHandCursor)
+        # Nombre de la acción y «Cambiar…» en una fila; debajo, su grupo (etiqueta) y qué hace.
+        # (Antes el grupo iba en la misma fila y el nombre se partía en tres líneas)
         fila_actual.addWidget(self.actual, stretch=1)
-        fila_actual.addWidget(self.grupo)
-        fila_actual.addWidget(self.boton_cambiar)
+        fila_actual.addWidget(self.boton_cambiar, alignment=Qt.AlignTop)
         capa.addLayout(fila_actual)
+        fila_descripcion = QHBoxLayout()
+        fila_descripcion.setSpacing(8)
         self.descripcion = QLabel(objectName="secundario", wordWrap=True)
-        capa.addWidget(self.descripcion)
+        fila_descripcion.addWidget(self.grupo, alignment=Qt.AlignTop)
+        fila_descripcion.addWidget(self.descripcion, stretch=1)
+        capa.addLayout(fila_descripcion)
 
         # Valor de la acción
         self.fila_valor = QWidget()
