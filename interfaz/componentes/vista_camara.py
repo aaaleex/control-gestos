@@ -28,6 +28,7 @@ from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.esqueleto import color_mano, pintar_anillo, pintar_esqueletos
 from motor.seguimiento import Interpolador
 from interfaz.tema import tokens
+from interfaz.idioma import tr
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
 
@@ -87,6 +88,12 @@ class VistaCamara(QWidget):
         self.texto_grande = ""
         self.escala_texto = 1.0
         self.gesto = None           # (texto, icono, progreso)
+        # Cargando: desde que se enciende hasta la primera imagen (brillo que recorre el recuadro)
+        self.cargando = False
+        self._fase_carga = 0.0
+        self._reloj_carga = QTimer(self)
+        self._reloj_carga.setInterval(33)
+        self._reloj_carga.timeout.connect(self._avanzar_carga)
         self.setMinimumSize(*minimo)
         # "Ignored": el tamaño de la imagen no empuja al de la ventana (evita que crezca sola)
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
@@ -102,6 +109,8 @@ class VistaCamara(QWidget):
     # ---------- Datos ----------
 
     def mostrar(self, imagen):
+        if self.cargando:
+            self._terminar_carga()
         self.ultima_imagen = imagen
         self._escalada = None
         ahora = time.monotonic()
@@ -149,7 +158,26 @@ class VistaCamara(QWidget):
         self.escala_texto = valor
         self.update()
 
+    def empezar_carga(self):
+        """La cámara se está encendiendo: estado de carga hasta que llegue la primera imagen."""
+        if self.ultima_imagen is not None:
+            return
+        self.cargando = True
+        self._fase_carga = 0.0
+        if TEMA.animaciones:
+            self._reloj_carga.start()
+        self.update()
+
+    def _terminar_carga(self):
+        self.cargando = False
+        self._reloj_carga.stop()
+
+    def _avanzar_carga(self):
+        self._fase_carga = (self._fase_carga + 0.022) % 1.0
+        self.update()
+
     def apagar(self):
+        self._terminar_carga()
         self.ultima_imagen = None
         self._escalada = None
         self.interpolador.vaciar()
@@ -201,7 +229,9 @@ class VistaCamara(QWidget):
         forma.addRoundedRect(r, self.radio, self.radio)
         if self.ultima_imagen is None or self.texto_grande:
             p.setClipPath(forma)
-        if self.ultima_imagen is None:
+        if self.ultima_imagen is None and self.cargando:
+            self._pintar_cargando(p, r)
+        elif self.ultima_imagen is None:
             self._pintar_apagada(p, r)
             if self.con_capsula and self.gesto:   # imagen oculta en Apariencia: la cápsula sí
                 self._pintar_capsula(p, None)
@@ -247,6 +277,25 @@ class VistaCamara(QWidget):
         p.setClipPath(forma)
         p.drawPixmap(destino.topLeft(), self._escalada)
         p.restore()
+
+    def _pintar_cargando(self, p, r):
+        """Esqueleto de carga: el recuadro con un brillo suave que lo recorre y el texto."""
+        base = QColor(TEMA.c["camara"])
+        p.fillRect(r, base.lighter(125))
+        if TEMA.animaciones:
+            x = r.left() - r.width() * 0.5 + self._fase_carga * r.width() * 2.0
+            brillo = QLinearGradient(QPointF(x - r.width() * 0.3, 0), QPointF(x + r.width() * 0.3, 0))
+            brillo.setColorAt(0, QColor(255, 255, 255, 0))
+            brillo.setColorAt(0.5, QColor(255, 255, 255, 38))
+            brillo.setColorAt(1, QColor(255, 255, 255, 0))
+            p.fillRect(r, brillo)
+        icono = pixmap("camera", "#c2c2cc", 44, grosor=1.6)
+        p.drawPixmap(QPointF(r.center().x() - 22, r.center().y() - 40), icono)
+        p.setPen(QColor("#d0d0d8"))
+        fuente = QFont(self.font())
+        fuente.setPointSizeF(tokens.TAMANO["medio"])
+        p.setFont(fuente)
+        p.drawText(QRectF(r.left(), r.center().y() + 14, r.width(), 30), Qt.AlignCenter, tr("Iniciando cámara…"))
 
     def _pintar_apagada(self, p, r):
         g = QLinearGradient(r.topLeft(), r.bottomRight())

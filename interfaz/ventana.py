@@ -49,6 +49,11 @@ SECCIONES = [
 ORDEN_ANTIGUO = ["inicio", "gestos", "crear", "acciones", "pantalla", "apariencia", "ajustes"]
 
 
+# Ctrl+1…9 (en el orden de la barra lateral)
+ATAJOS_PAGINAS = ["inicio", "gestos", "crear", "acciones", "practica", "estadisticas", "pantalla", "apariencia",
+                  "ajustes"]
+
+
 class VentanaPrincipal(VentanaCristal):
     cerrada_a_bandeja = Signal()
     pedir_salir = Signal()
@@ -79,6 +84,12 @@ class VentanaPrincipal(VentanaCristal):
         self.boton_buscar.setToolTip(tr("Buscar pantallas, gestos, ajustes u órdenes (Ctrl+K)"))
         self.titleBar.izquierda.addWidget(self.boton_buscar)
         self.titleBar.izquierda.addStretch(1)
+        # Estado (cámara y fps, modo pantalla, captura): a la derecha, junto a los botones de ventana
+        from interfaz.componentes.barra_estado import BarraEstado
+        self.estado = BarraEstado()
+        self.estado.ir_a.connect(self.ir_a)
+        barra_titulo = self.titleBar.hBoxLayout
+        barra_titulo.insertWidget(barra_titulo.indexOf(self.titleBar.minBtn), self.estado)
 
         fila = QHBoxLayout()
         fila.setContentsMargins(10, 0, 4, 10)
@@ -132,6 +143,12 @@ class VentanaPrincipal(VentanaCristal):
         self.boton_buscar.clicked.connect(self.paleta.abrir)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.paleta.abrir, context=Qt.WindowShortcut)
         QShortcut(QKeySequence("Ctrl+Z"), self, activated=self._ctrl_z, context=Qt.WindowShortcut)
+        # Ctrl+1…9: ir a cada página, en el orden de la barra lateral
+        for numero, clave in enumerate(ATAJOS_PAGINAS, start=1):
+            if clave in self.paginas:
+                QShortcut(QKeySequence(f"Ctrl+{numero}"), self, activated=lambda c=clave: self.ir_a(c),
+                          context=Qt.WindowShortcut)
+                self.barra.menu.atajos[clave] = f"Ctrl+{numero}"
         TEMA.registrar(self)
 
     def _ctrl_z(self):

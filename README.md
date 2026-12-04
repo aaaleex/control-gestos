@@ -382,6 +382,14 @@ querer). Todo se guarda **solo en tu PC** y se puede borrar.
 | `Ctrl+K` (o **Buscar** arriba) | **Paleta de comandos**: busca cualquier pantalla, gesto, ajuste u orden (sin tildes, con iniciales: «mp» → Modo pantalla) |
 | `Ctrl+Alt+H` (global) | **Chuleta**: todos tus gestos activos y lo que hacen; pincha uno para editarlo |
 | `Ctrl+Alt+Z` (global) o `Ctrl+Z` | **Deshacer** la última acción reversible (volumen, canciones, pestañas, zoom, scroll, minimizar/maximizar…). Las repeticiones se deshacen juntas |
+| `Ctrl+1` … `Ctrl+9` | Ir a cada página, en el orden de la barra lateral (el tooltip de cada entrada muestra su atajo) |
+
+**Barra de estado** (arriba a la derecha): el estado de la cámara (**apagada**, **iniciando…**,
+los **fps** reales o **problema con la cámara**), **Modo pantalla** cuando está activo y **Captura en
+memoria** mientras la mano de cristal captura lo de detrás. Cada indicador lleva icono y texto, y
+al pulsarlo lleva a donde se cambia. Mientras la cámara arranca, el recuadro de Inicio muestra un
+estado de carga en lugar de quedarse en negro. La ventana y la barra de tareas usan el icono del
+programa (con el color principal).
 
 ### Apariencia
 
@@ -576,6 +584,10 @@ La interfaz se dibuja en la CPU (Qt) y el cristal de la ventana lo compone Windo
 | Sin fondo animado | <1 % |
 | Inicio con la cámara a 30 fps | ~30–45 % (la versión anterior: ~100 %) |
 | Minimizada o en la bandeja | <1 % |
+
+Medido de nuevo tras el rediseño (fase D, `medir_consumo --segundos 6`): ventana a la vista
+**0,9 %** (0,2 % sin fondo animado), Inicio con la cámara simulada a 30 fps **~10 %**. La vista
+previa del editor Liquid Glass solo se anima mientras se ve.
 
 Procesado de cada fotograma sin contar MediaPipe (`python -m herramientas.medir_procesado`, 4
 movimientos y 2 poses personalizadas): ~0,35 ms de media con una mano y ~0,5 ms con dos

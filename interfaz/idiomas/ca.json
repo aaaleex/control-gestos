@@ -868,5 +868,18 @@
  "Sombra": "Ombra",
  "Luz interior": "Llum interior",
  "Retardo al moverse": "Retard en moure's",
- "Estiramiento": "Estirament"
+ "Estiramiento": "Estirament",
+ "{n} fps": "{n} fps",
+ "Cámara activa": "Càmera activa",
+ "Reconocimiento activo. Pulsa para ver el diagnóstico.": "Reconeixement actiu. Prem per veure el diagnòstic.",
+ "Iniciando cámara…": "Iniciant la càmera…",
+ "Encendiendo la cámara y cargando el modelo de la mano.": "Encenent la càmera i carregant el model de la mà.",
+ "Problema con la cámara": "Problema amb la càmera",
+ "Pulsa para ver qué pasa y cómo arreglarlo.": "Prem per veure què passa i com arreglar-ho.",
+ "Cámara apagada": "Càmera apagada",
+ "El reconocimiento está apagado. Actívalo en Inicio.": "El reconeixement està apagat. Activa'l a Inici.",
+ "El modo pantalla está activo: la mano mueve el ratón.": "El mode pantalla està actiu: la mà mou el ratolí.",
+ "Captura en memoria": "Captura en memòria",
+ "La mano de cristal está capturando el recuadro de detrás de la mano para la refracción. Solo en memoria: nunca se guarda ni se envía. Pulsa para desactivarla en Ajustes.": "La mà de vidre està capturant el requadre de darrere de la mà per a la refracció. Només en memòria: mai no es desa ni s'envia. Prem per desactivar-la a Configuració.",
+ "Estado de la cámara: {t}": "Estat de la càmera: {t}"
 }

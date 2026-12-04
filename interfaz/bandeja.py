@@ -57,6 +57,14 @@ def crear_icono(color):
     return QIcon(crear_imagen(color))
 
 
+def icono_aplicacion(color):
+    """Icono de la ventana y de la barra de tareas, en varios tamaños (nítido con cualquier escalado)."""
+    icono = QIcon()
+    for lado in (16, 20, 24, 32, 40, 48, 64, 128, 256):
+        icono.addPixmap(crear_imagen(color, lado))
+    return icono
+
+
 class MenuCristal(QMenu):
     """Menú emergente con acrílico de Windows detrás y esquinas redondeadas."""
 

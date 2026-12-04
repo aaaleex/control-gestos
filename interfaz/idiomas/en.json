@@ -868,5 +868,18 @@
  "Sombra": "Shadow",
  "Luz interior": "Inner light",
  "Retardo al moverse": "Lag when moving",
- "Estiramiento": "Stretch"
+ "Estiramiento": "Stretch",
+ "{n} fps": "{n} fps",
+ "Cámara activa": "Camera on",
+ "Reconocimiento activo. Pulsa para ver el diagnóstico.": "Recognition on. Click to see diagnostics.",
+ "Iniciando cámara…": "Starting camera…",
+ "Encendiendo la cámara y cargando el modelo de la mano.": "Turning on the camera and loading the hand model.",
+ "Problema con la cámara": "Camera problem",
+ "Pulsa para ver qué pasa y cómo arreglarlo.": "Click to see what's wrong and how to fix it.",
+ "Cámara apagada": "Camera off",
+ "El reconocimiento está apagado. Actívalo en Inicio.": "Recognition is off. Turn it on in Home.",
+ "El modo pantalla está activo: la mano mueve el ratón.": "Screen mode is on: your hand moves the mouse.",
+ "Captura en memoria": "Capture in memory",
+ "La mano de cristal está capturando el recuadro de detrás de la mano para la refracción. Solo en memoria: nunca se guarda ni se envía. Pulsa para desactivarla en Ajustes.": "The glass hand is capturing the area behind your hand for refraction. Memory only: never saved or sent. Click to turn it off in Settings.",
+ "Estado de la cámara: {t}": "Camera status: {t}"
 }

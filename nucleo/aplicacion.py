@@ -148,6 +148,11 @@ class Aplicacion(QObject):
         # Panel de diagnóstico (Ajustes): cifras cada segundo; con la cámara apagada, vacío
         ajustes = self.ventana.ajustes
         h.diagnostico.connect(lambda datos: ajustes.mostrar_diagnostico(datos, self.hilo.resolucion_real))
+        # Barra de estado de la ventana: cámara y fps, modo pantalla y captura del escritorio
+        estado = self.ventana.estado
+        h.diagnostico.connect(lambda datos: estado.poner_fps(datos["fps"]) if datos else None)
+        h.camara_encendida.connect(lambda encendida: estado.poner_camara("activa" if encendida else "apagada"))
+        h.error.connect(lambda _texto: estado.poner_camara("error"))
         h.camara_encendida.connect(lambda encendida: encendida or ajustes.mostrar_diagnostico(None))
         # Práctica y tutorial
         practica, tutorial = self.ventana.practica, self.ventana.tutorial
@@ -212,6 +217,7 @@ class Aplicacion(QObject):
         self.modo.pellizco_calibrado.connect(v.modo_pantalla.mostrar_pellizco)
         v.apariencia.mano_cambiada.connect(self.modo.opciones_cambiadas)
         self.modo.cambiado.connect(self.al_cambiar_modo)
+        self.modo.superposicion.captura_cambiada.connect(v.estado.poner_captura)
         self.modo.pedir_camara.connect(self.camara_para_modo)
 
         v.apariencia.cambiado.connect(guardar)
@@ -316,7 +322,11 @@ class Aplicacion(QObject):
             return
         # a partir de ahora la cámara la controla el usuario
         self.camara_prestada.clear()
-        self.hilo.activar(not self.hilo.esta_activo())
+        encender = not self.hilo.esta_activo()
+        if encender:
+            self.ventana.estado.poner_camara("iniciando")
+            self.inicio.camara.empezar_carga()
+        self.hilo.activar(encender)
 
     def al_cambiar_estado(self, activo):
         if activo:
@@ -330,6 +340,11 @@ class Aplicacion(QObject):
         return self.ventana.sin_acciones() or self.modo.activo
 
     def actualizar_bandeja(self):
+        # El icono de la ventana lleva el color principal (como el de la bandeja)
+        from interfaz.bandeja import icono_aplicacion
+        if getattr(self, "_color_icono", None) != TEMA.acento:
+            self._color_icono = TEMA.acento
+            self.app.setWindowIcon(icono_aplicacion(TEMA.acento))
         if not self.hilo.esta_activo():
             self.bandeja.poner_estado("apagado")
         else:
@@ -528,6 +543,7 @@ class Aplicacion(QObject):
 
     def al_cambiar_modo(self, activo):
         self.ventana.modo_pantalla.mostrar_activo(activo)
+        self.ventana.estado.poner_modo(activo)
         self.actualizar_bandeja()
         log.info("Modo pantalla %s", "ACTIVADO" if activo else "desactivado")
 

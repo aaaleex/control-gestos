@@ -47,6 +47,7 @@ MARGEN_SUCIO = 24           # píxeles de más al repintar el recuadro de la man
 
 class Superposicion(QWidget):
     """Ventana a pantalla completa, siempre encima, que deja pasar el ratón."""
+    captura_cambiada = Signal(bool)   # la captura del escritorio empieza o termina (para avisar)
 
     def __init__(self, config):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
@@ -105,6 +106,7 @@ class Superposicion(QWidget):
         self.usando_gpu = False
         self._liquido = {}
         self._ultimo_paso = None
+        self._avisar_captura()
         self.interpolador.vaciar()
         self.estela.vaciar()
         self.recorte = None
@@ -218,6 +220,7 @@ class Superposicion(QWidget):
         if quiere and self.gpu.capturando != material["captura"]:
             self.gpu.poner_captura(material["captura"])
         self.usando_gpu = quiere
+        self._avisar_captura()
         if quiere:
             from interfaz.tema.fondo_pantalla import color_fondo
             fondo = color_fondo() if material["origen"] == "adaptativo" else None
@@ -225,6 +228,12 @@ class Superposicion(QWidget):
             opacidades = [op["opacidad"] * opacidad_final(e["opacidad"], e.get("confianza", 1.0))
                           for _, e in self._manos]
             self.gpu.pintar([(e["mano"], pts) for pts, e in self._manos], material, self.calidad, tinte, opacidades)
+
+    def _avisar_captura(self):
+        capturando = bool(self.gpu is not None and self.gpu.capturando)
+        if capturando != getattr(self, "_capturando_avisado", False):
+            self._capturando_avisado = capturando
+            self.captura_cambiada.emit(capturando)
 
     # ---------- Pintar ----------
 

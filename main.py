@@ -17,6 +17,13 @@ from sistema import instancia
 
 
 def main():
+    if sys.platform == "win32":
+        # Identidad propia en la barra de tareas: así Windows usa el icono del programa y no el de Python
+        import ctypes
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("control-gestos")
+        except (AttributeError, OSError):
+            pass
     app = QApplication(sys.argv)
     app.setApplicationName("control-gestos")
     app.setQuitOnLastWindowClosed(False)  # cerrar la ventana no cierra el programa

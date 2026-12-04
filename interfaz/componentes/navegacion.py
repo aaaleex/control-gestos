@@ -27,6 +27,7 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
     def __init__(self, entradas, acciones=(), padre=None):
         super().__init__(padre)
         self.entradas = [dict(clave=c, icono=i, texto=t, abajo=a) for c, i, t, a in entradas]
+        self.atajos = {}   # clave -> "Ctrl+2" (lo pone la ventana)
         self.acciones = set(acciones)  # claves que emiten `accion` en lugar de cambiar de sección
         self.activa = 0
         self.foco = 0            # entrada con el foco del teclado
@@ -119,8 +120,14 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
         i = self._indice_en(e.position())
         if i != self.encima:
             self.encima = i
-            self.setToolTip(tr(self.entradas[i]["texto"]) if i >= 0 else "")
+            self.setToolTip(self._ayuda(i) if i >= 0 else "")
             self.update()
+
+    def _ayuda(self, i):
+        """Tooltip de una entrada: su nombre y, si tiene, su atajo (Ctrl+1…9)."""
+        texto = tr(self.entradas[i]["texto"])
+        atajo = self.atajos.get(self.entradas[i]["clave"])
+        return f"{texto}  ·  {atajo}" if atajo else texto
 
     def leaveEvent(self, e):
         self.encima = -1

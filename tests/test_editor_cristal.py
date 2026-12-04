@@ -83,3 +83,26 @@ def test_columnas_no_cortan_paneles_anchos(app):
     columnas.resize(1600, 600)
     columnas._colocar(forzar=True)
     assert columnas.dos is True
+
+
+# ---------- Barra de estado ----------
+
+def test_barra_de_estado(app):
+    from interfaz.componentes.barra_estado import BarraEstado, estado_camara
+    assert estado_camara("apagada")[0] == "camera-off"
+    assert estado_camara("activa", 29.6)[1] == "30 fps"
+    assert estado_camara("error")[0] == "triangle-alert"
+    barra = BarraEstado()
+    barra.poner_camara("iniciando")
+    assert "…" in barra.chip_camara.text()
+    barra.poner_fps(30)                       # aún no está activa: no cambia
+    assert "…" in barra.chip_camara.text()
+    barra.poner_camara("activa")
+    barra.poner_fps(24.2)
+    assert barra.chip_camara.text().strip() == "24 fps"   # (el botón añade un espacio junto al icono)
+    barra.poner_captura(True)
+    assert not barra.chip_captura.isHidden()
+    destinos = []
+    barra.ir_a.connect(destinos.append)
+    barra.chip_captura.click()
+    assert destinos == ["ajustes"]

@@ -98,6 +98,8 @@ class Boton(_ConFocoDeTeclado, QPushButton):
                 color = TEMA.acento
             elif nombre == "boton_peligro":
                 color = TEMA.c["error"]
+            elif nombre == "chip_estado":
+                color = TEMA.c["secundario"]
             else:
                 color = TEMA.c["texto"]
             self.setIcon(icono(self.icono_nombre, color, 18))

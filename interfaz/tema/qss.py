@@ -82,6 +82,9 @@ def hoja():
     QPushButton#boton_plano {{ background: transparent; border: none; color: {at}; font-weight: 600; padding: 6px 10px; }}
     QPushButton#boton_plano:disabled {{ color: {c['tenue']}; }}
     QPushButton#boton_plano:hover {{ background: {tokens.rgba(a, 0.10)}; }}
+    QPushButton#chip_estado {{ background: transparent; border: none; color: {c['secundario']}; font-weight: 500;
+        padding: 4px 10px; border-radius: 14px; }}
+    QPushButton#chip_estado:hover {{ background: {tokens.rgba(c['texto'], 0.07)}; color: {c['texto']}; }}
     QPushButton#boton_icono {{ background: transparent; border: none; padding: 6px; border-radius: 14px; min-height: 0; }}
     QPushButton#boton_icono:hover {{ background: {c['hover']}; }}
     QPushButton#miniatura {{ background: {c['relleno']}; border: none; border-radius: 12px; padding: 0; }}
