@@ -48,6 +48,8 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 .nav ul a{text-decoration:none;color:var(--mute);font-size:15px;transition:color .25s ease}
 .nav ul a:hover{color:var(--bone)}
 .nav .btn{padding:11px 20px;font-size:14px}
+.nav-r{display:flex;gap:10px}.nav-don svg{color:#F472B6}
+@media (max-width:520px){.nav-don{display:none}}
 @media (max-width:880px){.nav ul{display:none}}
 </style>
 <nav class="nav" id="nav" aria-label="Principal">
@@ -60,7 +62,7 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
       <li><a href="#privacidad">Privacidad</a></li>
       <li><a href="https://github.com/aaaleex/control-gestos">GitHub</a></li>
     </ul>
-    <a class="btn btn-ver" href="#instalar">Descargar</a>
+    <div class="nav-r"><a class="btn btn-line nav-don" href="#apoyar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Apoyar</a><a class="btn btn-ver" href="#instalar">Descargar</a></div>
   </div>
 </nav>
 
@@ -73,6 +75,7 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 .hero-lead{margin-top:26px;max-width:600px;color:var(--mute);font-size:19px}
 .hero-lead b{color:var(--bone);font-weight:500}
 .hero .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:36px}
+.hero-don{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:15px;color:var(--mute);text-decoration:none;transition:color .2s ease}.hero-don svg{color:#F472B6}.hero-don:hover{color:var(--bone)}
 .meta{margin-top:22px;font:400 12px var(--mono);letter-spacing:.06em;color:var(--mute)}
 .stage{perspective:1800px;margin-top:clamp(56px,7vw,90px)}
 .screen{width:min(1180px,100%);margin:0 auto;padding:10px;border-radius:18px;background:#0F2A36;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 80px 140px -50px rgba(34,211,238,.45),0 40px 80px -40px rgba(0,0,0,.9);transform-origin:50% 0;will-change:transform}
@@ -133,6 +136,7 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
       <a class="btn btn-line" href="#prueba">Probarlo con tu cámara</a>
     </div>
     <p class="meta">WINDOWS 10 / 11 · GRATIS · CÓDIGO ABIERTO · v2.0</p>
+    <a class="hero-don" href="#apoyar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>¿Te gusta? Ayuda a que siga creciendo</a>
   </div>
   <div class="wrap stage">
     <div class="screen" role="img" aria-label="Escritorio de Windows: al cerrar la mano delante de la cámara, las ventanas se minimizan">
@@ -475,6 +479,50 @@ iniciar.bat</pre>
   </div>
 </section>
 
+<!-- APOYAR EL PROYECTO -->
+<style>
+.don{padding:0 0 clamp(110px,13vw,170px)}
+.don-card{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(36px,5vw,72px);border-radius:28px;
+  background:radial-gradient(ellipse 60% 90% at 100% 0%,rgba(244,114,182,.35),transparent 60%),radial-gradient(ellipse 70% 90% at 0% 100%,rgba(34,211,238,.28),transparent 60%),linear-gradient(135deg,#2A2A86,#14305F 55%,#0C2734);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 50px 100px -40px rgba(99,102,241,.6)}
+.don h2{font:600 clamp(36px,4.2vw,60px)/1.02 var(--sans);letter-spacing:-.04em}
+.don h2 i{color:#F9A8D4}
+.don-lead{margin-top:22px;color:#C9D4EC;font-size:18px;max-width:48ch}
+.don-goes{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:#E3E9F7}
+.don-goes li{display:flex;gap:12px;align-items:baseline}.don-goes li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#F472B6;transform:translateY(-2px)}
+.don-act{display:flex;flex-direction:column;gap:14px;align-items:stretch;padding:clamp(24px,3vw,36px);border-radius:20px;background:rgba(7,28,38,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.don-heart{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:#F472B6;color:#3B0A24;margin-bottom:6px}
+.don-heart svg{width:26px;height:26px}
+.don-act b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.don-act p{color:#B9C6E6;font-size:15px}
+.btn-don{justify-content:center;background:#F472B6;color:#2A0718;font-weight:600}.btn-don:hover{box-shadow:0 18px 50px -12px rgba(244,114,182,.7)}
+.don-act .btn-line{justify-content:center}
+.don-act small{font:400 12px var(--mono);letter-spacing:.04em;color:#9FB2DA;text-align:center}
+@media (max-width:900px){.don-card{grid-template-columns:1fr}}
+</style>
+<section class="don" id="apoyar">
+  <div class="wrap">
+    <div class="don-card rise">
+      <div>
+        <h2>Ayuda a que control-gestos <i>siga creciendo.</i></h2>
+        <p class="don-lead">El programa es gratis y de código abierto, y lo hago yo solo en mi tiempo libre. Si te es útil, una pequeña donación me ayuda a dedicarle más horas.</p>
+        <ul class="don-goes">
+          <li>Más gestos y un reconocimiento todavía más preciso.</li>
+          <li>Nuevas acciones y mejoras que pida la gente.</li>
+          <li>Mantenerlo gratis y sin anuncios dentro de la app.</li>
+        </ul>
+      </div>
+      <div class="don-act">
+        <span class="don-heart"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+        <b>Invítame a un café</b>
+        <p>Pones tú la cantidad. Se paga de forma segura con tarjeta o PayPal, sin crear cuenta.</p>
+        <a class="btn btn-don" data-donar href="#apoyar" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Donar</a>
+        <a class="btn btn-line" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>O dale una estrella en GitHub</a>
+        <small>CUALQUIER AYUDA CUENTA · GRACIAS ♥</small>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- PIE -->
 <style>
 .foot{padding:40px 0 48px;border-top:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse 60% 80% at 20% 100%,rgba(99,102,241,.28),transparent 70%),radial-gradient(ellipse 50% 70% at 85% 100%,rgba(34,211,238,.18),transparent 70%)}
@@ -487,7 +535,7 @@ iniciar.bat</pre>
 <footer class="foot">
   <div class="wrap">
     <div class="foot-big" aria-hidden="true">control-<i>gestos</i></div>
-    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
+    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar">Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
   </div>
 </footer>
 
@@ -511,6 +559,15 @@ const POSES={
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const TIPS=[4,8,12,16,20];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Enlace de donación: cámbialo solo aquí ----------
+const DONAR_URL='';
+document.querySelectorAll('[data-donar]').forEach(a=>{
+  if(DONAR_URL){a.href=DONAR_URL;return;}
+  // Sin enlace todavía: el botón avisa en lugar de no hacer nada
+  a.removeAttribute('target');a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.style.opacity='.6';a.style.cursor='default';
+  a.lastChild.textContent='Donaciones muy pronto';
+});
 
 // ---------- Nav sólida al bajar ----------
 const nav=document.getElementById('nav');
