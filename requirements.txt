@@ -6,6 +6,9 @@ PySide6==6.12.1
 PySideSix-Frameless-Window==0.8.2
 pynput==1.8.2
 pywin32==312
+# Captura del escritorio por DXGI para la refracción del cristal (MIT)
+dxcam==0.3.0
+comtypes==1.5.0
 pillow==13.0.0
 # Solo para desarrollo: pruebas y medir el consumo (herramientas/medir_consumo.py)
 pytest==9.2.0

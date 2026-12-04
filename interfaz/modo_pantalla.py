@@ -11,6 +11,11 @@ Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se rep
 frecuencia de la pantalla, pero solo el recuadro donde está la mano, y solo mientras se
 mueve. La mano de cristal (lo más caro de pintar) se vuelve a dibujar como mucho a 30 fps;
 entre medias se desplaza la imagen ya pintada.
+
+Mano de cristal líquido (calidad media y alta): la dibuja la GPU en una capa aparte
+(interfaz/cristal_gpu.py), justo debajo de esta ventana, con refracción del escritorio. En
+calidad baja, con transparencia reducida o si la GPU no puede, se usa el cristal de siempre.
+El cristal sigue a la mano con un retardo muy leve y se estira al moverla (motor/liquido.py).
 """
 import time
 
@@ -20,6 +25,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidg
 from pynput.mouse import Button
 from pynput.mouse import Controller as Raton
 
+from interfaz import cristal_gpu
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.esqueleto import opacidad_final
 from interfaz.componentes.formulario import CasillaInterruptor, pagina_con_scroll, seccion
@@ -29,7 +35,9 @@ from interfaz.tema.estado import TEMA
 from interfaz.puntero_pellizco import DURACION_ONDA, caja_puntero, pintar_hilo, pintar_puntero, radio_anillo
 from motor.modo_pantalla import ANCLA, CalibradorPellizco, ControlPuntero, distancia_puntas
 from motor.proyeccion import Calibrador, Estela, escala_uniforme, proyectar, zona_activa
+from motor.liquido import MovimientoLiquido, calidad_elegida
 from motor.seguimiento import Interpolador
+from nucleo import tema_cristal
 from sistema import pantallas
 from sistema.atajos import legible
 
@@ -63,6 +71,12 @@ class Superposicion(QWidget):
         self._recorrido = []      # estela
         self._cristal = {}        # mano -> (capa, caja, ancla, instante): mano de cristal ya pintada
         self._sucio_anterior = QRectF()
+        self.gpu = cristal_gpu.CapaCristalGPU() if cristal_gpu.disponible() else None
+        self.usando_gpu = False
+        self.calidad = "bajo"
+        self._liquido = {}        # mano -> MovimientoLiquido (retardo y estiramiento)
+        self._ultimo_paso = None
+        self._pantalla = None
         self._temporizador = QTimer(self)
         self._temporizador.setTimerType(Qt.PreciseTimer)
         self._temporizador.timeout.connect(self._paso)
@@ -70,10 +84,14 @@ class Superposicion(QWidget):
     # ---------- Mostrar y ocultar ----------
 
     def mostrar(self, pantalla):
+        self._pantalla = pantalla
         self.setGeometry(pantalla.geometry())
         if self.windowHandle() is not None:
             self.windowHandle().setScreen(pantalla)
         self.show()
+        # El cristal no debe verse a sí mismo (ni el puntero ni la píldora) en la captura
+        from sistema.captura_escritorio import excluir_de_captura
+        excluir_de_captura(self.winId())
         hz = pantalla.refreshRate() or 60
         self._temporizador.setInterval(max(4, int(1000 / max(30, min(hz, 240)))))
         self._despertar()
@@ -81,6 +99,11 @@ class Superposicion(QWidget):
     def ocultar(self):
         self.hide()
         self._temporizador.stop()
+        if self.gpu is not None:
+            self.gpu.ocultar()   # sin captura ni dibujo mientras está oculta
+        self.usando_gpu = False
+        self._liquido = {}
+        self._ultimo_paso = None
         self.interpolador.vaciar()
         self.estela.vaciar()
         self.recorte = None
@@ -124,6 +147,9 @@ class Superposicion(QWidget):
         zona, ancho, alto = zona_activa(op), self.width(), self.height()
         self._manos = [(proyectar(e["puntos"], zona, ancho, alto, e.get("aspecto", 16 / 9), op["tamano"],
                                   op["espejo"]), e) for e in self.interpolador.en(ahora)]
+        dt = ahora - self._ultimo_paso if self._ultimo_paso is not None else 0.0
+        self._ultimo_paso = ahora
+        self._actualizar_cristal(op, dt, ahora)
         # Estela de la punta del índice (sin animaciones, no hay estela)
         if op["estela"] and TEMA.animaciones and self._manos:
             punta = self._manos[0][0][8]
@@ -164,6 +190,41 @@ class Superposicion(QWidget):
                 and not self.calib_pellizco and not self.mensaje and not moviendo_puntero and not animando_pulso:
             self._temporizador.stop()
 
+    def _actualizar_cristal(self, op, dt, ahora):
+        """Retardo líquido de la mano de cristal y, en calidad media o alta, la capa por GPU."""
+        material = self.config["cristal"]["material"]
+        cristal = op["estilo"] == "cristal"
+        if cristal and material["retardo"] > 0 and TEMA.animaciones:
+            vistas = set()
+            for i, (pts, esqueleto) in enumerate(self._manos):
+                mano = esqueleto["mano"]
+                vistas.add(mano)
+                movimiento = self._liquido.setdefault(mano, MovimientoLiquido())
+                self._manos[i] = (movimiento.aplicar(pts, dt, material["retardo"], material["estiramiento"]),
+                                  esqueleto)
+            for mano in set(self._liquido) - vistas:
+                del self._liquido[mano]
+        if self.gpu is None:
+            self.usando_gpu, self.calidad = False, "bajo"
+            return
+        self.calidad = calidad_elegida(material["calidad"], self.gpu.calidad_auto, TEMA.reducida)
+        quiere = cristal and self.calidad != "bajo" and self.isVisible() and self._pantalla is not None
+        if quiere and not self.gpu.visible:
+            quiere = self.gpu.mostrar(self._pantalla, material["captura"])
+            self.raise_()   # el puntero y la píldora, por encima del cristal
+        elif not quiere and self.gpu.visible:
+            self.gpu.ocultar()
+        if quiere and self.gpu.capturando != material["captura"]:
+            self.gpu.poner_captura(material["captura"])
+        self.usando_gpu = quiere
+        if quiere:
+            from interfaz.tema.fondo_pantalla import color_fondo
+            fondo = color_fondo() if material["origen"] == "adaptativo" else None
+            tinte = tema_cristal.colores(material, TEMA.modo, ahora, fondo)["mano"]
+            opacidades = [op["opacidad"] * opacidad_final(e["opacidad"], e.get("confianza", 1.0))
+                          for _, e in self._manos]
+            self.gpu.pintar([(e["mano"], pts) for pts, e in self._manos], material, self.calidad, tinte, opacidades)
+
     # ---------- Pintar ----------
 
     def paintEvent(self, evento):
@@ -180,6 +241,8 @@ class Superposicion(QWidget):
             p.setOpacity(op["opacidad"] * opacidad_final(esqueleto["opacidad"], esqueleto.get("confianza", 1.0)))
             if op["estilo"] == "real" and self._pintar_recorte(p, pts, esqueleto):
                 continue
+            if op["estilo"] == "cristal" and self.usando_gpu:
+                continue   # la pinta la capa por GPU, justo debajo
             if op["estilo"] in ("cristal", "real"):
                 self._pintar_cristal(p, pts, esqueleto["mano"], color, op)
             else:
@@ -321,7 +384,11 @@ class Superposicion(QWidget):
             "scroll": "Scroll · sube o baja la mano",
             "pausa": "En pausa · abre la mano para seguir",
         }
-        return f"{tr(textos.get(self.estado if self.hay_mano else 'sin_mano', ''))}     " + tr("{atajo} para salir", atajo=atajo)
+        texto = f"{tr(textos.get(self.estado if self.hay_mano else 'sin_mano', ''))}     " + tr("{atajo} para salir", atajo=atajo)
+        if self.gpu is not None and self.gpu.capturando:
+            # Privacidad: se avisa siempre que se está capturando lo de detrás de la mano
+            texto += "     ◉ " + tr("Captura del escritorio activa (solo en memoria)")
+        return texto
 
     def _rect_pildora(self):
         fuente = QFont("Segoe UI Variable Text", 11, QFont.DemiBold)

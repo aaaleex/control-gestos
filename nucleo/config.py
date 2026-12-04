@@ -9,6 +9,8 @@ import json
 import shutil
 from pathlib import Path
 
+from nucleo import tema_cristal
+
 CARPETA = Path(__file__).resolve().parent.parent   # carpeta del proyecto
 RUTA_MODELO = CARPETA / "models" / "gesture_recognizer.task"
 CARPETA_DATOS = CARPETA / "datos"
@@ -179,6 +181,9 @@ POR_DEFECTO = {
         "retener": 0.3,           # segundos que se mantiene la mano al perderla (con fundido)
         "rechazar_saltos": True,  # descartar fotogramas con huesos de longitud imposible
     },
+    # Tema «Liquid Glass» de la mano de cristal, el puntero y el color de la interfaz
+    # (valores en nucleo/tema_cristal.py)
+    "cristal": tema_cristal.CONFIG_POR_DEFECTO,
     "interfaz": {
         # Apariencia (versión 5, Liquid Glass). Ver interfaz/tema/estado.py
         "modo": "auto",                 # "auto" (como Windows), "claro" u "oscuro"
