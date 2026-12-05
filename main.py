@@ -17,6 +17,10 @@ from sistema import instancia
 
 
 def main():
+    if "--comprobar" in sys.argv:   # autocomprobación del .exe (ver nucleo/comprobar.py)
+        from nucleo.comprobar import comprobar
+        posicion = sys.argv.index("--comprobar")
+        sys.exit(comprobar(sys.argv[posicion + 1] if len(sys.argv) > posicion + 1 else None))
     if sys.platform == "win32":
         # Identidad propia en la barra de tareas: así Windows usa el icono del programa y no el de Python
         import ctypes
