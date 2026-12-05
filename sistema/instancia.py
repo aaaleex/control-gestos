@@ -10,19 +10,23 @@ Al arrancar, el programa pregunta a la copia que ya esté abierta (si la hay):
   lista y le pide que muestre su ventana, en vez de cerrarla y empezar de cero.
 
 "Copia del programa" = proceso de Python lanzado desde el .venv de ESTA carpeta con
-main.py. Así nunca se toca ningún otro programa de Python.
+main.py o, con el programa instalado, el control-gestos.exe de ESTA carpeta. Así nunca se
+toca ningún otro programa.
 """
 import ctypes
 import hashlib
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import win32com.client
 from PySide6.QtNetwork import QLocalSocket
 
-CARPETA = Path(__file__).resolve().parent.parent   # carpeta del proyecto
+from nucleo import rutas
+
+CARPETA = rutas.CARPETA_PROGRAMA   # carpeta del proyecto (o la del .exe instalado)
 CARPETA_VENV = CARPETA / ".venv"
 NOMBRE = "control-gestos-instancia-unica"
 # Carpetas que no son código del programa (no cuentan para la huella)
@@ -30,13 +34,20 @@ NO_CODIGO = {".venv", ".git", "tests", "datos", "models", "docs", "__pycache__",
 
 
 def huella_codigo():
-    """Identifica la versión del código: cambia cada vez que se modifica un .py."""
-    rutas = []
+    """Identifica la versión del código: cambia cada vez que se modifica un .py.
+
+    Con el programa empaquetado no hay .py sueltos: cuentan la versión y la fecha del .exe,
+    que cambian al instalar una actualización."""
+    if rutas.CONGELADO:
+        from version import __version__
+        exe = Path(sys.executable)
+        return hashlib.md5(f"{__version__}:{exe.stat().st_mtime_ns}".encode()).hexdigest()[:12]
+    archivos_py = []
     for carpeta, subcarpetas, archivos in os.walk(CARPETA):
         subcarpetas[:] = [c for c in subcarpetas if c not in NO_CODIGO]   # sin entrar en el .venv
-        rutas += [Path(carpeta) / a for a in archivos if a.endswith(".py")]
+        archivos_py += [Path(carpeta) / a for a in archivos if a.endswith(".py")]
     resumen = hashlib.md5()
-    for ruta in sorted(rutas):
+    for ruta in sorted(archivos_py):
         resumen.update(f"{ruta.relative_to(CARPETA)}:{ruta.stat().st_mtime_ns};".encode())
     return resumen.hexdigest()[:12]
 
@@ -62,6 +73,8 @@ def enviar(mensaje, espera=1.5):
 def procesos_del_programa():
     """PIDs de las copias del programa abiertas (sin contar este proceso)."""
     wmi = win32com.client.GetObject("winmgmts:")
+    if rutas.CONGELADO:
+        return _procesos_del_exe(wmi)
     todos = list(wmi.ExecQuery("SELECT ProcessId, ParentProcessId, ExecutablePath, CommandLine "
                                "FROM Win32_Process WHERE Name LIKE 'python%'"))
 
@@ -78,6 +91,21 @@ def procesos_del_programa():
     lanzadores = {p.ProcessId for p in todos if es_main(p) and del_venv(p)}
     hijos = {p.ProcessId for p in todos if es_main(p) and p.ParentProcessId in lanzadores}
     return (lanzadores | hijos) - {os.getpid(), os.getppid()}
+
+
+def _procesos_del_exe(wmi):
+    """Programa instalado: los control-gestos.exe de esta misma carpeta (sin este proceso)."""
+    exe = Path(sys.executable).resolve()
+    nombre = exe.name.replace("'", "")
+    pids = set()
+    for p in wmi.ExecQuery("SELECT ProcessId, ExecutablePath FROM Win32_Process "
+                           f"WHERE Name = '{nombre}'"):
+        try:
+            if Path(p.ExecutablePath).resolve() == exe:
+                pids.add(p.ProcessId)
+        except (TypeError, OSError):
+            pass
+    return pids - {os.getpid()}
 
 
 def cerrar_procesos(pids):

@@ -6,6 +6,7 @@ guardar() dejaba datos/gestos_personalizados.json vacío ("{}"). Aquí se rediri
 las rutas de datos a una carpeta temporal en cada prueba (las pruebas pueden cambiarlas
 después a su gusto).
 """
+import os
 import sys
 from pathlib import Path
 
@@ -26,3 +27,21 @@ def datos_aislados(tmp_path, monkeypatch):
                          ("RUTA_PERSONALIZADOS", datos / "gestos_personalizados.json")):
         monkeypatch.setattr(configuracion, nombre, ruta)
     return datos
+
+
+# ---------- Pruebas de rendimiento ----------
+# Miden milisegundos de procesado: dependen de lo ocupado que esté el PC. En la integración
+# continua (GitHub Actions define CI=true) las máquinas son compartidas y los tiempos varían
+# mucho de una ejecución a otra, así que ahí se saltan. En local se ejecutan siempre.
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "rendimiento: mide tiempos; se salta en la integración continua")
+
+
+def pytest_collection_modifyitems(config, items):
+    if not os.environ.get("CI"):
+        return
+    saltar = pytest.mark.skip(reason="mide tiempos: no es fiable en las máquinas compartidas de la CI")
+    for item in items:
+        if "rendimiento" in item.keywords:
+            item.add_marker(saltar)

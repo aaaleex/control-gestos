@@ -5,6 +5,8 @@ fotograma a fotograma, igual que las procesaría el hilo de cámara.
 """
 import math
 
+import pytest
+
 from utilidades import gesto, lectura, mano_sintetica
 
 from motor import personalizados as pers
@@ -297,6 +299,7 @@ def test_pose_algo_girada_sigue_valiendo():
 
 # ---------- Criterio 5: el procesado por fotograma no se dispara ----------
 
+@pytest.mark.rendimiento
 def test_procesado_por_fotograma_rapido():
     """Lo que añaden los gestos personalizados (4 movimientos y 2 poses) al procesado de cada
     fotograma tiene que ser poco frente a los 33 ms de un fotograma a 30 FPS (MediaPipe ya

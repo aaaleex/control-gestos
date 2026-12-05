@@ -4,6 +4,11 @@
   "Cerrar control-gestos". Abrir estando ya abierto solo muestra la ventana.
 - Iniciar con Windows: un acceso directo en la carpeta "Inicio" del usuario (lo mismo que
   Win+R -> shell:startup). No toca el registro y se puede quitar borrando el acceso directo.
+
+Desde el código, los accesos abren pythonw.exe con main.py. Con el programa instalado, abren
+control-gestos.exe (y "Cerrar control-gestos" lo abre con --cerrar). Los nombres y sitios son
+los mismos que usa el instalador, así que la casilla de Ajustes ve también el acceso directo
+de "Iniciar con Windows" que haya creado el instalador.
 """
 import os
 import sys
@@ -11,8 +16,12 @@ from pathlib import Path
 
 import win32com.client
 
-CARPETA_PROYECTO = Path(__file__).resolve().parent.parent
-RUTA_ICONO = CARPETA_PROYECTO / "datos" / "icono.ico"
+from nucleo import rutas
+
+CARPETA_PROYECTO = rutas.CARPETA_PROGRAMA
+RUTA_ICONO = rutas.DATOS / "icono.ico"
+# Programa instalado: qué argumentos del .exe equivalen a cada script
+ARGUMENTOS_EXE = {"main.py": "", "sistema/cerrar.py": "--cerrar"}
 NOMBRE = "control-gestos.lnk"
 NOMBRE_CERRAR = "Cerrar control-gestos.lnk"
 
@@ -55,18 +64,24 @@ def guardar_icono():
 
 def _crear(ruta, script, descripcion):
     acceso = win32com.client.Dispatch("WScript.Shell").CreateShortcut(str(ruta))
-    acceso.TargetPath = str(_pythonw())
-    acceso.Arguments = f'"{CARPETA_PROYECTO / script}"'
+    if rutas.CONGELADO:   # el .exe ya lleva su icono
+        acceso.TargetPath = sys.executable
+        acceso.Arguments = ARGUMENTOS_EXE[script]
+        acceso.IconLocation = f"{sys.executable},0"
+    else:
+        acceso.TargetPath = str(_pythonw())
+        acceso.Arguments = f'"{CARPETA_PROYECTO / script}"'
+        if RUTA_ICONO.exists():
+            acceso.IconLocation = str(RUTA_ICONO)
     acceso.WorkingDirectory = str(CARPETA_PROYECTO)
     acceso.Description = descripcion
-    if RUTA_ICONO.exists():
-        acceso.IconLocation = str(RUTA_ICONO)
     acceso.Save()
 
 
 def crear_accesos():
     """Accesos para abrir (escritorio y menú Inicio) y para cerrar (menú Inicio)."""
-    guardar_icono()
+    if not rutas.CONGELADO:
+        guardar_icono()
     _crear(carpeta_escritorio() / NOMBRE, "main.py", "Abrir control-gestos")
     _crear(_menu_programas() / NOMBRE, "main.py", "Abrir control-gestos")
     _crear(_menu_programas() / NOMBRE_CERRAR, "sistema/cerrar.py", "Cerrar control-gestos del todo")
@@ -84,7 +99,7 @@ def esta_activado():
 
 
 def activar():
-    if not RUTA_ICONO.exists():
+    if not rutas.CONGELADO and not RUTA_ICONO.exists():
         guardar_icono()
     _crear(ruta_acceso_directo(), "main.py", "control-gestos")
 

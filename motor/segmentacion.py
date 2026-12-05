@@ -15,7 +15,8 @@ import hashlib
 import os
 import urllib.request
 
-from nucleo.config import RUTA_MODELO
+from nucleo import rutas
+from nucleo.config import CARPETA_DATOS, RUTA_MODELO
 
 # Versión fija (no "latest"): así la huella no cambia
 URL_MODELO = ("https://storage.googleapis.com/mediapipe-models/image_segmenter/"
@@ -23,6 +24,10 @@ URL_MODELO = ("https://storage.googleapis.com/mediapipe-models/image_segmenter/"
 SHA256_MODELO = "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
 TAMANO_MODELO = 249537   # bytes (para la barra de progreso)
 RUTA_SEGMENTADOR = RUTA_MODELO.parent / "selfie_segmenter.tflite"
+if rutas.CONGELADO and not RUTA_SEGMENTADOR.exists():
+    # Programa instalado sin el modelo incluido: se descarga a los datos del usuario, nunca
+    # a la carpeta del programa (se sustituye al actualizar)
+    RUTA_SEGMENTADOR = CARPETA_DATOS / "models" / "selfie_segmenter.tflite"
 
 AMPLIAR = 0.18          # el contorno de los puntos se amplía esto (fracción del tamaño de la mano)
 SUAVIZAR = 0.10         # desenfoque del borde (fracción del tamaño de la mano)

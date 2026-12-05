@@ -19,7 +19,7 @@ from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from PySide6.QtNetwork import QLocalServer
 from PySide6.QtWidgets import QApplication, QDialog
 
-from nucleo import acciones
+from nucleo import acciones, rutas
 from nucleo import config as configuracion
 from sistema import inicio_windows
 from sistema import instancia
@@ -46,7 +46,7 @@ log = logging.getLogger("control-gestos")
 
 
 def configurar_log():
-    configuracion.CARPETA_DATOS.mkdir(exist_ok=True)
+    configuracion.CARPETA_DATOS.mkdir(parents=True, exist_ok=True)
     manejadores = [logging.FileHandler(RUTA_LOG, mode="w", encoding="utf-8")]
     if sys.stderr is not None:  # con pythonw.exe no hay consola
         manejadores.append(logging.StreamHandler())
@@ -290,9 +290,10 @@ class Aplicacion(QObject):
 
     def _crear_accesos_la_primera_vez(self):
         """Accesos directos en el escritorio y el menú Inicio, solo la primera vez
-        (si luego los borras, no vuelven a aparecer; se pueden crear en Ajustes)."""
+        (si luego los borras, no vuelven a aparecer; se pueden crear en Ajustes).
+        Con el programa instalado los crea el instalador (respetando lo que elijas en él)."""
         interfaz = self.config["interfaz"]
-        if interfaz["accesos_creados"]:
+        if interfaz["accesos_creados"] or rutas.CONGELADO:
             return
         try:
             inicio_windows.crear_accesos()
@@ -409,8 +410,8 @@ class Aplicacion(QObject):
         if guardar:
             configuracion.guardar(self.config)
         self.reiniciando = True
-        argumentos = [str(configuracion.CARPETA / "main.py"), "--reinicio"]
-        QProcess.startDetached(sys.executable, argumentos, str(configuracion.CARPETA))
+        programa, argumentos = rutas.orden_abrir("--reinicio")
+        QProcess.startDetached(programa, argumentos, str(rutas.CARPETA_PROGRAMA))
         log.info("Reiniciando control-gestos")
         self.salir(guardar=guardar)
 

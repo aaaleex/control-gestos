@@ -28,6 +28,11 @@ def main():
     app.setApplicationName("control-gestos")
     app.setQuitOnLastWindowClosed(False)  # cerrar la ventana no cierra el programa
 
+    if "--cerrar" in sys.argv:   # acceso directo "Cerrar control-gestos" (programa instalado)
+        from sistema.cerrar import cerrar
+        cerrar(silencioso="--silencioso" in sys.argv)
+        return
+
     huella = instancia.huella_codigo()
     if "--reinicio" in sys.argv:
         instancia.esperar_cierre(10)   # la copia anterior se está cerrando para que se abra esta

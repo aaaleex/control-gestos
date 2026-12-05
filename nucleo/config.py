@@ -1,6 +1,7 @@
 """Configuración: valores por defecto, carga, guardado y migración desde la versión 1.
 
-La configuración del usuario vive en datos/config.json (no se sube a git).
+La configuración del usuario vive en datos/config.json (no se sube a git) o, con el programa
+instalado, en %APPDATA%/control-gestos/config.json (ver nucleo/rutas.py).
 Si falta alguna clave (por ejemplo, tras actualizar el programa), se rellena
 con los valores por defecto, así nunca se pierde lo que ya estaba guardado.
 """
@@ -9,11 +10,11 @@ import json
 import shutil
 from pathlib import Path
 
-from nucleo import tema_cristal
+from nucleo import rutas, tema_cristal
 
-CARPETA = Path(__file__).resolve().parent.parent   # carpeta del proyecto
+CARPETA = rutas.RECURSOS   # carpeta del proyecto (o los recursos del programa instalado)
 RUTA_MODELO = CARPETA / "models" / "gesture_recognizer.task"
-CARPETA_DATOS = CARPETA / "datos"
+CARPETA_DATOS = rutas.DATOS   # datos/ desde el código; %APPDATA%\control-gestos instalado
 RUTA_CONFIG = CARPETA_DATOS / "config.json"
 RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
@@ -385,7 +386,7 @@ def _escribir_json(ruta, datos, indentar=2):
 
 def guardar(config):
     """Guarda config.json y, aparte, las muestras de los gestos personalizados."""
-    CARPETA_DATOS.mkdir(exist_ok=True)
+    CARPETA_DATOS.mkdir(parents=True, exist_ok=True)
     limpia = dict(config)
     limpia["gestos"] = [{k: v for k, v in g.items() if k not in CAMPOS_MUESTRAS}
                         for g in config["gestos"]]
@@ -414,7 +415,7 @@ def _cargar_muestras(config):
 
 def cargar():
     """Carga la configuración; migra la de la v1 si es lo que hay."""
-    CARPETA_DATOS.mkdir(exist_ok=True)
+    CARPETA_DATOS.mkdir(parents=True, exist_ok=True)
 
     if not RUTA_CONFIG.exists() and RUTA_CONFIG_V1.exists():
         shutil.copy2(RUTA_CONFIG_V1, RUTA_COPIA_V1)  # copia de seguridad intacta

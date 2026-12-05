@@ -3,6 +3,8 @@
 Sin cámara: manos sintéticas pasadas por motor/manos.Procesador, el mismo camino que el
 hilo de cámara.
 """
+import pytest
+
 from utilidades import DETECCION, gesto, lectura, mano_sintetica
 
 from motor import dos_manos
@@ -238,6 +240,7 @@ def test_calidad_de_muestras_de_dos_manos():
 
 # ---------- Rendimiento ----------
 
+@pytest.mark.rendimiento
 def test_procesado_con_dos_manos():
     """Con dos manos se procesa el doble de manos: el coste añadido sigue siendo pequeño
     frente a los 33 ms de un fotograma a 30 FPS."""
