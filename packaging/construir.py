@@ -1,0 +1,215 @@
+"""Construye control-gestos para Windows: carpeta del programa, ZIP portable e instalador.
+
+Lo usan packaging\\construir.bat (en tu PC) y .github/workflows/release.yml (en GitHub), así
+las dos construyen exactamente igual.
+
+    python packaging/construir.py                 todo (modelos, PyInstaller, ZIP, instalador)
+    python packaging/construir.py --solo-modelos  solo descarga los modelos a models/
+    python packaging/construir.py --sin-instalador   sin Inno Setup (solo carpeta y ZIP)
+
+Resultado en dist/:
+    dist/control-gestos/                         el programa (control-gestos.exe + _internal)
+    dist/control-gestos-<versión>-portable.zip
+    dist/control-gestos-setup-<versión>.exe
+    dist/SHA256SUMS.txt
+"""
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+import zipfile
+from importlib import metadata
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+PACKAGING = RAIZ / "packaging"
+DIST = RAIZ / "dist"
+BUILD = RAIZ / "build"
+PROGRAMA = DIST / "control-gestos"
+MODELOS = RAIZ / "models"
+
+# Modelo de gestos: la misma URL que el README («Instalación paso a paso»)
+URL_GESTOS = ("https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/"
+              "float16/latest/gesture_recognizer.task")
+# Modelo del recorte de la mano (modo pantalla): versión fija y huella conocida (motor/segmentacion.py)
+URL_SEGMENTADOR = ("https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/"
+                   "float16/1/selfie_segmenter.tflite")
+SHA_SEGMENTADOR = "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+
+# Licencias que se copian junto al programa (la LGPL de Qt y pynput pide incluir su texto)
+PAQUETES_CON_LICENCIA = ["PySide6", "PySide6_Essentials", "PySide6_Addons", "shiboken6",
+                         "PySideSix-Frameless-Window", "mediapipe", "opencv-contrib-python", "numpy",
+                         "pynput", "pywin32", "pillow", "dxcam", "comtypes", "flatbuffers", "absl-py",
+                         "protobuf", "sounddevice", "attrs", "jax", "matplotlib"]
+ISCC_POSIBLES = [
+    Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
+    Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe",
+    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+]
+
+
+def paso(texto):
+    print(f"\n=== {texto} ===", flush=True)
+
+
+def version():
+    return re.search(r'__version__\s*=\s*"([^"]+)"', (RAIZ / "version.py").read_text(encoding="utf-8"))[1]
+
+
+def sha256(ruta):
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def descargar(url, destino):
+    print(f"Descargando {url}")
+    temporal = destino.with_suffix(destino.suffix + ".part")
+    with urllib.request.urlopen(url, timeout=60) as r, open(temporal, "wb") as f:
+        shutil.copyfileobj(r, f)
+    temporal.replace(destino)
+
+
+def descargar_modelos():
+    paso("Modelos")
+    MODELOS.mkdir(exist_ok=True)
+    gestos = MODELOS / "gesture_recognizer.task"
+    if not gestos.exists():
+        descargar(URL_GESTOS, gestos)
+    print(f"{gestos.name}: {gestos.stat().st_size} bytes, sha256 {sha256(gestos)}")
+    segmentador = MODELOS / "selfie_segmenter.tflite"
+    if not segmentador.exists() or sha256(segmentador) != SHA_SEGMENTADOR:
+        descargar(URL_SEGMENTADOR, segmentador)
+    if sha256(segmentador) != SHA_SEGMENTADOR:
+        segmentador.unlink()
+        raise SystemExit("selfie_segmenter.tflite descargado no tiene la huella esperada")
+    print(f"{segmentador.name}: ok (huella comprobada)")
+
+
+def pyinstaller():
+    paso("PyInstaller")
+    shutil.rmtree(PROGRAMA, ignore_errors=True)
+    subprocess.run([sys.executable, "-m", "PyInstaller", str(PACKAGING / "control-gestos.spec"),
+                    "--noconfirm", "--clean", "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller")],
+                   cwd=RAIZ, check=True)
+
+
+def copiar_licencias():
+    paso("Licencias y documentos")
+    for nombre in ("LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md"):
+        shutil.copy2(RAIZ / nombre, PROGRAMA / nombre)
+    carpeta = PROGRAMA / "licencias"
+    shutil.rmtree(carpeta, ignore_errors=True)
+    for paquete in PAQUETES_CON_LICENCIA:
+        try:
+            distribucion = metadata.distribution(paquete)
+        except metadata.PackageNotFoundError:
+            continue
+        archivos = [f for f in distribucion.files or []
+                    if re.search(r"(LICEN[CS]E|COPYING|NOTICE)", f.name, re.I) and ".dist-info" in str(f)]
+        for f in archivos:
+            destino = carpeta / paquete / f.name
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f.locate(), destino)
+    lucide = RAIZ / "interfaz" / "tema" / "iconos" / "LICENSE-lucide.txt"
+    (carpeta / "lucide").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(lucide, carpeta / "lucide" / lucide.name)
+    print(f"Licencias de {len(list(carpeta.iterdir()))} componentes en {carpeta}")
+
+
+def comprobar_exe():
+    paso("Autocomprobación del .exe")
+    informe = BUILD / "comprobacion.txt"
+    informe.parent.mkdir(exist_ok=True)
+    informe.unlink(missing_ok=True)
+    r = subprocess.run([str(PROGRAMA / "control-gestos.exe"), "--comprobar", str(informe)], timeout=300)
+    print(informe.read_text(encoding="utf-8") if informe.exists() else "(sin informe)")
+    if r.returncode != 0:
+        raise SystemExit(f"La autocomprobación del .exe ha fallado (código {r.returncode})")
+
+
+def zip_portable(v):
+    paso("ZIP portable")
+    destino = DIST / f"control-gestos-{v}-portable.zip"
+    destino.unlink(missing_ok=True)
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for ruta in sorted(PROGRAMA.rglob("*")):
+            if ruta.is_file():
+                z.write(ruta, Path("control-gestos") / ruta.relative_to(PROGRAMA))
+    print(f"{destino.name}: {destino.stat().st_size / 1e6:.1f} MB")
+    return destino
+
+
+def iscc():
+    encontrado = shutil.which("ISCC") or shutil.which("iscc")
+    if encontrado:
+        return Path(encontrado)
+    return next((p for p in ISCC_POSIBLES if p.exists()), None)
+
+
+def instalador(v):
+    paso("Instalador (Inno Setup)")
+    compilador = iscc()
+    if compilador is None:
+        raise SystemExit("No encuentro Inno Setup 6 (ISCC.exe). Instálalo con:\n"
+                         "    winget install --id JRSoftware.InnoSetup -e\n"
+                         "o construye sin instalador: construir.bat --sin-instalador")
+    numerica = ".".join(re.match(r"(\d+)\.(\d+)\.(\d+)", v).groups()) + ".0"
+    # Inno Setup solo lee bien los .txt en UTF-8 si llevan BOM (si no, salen mal las tildes)
+    textos = BUILD / "inno"
+    textos.mkdir(parents=True, exist_ok=True)
+    for nombre in ("LICENSE", "THIRD_PARTY_NOTICES"):
+        origen = next(RAIZ.glob(f"{nombre}*"))
+        (textos / f"{nombre}.txt").write_text(origen.read_text(encoding="utf-8"), encoding="utf-8-sig")
+    subprocess.run([str(compilador), f"/DVersion={v}", f"/DVersionNumerica={numerica}",
+                    f"/DCarpetaPrograma={PROGRAMA}", f"/DSalida={DIST}", f"/DTextos={textos}",
+                    str(PACKAGING / "instalador.iss")],
+                   cwd=PACKAGING, check=True)
+    destino = DIST / f"control-gestos-setup-{v}.exe"
+    print(f"{destino.name}: {destino.stat().st_size / 1e6:.1f} MB")
+    return destino
+
+
+def sumas(archivos):
+    paso("SHA256SUMS.txt")
+    lineas = [f"{sha256(a)}  {a.name}" for a in archivos]
+    (DIST / "SHA256SUMS.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    print("\n".join(lineas))
+
+
+def main(argumentos=None):
+    p = argparse.ArgumentParser(description="Construye control-gestos para Windows.")
+    p.add_argument("--solo-modelos", action="store_true", help="solo descarga los modelos a models/")
+    p.add_argument("--sin-instalador", action="store_true", help="no compila el instalador (Inno Setup)")
+    p.add_argument("--sin-comprobar", action="store_true", help="no ejecuta la autocomprobación del .exe")
+    a = p.parse_args(argumentos)
+    sys.stdout.reconfigure(encoding="utf-8")
+    v = version()
+    print(f"control-gestos {v}")
+    descargar_modelos()
+    if a.solo_modelos:
+        return 0
+    DIST.mkdir(exist_ok=True)
+    for viejo in DIST.glob("control-gestos-*"):   # resultados de construcciones anteriores
+        viejo.unlink()
+    pyinstaller()
+    copiar_licencias()
+    if not a.sin_comprobar:
+        comprobar_exe()
+    archivos = []
+    if not a.sin_instalador:
+        archivos.append(instalador(v))
+    archivos.append(zip_portable(v))
+    sumas(archivos)
+    paso(f"Listo: {', '.join(x.name for x in archivos)} en {DIST}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

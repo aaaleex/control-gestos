@@ -10,3 +10,6 @@ models/
 desktop.ini
 # Configuración y gestos del usuario (se crean al arrancar)
 datos/
+# Construcción del instalador (packaging/construir.py)
+build/
+dist/

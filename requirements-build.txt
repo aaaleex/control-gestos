@@ -1,0 +1,4 @@
+# Solo para construir el instalador (packaging/construir.bat y .github/workflows/release.yml).
+# La app en sí solo necesita requirements.txt.
+-r requirements.txt
+pyinstaller==6.22.3
