@@ -710,3 +710,11 @@ fondo animado.
 ## Tecnología
 
 Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · [PySideSix-Frameless-Window](https://github.com/zhiyiYo/PyQt-Frameless-Window) · pynput · pywin32 · Pillow · iconos [Lucide](https://lucide.dev)
+
+## Licencia
+
+Código bajo licencia **MIT** (ver [`LICENSE`](LICENSE)). Las dependencias y recursos de terceros tienen sus propias licencias: consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Privacidad
+
+La aplicación funciona en local: no envía imágenes ni datos a ningún servidor y no incluye telemetría. Solo se conecta a internet, una vez, para descargar el modelo de gestos al instalarla.
