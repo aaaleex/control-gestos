@@ -75,6 +75,7 @@ class PantallaInicio(QWidget):
         self.camara = VistaCamara(tr("Activa el reconocimiento para encender la cámara"), minimo=(400, 240))
         # Alto fijo (lo calcula resizeEvent según el ancho); ancho, el que haya
         self.camara.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.camara.proporcion_cambiada.connect(self._ajustar_camara)
         self.columna_camara.addWidget(self.camara)
         self.panel_activos, c = panel_con_capa(titulo=tr("Gestos activos"), espacio=4)
         self.rejilla_activos = QGridLayout()
@@ -152,13 +153,14 @@ class PantallaInicio(QWidget):
         self._ajustar_camara()
 
     def _ajustar_camara(self):
-        """La cámara ocupa todo el alto que deja «Gestos activos» (cuyo alto depende de
-        cuántos gestos haya). La imagen se dibuja dentro con su proporción, sin deformarse
-        (VistaCamara._rect_imagen): así no quedan huecos debajo."""
+        """La cámara ocupa el alto que deja «Gestos activos» (cuyo alto depende de cuántos
+        gestos haya), pero no más del que pide su imagen a ese ancho: sin franjas negras
+        grandes en ventanas estrechas. La imagen nunca se deforma (VistaCamara._rect_imagen)."""
         arriba = self.camara.mapTo(self, QPoint(0, 0)).y()   # donde empieza la cámara
         disponible = self.height() - arriba - 20              # menos el margen de abajo
         activos = self.panel_activos.sizeHint().height() + tokens.ESPACIO["m"]
-        self.camara.setFixedHeight(max(240, disponible - activos))
+        a_su_forma = self.camara.width() / self.camara.proporcion()
+        self.camara.setFixedHeight(int(max(240, min(disponible - activos, a_su_forma))))
 
     def aplicar_tema(self):
         self._pintar_estado()

@@ -19,7 +19,7 @@ de la cápsula reduce un trozo pequeño de la imagen y lo amplía suavizado (bar
 """
 import time
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen, QPixmap, QTransform)
 from PySide6.QtWidgets import QSizePolicy, QWidget
@@ -72,6 +72,8 @@ def refractar(trozo):
     return imagen.scaled(max(1, ancho // 3), max(1, alto // 3), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 class VistaCamara(QWidget):
+    proporcion_cambiada = Signal()   # la imagen nueva tiene otra forma (p. ej. 4:3 en vez de 16:9)
+
     @property
     def radio(self):
         """El radio pedido o el de los paneles de la dirección visual en uso."""
@@ -116,7 +118,10 @@ class VistaCamara(QWidget):
     def mostrar(self, imagen):
         if self.cargando:
             self._terminar_carga()
+        cambia = imagen.height() and abs(imagen.width() / imagen.height() - self.proporcion()) > 0.01
         self.ultima_imagen = imagen
+        if cambia:
+            self.proporcion_cambiada.emit()
         self._escalada = None
         ahora = time.monotonic()
         if ahora - self._ultimo_repintado >= 1 / tokens.FPS_CAMARA - 0.004:
@@ -194,13 +199,17 @@ class VistaCamara(QWidget):
     # ---------- Geometría ----------
 
     def _rect_imagen(self):
-        """Dónde va la imagen: lo más grande posible sin recortarla, centrada (4:3 si no hay)."""
-        imagen = self.ultima_imagen
+        """Dónde va la imagen: lo más grande posible sin recortarla, centrada."""
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        proporcion = imagen.width() / imagen.height() if imagen is not None and imagen.height() else 4 / 3
+        proporcion = self.proporcion()
         ancho = min(r.width(), r.height() * proporcion)
         alto = ancho / proporcion
         return QRectF(r.center().x() - ancho / 2, r.center().y() - alto / 2, ancho, alto)
+
+    def proporcion(self):
+        """Ancho / alto de la imagen (16:9, la de la cámara por defecto, si aún no hay)."""
+        imagen = self.ultima_imagen
+        return imagen.width() / imagen.height() if imagen is not None and imagen.height() else 16 / 9
 
     def _fuente_capsula(self):
         """Fuente de la cápsula (creada una vez: crearla en cada fotograma es caro)."""

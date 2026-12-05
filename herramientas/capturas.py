@@ -52,7 +52,7 @@ def main():
     app = QApplication(sys.argv[:1])
     a = programa.Aplicacion(app, "capturas")
     c = a.config
-    c["interfaz"].update(tutorial_visto=True, idioma="es", color_propio="", paleta="Océano")
+    c["interfaz"].update(tutorial_visto=True, idioma="es", color_propio="", paleta="Grafito", direccion="grafito")
     a.hilo.activar = lambda activo: None
     for gesto_id in ("pulgar_arriba", "pulgar_abajo", "victoria", "deslizar_derecha", "deslizar_izquierda"):
         configuracion.buscar_gesto(c, gesto_id)["activo"] = True

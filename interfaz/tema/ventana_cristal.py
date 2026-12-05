@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout
 from qframelesswindow import FramelessWindow, TitleBar
 from qframelesswindow.titlebar.title_bar_buttons import TitleBarButtonState
 from qframelesswindow.utils import toggleMaxState
+from qframelesswindow.utils.win32_utils import Taskbar
 
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -51,6 +52,43 @@ def area_de_trabajo(hwnd):
     except (AttributeError, OSError):
         pass
     return None
+
+
+class _DatosBarra(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_ulong), ("hWnd", ctypes.wintypes.HWND), ("uCallbackMessage", ctypes.c_uint),
+                ("uEdge", ctypes.c_uint), ("rc", ctypes.wintypes.RECT), ("lParam", ctypes.c_ssize_t)]
+
+
+def borde_barra_tareas():
+    """Borde donde está la barra de tareas: 0 izquierda, 1 arriba, 2 derecha, 3 abajo (por
+    defecto abajo si Windows no lo dice)."""
+    try:
+        datos = _DatosBarra()
+        datos.cbSize = ctypes.sizeof(_DatosBarra)
+        if ctypes.windll.shell32.SHAppBarMessage(5, ctypes.byref(datos)):   # ABM_GETTASKBARPOS
+            return datos.uEdge if datos.uEdge in (0, 1, 2, 3) else 3
+    except (AttributeError, OSError):
+        pass
+    return 3
+
+
+def olvidar_maximizada(hwnd):
+    """A una ventana OCULTA que Windows aún tiene por maximizada le quita esa marca, sin
+    mostrarla: así se le puede dar su tamaño normal y volver a maximizarla de verdad (si no,
+    showMaximized() no hace nada porque Windows cree que ya lo está)."""
+    try:
+        u = ctypes.windll.user32
+        h = ctypes.wintypes.HWND(int(hwnd))
+        if u.IsWindowVisible(h) or not u.IsZoomed(h):
+            return
+        GWL_STYLE, WS_MAXIMIZE = -16, 0x01000000
+        u.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u.SetWindowLongPtrW.argtypes = [ctypes.wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+        u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u.GetWindowLongPtrW.argtypes = [ctypes.wintypes.HWND, ctypes.c_int]
+        u.SetWindowLongPtrW(h, GWL_STYLE, u.GetWindowLongPtrW(h, GWL_STYLE) & ~WS_MAXIMIZE)
+    except (AttributeError, OSError):
+        pass
 
 
 def maximizada_nativa(hwnd):
@@ -174,7 +212,8 @@ class VentanaCristal(FramelessWindow):
         boton = self.titleBar.maxBtn
         if self.fondo is None:   # todavía construyéndose
             return super().nativeEvent(tipo, mensaje)
-        if msg.message == WM_NCCALCSIZE and msg.wParam and maximizada_nativa(msg.hWnd)                 and not self.isFullScreen():
+        # (La pantalla completa de Qt no es una ventana "zoomed" de Windows: no entra aquí)
+        if msg.message == WM_NCCALCSIZE and msg.wParam and maximizada_nativa(msg.hWnd):
             # Maximizada: la zona de la ventana es justo el área de trabajo del monitor.
             # (La librería resta un «borde de redimensionado» suponiendo que Windows saca la
             # ventana por fuera de la pantalla; con la nuestra no lo hace y quedaba un marco
@@ -183,6 +222,22 @@ class VentanaCristal(FramelessWindow):
             if trabajo is not None:
                 rect = ctypes.cast(msg.lParam, ctypes.POINTER(ctypes.wintypes.RECT)).contents
                 rect.left, rect.top, rect.right, rect.bottom = trabajo.left, trabajo.top, trabajo.right, trabajo.bottom
+                # Barra de tareas que se oculta sola: el área de trabajo es el monitor entero.
+                # Se dejan 2 px libres en su borde para que pueda asomar al llevar el ratón
+                # (y para que Windows no la tome por una ventana a pantalla completa)
+                if Taskbar.isAutoHide():
+                    borde = Taskbar.getPosition(msg.hWnd)
+                    if borde not in (Taskbar.LEFT, Taskbar.TOP, Taskbar.RIGHT, Taskbar.BOTTOM):
+                        borde = borde_barra_tareas()   # la librería no siempre la encuentra
+                    fino = Taskbar.AUTO_HIDE_THICKNESS
+                    if borde == Taskbar.TOP:
+                        rect.top += fino
+                    elif borde == Taskbar.BOTTOM:
+                        rect.bottom -= fino
+                    elif borde == Taskbar.LEFT:
+                        rect.left += fino
+                    elif borde == Taskbar.RIGHT:
+                        rect.right -= fino
                 return True, 0
         if msg.message == WM_NCHITTEST and self._sobre_maximizar():
             # Windows 11 enseña los "snap layouts" al detectar aquí el botón de maximizar

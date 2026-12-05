@@ -12,10 +12,13 @@ prácticamente nulo.
 
 ![Inicio en modo claro](docs/capturas/inicio_claro.png)
 
-Interfaz **Liquid Glass** al estilo de iOS 26 / macOS 26, adaptada a Windows: ventana sin marco
-con el cristal de Windows 11 (acrílico o Mica) detrás, paneles de cristal flotantes, modo claro,
-oscuro o automático, paletas de color, animaciones suaves (respeta *reducir animaciones* de
-Windows) y **transparencia reducida** para quien la prefiera opaca. En castellano, catalán e inglés.
+Aspecto de aplicación de escritorio, con tres **estilos** a elegir en *Apariencia → Estilo*:
+**Grafito** (por defecto: sobrio, superficies sólidas con borde fino y un solo color de acento),
+**Cristal** (Liquid Glass translúcido sobre el acrílico o Mica de Windows 11) y **Claro editorial**
+(claro y minimalista). Modo claro, oscuro o automático, color de acento personalizable,
+animaciones discretas (respeta *reducir animaciones* de Windows), **transparencia reducida**,
+contraste AA y navegación completa con teclado. La ventana se abre **maximizada** en la pantalla
+donde la usaste por última vez. En castellano, catalán e inglés.
 
 | | |
 |---|---|
@@ -289,23 +292,65 @@ página **Modo pantalla** o con `Ctrl+Alt+M`, que también sirve para salir en c
 
 El aspecto se elige en **Apariencia → Mano en el modo pantalla**, con una vista previa:
 
-| Estilo | Qué se ve | Consumo |
-|---|---|---|
-| **Cristal** (por defecto) | Silueta hecha con los 21 puntos: dedos como cápsulas y palma suave, translúcida, con borde de luz, sombra y resplandor. Ningún píxel de la cámara | ~3–5 ms por repintado |
-| **Real** | Tu mano recortada: segmentación de persona de MediaPipe combinada con el contorno de los puntos de la mano, bordes suaves y la muñeca desvanecida | ~13 ms más por fotograma de la cámara |
-| **Esqueleto** | El esqueleto de colores | mínimo |
-| **Puntero** | Solo una bolita de luz en la punta del índice | mínimo |
+| Estilo | Qué se ve |
+|---|---|
+| **Cristal** (por defecto) | Una sola pieza de cristal: modelo anatómico con huesos de largo constante, dedos que se estrechan hacia la punta, palma redondeada y unión suave entre dedos y palma. Translúcida, con borde fino de luz, reflejo que sigue los dedos y sombra suave. Ningún píxel de la cámara |
+| **Contorno luminoso** | Solo el contorno de la mano, con un brillo suave |
+| **Silueta sólida** | La forma de la mano, opaca y limpia (la más legible sobre cualquier fondo) |
+| **Real** | Tu mano recortada: segmentación de persona de MediaPipe combinada con el contorno de los puntos de la mano (~13 ms más por fotograma de la cámara) |
+| **Esqueleto** | El esqueleto, con el estilo elegido en *Esqueleto de la mano* |
+| **Puntero** | Solo el anillo del pellizco |
 
 El estilo **Real** necesita el modelo oficial `selfie_segmenter.tflite` (244 KB). Se descarga
 desde Apariencia, de los servidores de Google, y se comprueba su huella SHA-256 antes de usarlo;
 se guarda en `models/`. Mientras no esté, se ve la mano de cristal.
 
-Opciones: opacidad, tamaño, color (el principal u otro), brillo, estela de la punta del índice y
-«como en un espejo». En la página **Modo pantalla** se elige el **monitor** (con varios, cada uno
-con su escalado) y se puede **calibrar el área de la cámara**: señala con la mano la esquina de
-arriba a la izquierda y luego la de abajo a la derecha, manteniéndola quieta un segundo en cada
-una; esa parte de la cámara pasa a ser toda la pantalla. Con transparencia reducida, el cristal se
-vuelve casi opaco y sin resplandor; sin animaciones, no hay estela.
+| Cristal | Contorno luminoso | Silueta sólida |
+|---|---|---|
+| ![Cristal](docs/capturas/galeria_mano_cristal.png) | ![Contorno](docs/capturas/galeria_mano_contorno.png) | ![Silueta](docs/capturas/galeria_mano_silueta.png) |
+
+*(Imágenes de la galería de poses: `python -m herramientas.galeria_poses`, que dibuja las 6
+poses —palma abierta, puño, índice, pellizco, victoria y pulgar arriba— con puntos fijos en cada
+estilo de mano y de esqueleto, sin cámara.)*
+
+**Tamaño.** La mano se dibuja pequeña: por defecto mide el **9 %** del alto de la pantalla (de la
+muñeca a la punta del corazón; unos 94 px en un monitor 1920 × 1080 al 125 %), ajustable de 4 % a
+40 % en **Modo pantalla → Tamaño de la mano**. No depende de lo cerca que estés de la cámara (se
+normaliza por el tamaño de tu mano); si quieres, *Crecer un poco al acercar la mano* le da un
+toque de profundidad.
+
+**Distancia y calidad de imagen.** Un indicador dice si la mano está *demasiado cerca*, *bien* o
+*demasiado lejos*, y avisa si hay poca luz, contraluz o desenfoque; *Ajustar la imagen* cambia la
+exposición y el brillo si el controlador de la cámara lo permite. Funciona con la mano cerca de la
+cámara (aunque esté algo cortada por el borde): una mano muy cortada o con poca confianza no
+mueve el puntero ni hace clic. La resolución y la forma de la cámara (16:9, 4:3…) se detectan
+solas y lo calibrado se guarda **por cámara** (la del portátil y una externa no se pisan).
+
+**Zona de la cámara.** *Calibrar con la mano* te pide llevar la mano a las esquinas y los bordes
+cómodos de tu alcance y calcula qué parte de la imagen equivale a toda la pantalla (o pantallas):
+no hace falta llegar a los bordes de la imagen. También se ajusta a mano arrastrando el rectángulo
+sobre la vista previa, o con *Zona automática*.
+
+#### Varias pantallas
+
+![Mapa de pantallas](docs/capturas/modo_pantalla_pantallas.png)
+
+Hay una superposición transparente (sin clics) por monitor, cada una con su escalado; la mano y el
+puntero se dibujan en el monitor donde están y, al cruzar un borde, se ven partidos entre los dos.
+Tres formas de repartir la cámara, en **Modo pantalla → Pantallas**:
+
+- **Escritorio completo** (por defecto): la zona de la cámara cubre todas las pantallas activas,
+  cada una según su tamaño real; los huecos entre monitores se saltan.
+- **Una pantalla**: la zona equivale a un monitor (pulsa uno en el mapa).
+- **Seguir la pantalla activa**: la zona equivale a una pantalla y pasas a la contigua al salir
+  por el borde o con `Ctrl+Alt+N`, con una pequeña animación.
+
+El **mapa** dibuja tus monitores con su posición y proporción reales, con un punto en directo donde
+está tu mano, y cada uno se puede activar o desactivar. Si conectas o desconectas un monitor, todo
+se reconfigura solo, sin reiniciar; los ajustes se guardan **por distribución de pantallas**, así
+que al volver a tus 3 monitores recuperas lo que tenías. Probado con distribuciones simuladas: 1
+pantalla, 2 apiladas en vertical con distintas resoluciones, 3 en horizontal con la central como
+principal, coordenadas negativas, escalados y orientaciones distintas.
 
 | Gesto | Qué hace |
 |---|---|
@@ -328,47 +373,50 @@ separas los dedos, se cierra y gana brillo al acercarlos y, al pellizcar, se con
 lleno con una pequeña onda. En **Apariencia → Puntero** se elige la forma (anillo, punto o cruz
 fina), el tamaño, el color, el brillo, un hilo de cristal entre las dos puntas y un «tic» opcional.
 
-**El pellizco** se mide como la distancia entre las dos puntas dividida por el tamaño de la mano
-(de la muñeca a la base del corazón), así que da igual lo cerca que estés de la cámara. Tiene dos
-umbrales (hacer clic por debajo de uno, soltar por encima de otro mayor) para que no parpadee. Se
-ajustan en **Modo pantalla → Pellizco** o con **Calibrar el pellizco**: separas los dedos un
-segundo, los juntas otro segundo y se colocan solos.
+**El pellizco** se mide en **3D** con las coordenadas de la mano en metros que da MediaPipe
+(*hand world landmarks*), dividido por el tamaño de la mano: no falla al girar la mano ni al
+acercarte o alejarte (sin ellas, usa la medida 2D). Da una **fuerza de 0 a 1** entre tu valor «abierto»
+y tu valor «cerrado», y pasa por estados claros: abierto → acercando → pellizco (confirmado tras
+unos milisegundos) → mantenido (arrastre) → soltar (con histéresis y un pequeño retardo contra
+rebotes). El puntero va en el punto medio estimado entre las **yemas**, se frena al ir cerrando
+los dedos y se **congela** al confirmar el clic hasta que te mueves de verdad: cerrar los dedos no
+desplaza el clic. No hay pellizco con el puño, con poca confianza, con la mano temblando o de canto;
+si el pulgar tapa al índice unos fotogramas, se mantiene el estado con una predicción en vez de
+soltar.
+
+**Calibrar el pellizco** te pide abrir la mano y pellizcar varias veces, mide tus valores y
+propone los umbrales (se guardan en tu perfil). **Probar el pellizco** muestra la fuerza en directo
+con los umbrales y los eventos, y tiene un test: 20 pellizcos a propósito y 30 segundos moviendo
+la mano sin pellizcar, con el resultado (detectados, perdidos y falsos disparos).
 
 Fluidez sin gastar: la mano se interpola entre fotogramas de la cámara y se repinta a la
 frecuencia del monitor, pero solo el recuadro donde está y solo mientras se mueve.
 
-#### Mano de cristal líquido (Liquid Glass)
+#### Esqueleto de la mano
 
-| Cristal (calidad alta, con refracción) | Esqueleto | Cristal (calidad baja) |
+En **Apariencia → Esqueleto de la mano**, con vista previa en directo (se usa en la imagen de la
+cámara y en el modo pantalla):
+
+- **Estilos:** *Huesos* (cápsulas que se estrechan hacia la punta), *Líneas finas*, *Neón con
+  brillo*, *Puntos y conexiones*, *Malla* (palma triangulada) y *Mínimo* (solo yemas y
+  articulaciones clave).
+- **Color:** único, degradado, por dedo, según la profundidad o según la velocidad.
+- Grosor, tamaño y forma de las articulaciones (círculo, anillo o rombo), yemas destacadas,
+  opacidad, brillo y estela.
+- **Presets** listos, guardar los tuyos, duplicar, **exportar e importar** en un archivo y
+  restablecer.
+
+Siempre con antialiasing, suavizado e interpolación entre fotogramas, los segmentos con poca
+confianza atenuados, y aparición y desaparición con un fundido.
+
+| Huesos | Neón | Puntos y conexiones |
 |---|---|---|
-| ![Mano de cristal con refracción](docs/capturas/mano_cristal.png) | ![Esqueleto](docs/capturas/mano_esqueleto.png) | ![Cristal sin refracción](docs/capturas/mano_cristal_baja.png) |
+| ![Huesos](docs/capturas/galeria_esqueleto_huesos.png) | ![Neón](docs/capturas/galeria_esqueleto_neon.png) | ![Red](docs/capturas/galeria_esqueleto_red.png) |
 
-En calidad **media** y **alta**, la mano de cristal la dibuja la tarjeta gráfica con un shader
-(`interfaz/shaders/mano_cristal.frag`, en una capa de Qt Quick justo debajo del puntero). Los
-dedos y la palma se unen con una unión suave, como una sola gota, y se estrechan hacia las
-puntas. Lo que hay detrás se ve **refractado**: se dobla en el borde del cristal, con algo de
-dispersión de colores, desenfoque, brillo especular, borde fresnel, luz interior, grano y una
-sombra suave. El tinte se aclara u oscurece según lo que haya detrás para que siempre se vea. Al
-mover la mano, el cristal la sigue con un retardo muy leve y se estira un poco.
-
-| Calidad | Qué hace |
-|---|---|
-| Baja | Cristal translúcido sin refracción (el de siempre); también con transparencia reducida |
-| Media | Refracción por GPU, desenfoque ligero, sin dispersión |
-| Alta | Refracción con más desenfoque y dispersión de colores |
-| Automática (por defecto) | Empieza en alta y baja si los fotogramas no llegan a tiempo; sube despacio |
-
-**Privacidad de la captura de pantalla.** Para refractar el escritorio hay que verlo:
-- Solo se captura el **recuadro de detrás de la mano** (con la API de duplicación de escritorio de
-  Windows, en un hilo aparte), a media resolución.
-- La imagen **se queda en memoria**: se sustituye en cada fotograma, **nunca se guarda en disco
-  ni se envía** a ningún sitio, y se borra al ocultar la mano o salir del modo pantalla.
-- Las ventanas del programa se **excluyen de la captura** (tampoco salen en capturas de otros
-  programas).
-- Mientras está activa, la píldora de arriba muestra **«Captura del escritorio activa (solo en
-  memoria)»**.
-- Se puede **desactivar** en **Ajustes → Liquid Glass → Refracción con el escritorio**: el cristal
-  se sigue viendo líquido, pero sin mirar lo que hay detrás.
+La refracción Liquid Glass con captura del escritorio (calidad media o alta, en **Ajustes →
+Liquid Glass**) sigue disponible: captura solo el recuadro de detrás de la mano **del monitor donde
+está**, excluye la propia superposición, se queda en memoria (nunca se guarda ni se envía) y la
+barra de estado avisa con *Captura en memoria* mientras está activa.
 
 ### Práctica
 
@@ -388,6 +436,8 @@ querer). Todo se guarda **solo en tu PC** y se puede borrar.
 | `Ctrl+K` (o **Buscar** arriba) | **Paleta de comandos**: busca cualquier pantalla, gesto, ajuste u orden (sin tildes, con iniciales: «mp» → Modo pantalla) |
 | `Ctrl+Alt+H` (global) | **Chuleta**: todos tus gestos activos y lo que hacen; pincha uno para editarlo |
 | `Ctrl+Alt+Z` (global) o `Ctrl+Z` | **Deshacer** la última acción reversible (volumen, canciones, pestañas, zoom, scroll, minimizar/maximizar…). Las repeticiones se deshacen juntas |
+| `F11` | Pantalla completa (`Escape` sale). En **Ajustes → Al abrir la ventana**: *Maximizada* (por defecto), *Pantalla completa* o *Recordar tamaño* |
+| `Ctrl+Alt+N` (global) | En el modo pantalla, pasar a la pantalla siguiente |
 | `Ctrl+1` … `Ctrl+9` | Ir a cada página, en el orden de la barra lateral (el tooltip de cada entrada muestra su atajo) |
 
 **Barra de estado** (arriba a la derecha): el estado de la cámara (**apagada**, **iniciando…**,
@@ -399,7 +449,7 @@ programa (con el color principal).
 
 ### Apariencia
 
-Modo **automático** (sigue a Windows al momento), claro u oscuro; seis **paletas** (cambian el
+**Estilo** de la interfaz (*Grafito*, *Cristal* o *Claro editorial*), modo **automático** (sigue a Windows al momento), claro u oscuro; seis **paletas** (cambian el
 color principal y las manchas del fondo) o un color tuyo; **fondo animado** (muy lento y en pausa
 cuando no usas la ventana); **transparencia reducida**; **animaciones**; fondo de Windows
 **acrílico** o **Mica** (Windows 11 22H2 o posterior); **efectos avanzados** (refracción real en
@@ -595,7 +645,9 @@ La interfaz se dibuja en la CPU (Qt) y el cristal de la ventana lo compone Windo
 
 Medido de nuevo tras el rediseño (fase D, `medir_consumo --segundos 6`): ventana a la vista
 **0,9 %** (0,2 % sin fondo animado), Inicio con la cámara simulada a 30 fps **~10 %**. La vista
-previa del editor Liquid Glass solo se anima mientras se ve.
+previa del editor Liquid Glass solo se anima mientras se ve. Con el estilo Grafito (varias tomas): ventana a la vista
+**0,2–0,4 %**, Inicio con la cámara simulada entre **1 % y 29 %** (varía mucho de una toma a otra) y
+minimizada con la cámara activa **~13 %** (la cámara y el reconocimiento siguen trabajando).
 
 Procesado de cada fotograma sin contar MediaPipe (`python -m herramientas.medir_procesado`, 4
 movimientos y 2 poses personalizadas): ~0,35 ms de media con una mano y ~0,5 ms con dos
@@ -615,22 +667,23 @@ muestra su ventana al momento, ~0,3 s). Si no lo está, la ventana aparece en ~1
 de 1 s de carga) se carga al encender la cámara, no al abrir. Si haces doble clic en el acceso
 directo mientras arranca, la segunda vez espera a la primera en vez de empezar de cero.
 
-**Modo pantalla con la mano de cristal** (mano simulada en movimiento con el puntero y la estela,
-monitor de 60 Hz, Intel Core 7 150U con gráficos integrados; sin contar la cámara ni MediaPipe):
+**Modo pantalla** (mano simulada moviéndose, dos monitores —1920 × 1080 al 125 % y 1920 × 1080 al
+100 %—, Intel Core 7 150U con gráficos integrados; sin contar la cámara ni MediaPipe):
 
-| Calidad | Fotogramas por segundo | CPU (de todo el equipo) |
+| Estilo de mano | Fotogramas por segundo (cada monitor) | CPU (de todo el equipo) |
 |---|---|---|
-| Baja (sin refracción) | ~62 | ~3,6 % |
-| Media, con refracción | ~58 | ~5,5 % |
-| Media, sin captura | ~59 | ~2,8 % |
-| Alta, con refracción | ~58 | ~5,4 % |
-| Alta, sin captura | ~58 | ~2,7 % |
+| Cristal (por defecto) | ~62 | ~4,8 % |
+| Contorno luminoso | ~62 | ~4,1 % |
+| Silueta sólida | ~62 | ~4,7 % |
+| Esqueleto | ~62 | ~3,5 % |
+| Puntero | ~62 | ~2,7 % |
 | Mano oculta | 0 (no se dibuja ni se captura nada) | ~0 % |
-| Estilo esqueleto | ~62 | ~2,1 % |
-| Estilo solo puntero | ~62 | ~1,7 % |
 
-La GPU integrada dedica ~13 % al shader en alta. La captura va en su propio hilo: el hilo de la
-interfaz solo gasta ~3 ms por fotograma.
+La mano de cristal se compone en la CPU en ~3 ms con el tamaño por defecto (hasta ~9 ms a
+tamaños grandes) y se rehace como mucho 30 veces por segundo; entre medias se reutiliza. Con la
+refracción Liquid Glass (calidad media o alta) se suma ~2,5 % de CPU por la captura y ~13 % de la
+GPU integrada. Antes de este trabajo la mano medía el 49–82 % del alto de la pantalla y una mano
+grande tardaba hasta 158 ms en dibujarse.
 
 El fondo animado se mueve muy despacio (un fotograma cada 2 s) y se para cuando usas otra
 aplicación; la imagen de la cámara se repinta como mucho 24 veces por segundo; los paneles de

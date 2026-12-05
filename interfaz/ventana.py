@@ -28,7 +28,7 @@ from interfaz.superposiciones.tutorial import Tutorial
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
-from interfaz.tema.ventana_cristal import VentanaCristal
+from interfaz.tema.ventana_cristal import VentanaCristal, olvidar_maximizada
 from interfaz.idioma import tr
 
 VERSION = "3.0"
@@ -245,6 +245,12 @@ class VentanaPrincipal(VentanaCristal):
         qscreen = next(s for s in QGuiApplication.screens() if s.name() == plan["pantalla"])
         # La geometría "normal" (la de restaurar) va primero y en su pantalla: así Qt crea la
         # ventana con la escala de esa pantalla y no hay que reescalarla después
+        # Primero sin estado: si ya estaba maximizada (al reconfigurar las pantallas o al
+        # volver de la bandeja), Qt aplicaría el tamaño normal y showMaximized() no haría
+        # nada porque cree que ya lo está: quedaba "maximizada" pero de 1180 × 780
+        if not self.isVisible() and self.testAttribute(Qt.WA_WState_Created):
+            olvidar_maximizada(self.winId())   # oculta en la bandeja tras estar maximizada
+        self.setWindowState(Qt.WindowNoState)
         self.setScreen(qscreen)
         self.setGeometry(QRect(*plan["geometria"]))
         self._colocada = True
