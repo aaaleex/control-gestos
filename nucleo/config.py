@@ -131,6 +131,13 @@ POR_DEFECTO = {
     },
     # Acciones creadas por el usuario: varios pasos seguidos (página Acciones)
     "acciones_propias": [],
+    # Buscar actualizaciones (Ajustes). APAGADO por defecto: sin esto, el programa no se
+    # conecta nunca a internet por su cuenta (ver servicios/actualizaciones.py)
+    "actualizaciones": {
+        "avisar": False,              # comprobar al abrir el programa (como mucho una vez al día)
+        "ultima_comprobacion": "",    # fecha (AAAA-MM-DD) de la última comprobación automática
+        "avisada": "",                # última versión de la que ya se ha avisado (para no repetir)
+    },
     # Modo pantalla (experimental): la mano mueve el ratón y pellizcar hace clic
     "modo_pantalla": {
         "suavizado": 0.5,        # 0 = puntero muy rápido pero tembloroso; 1 = muy suave

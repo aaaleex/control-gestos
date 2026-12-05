@@ -988,5 +988,16 @@
  "Activar o pausar el reconocimiento": "Activar o posar en pausa el reconeixement",
  "Pausar": "Pausar",
  "Reciente": "Recent",
- "Versión": "Versió"
+ "Versión": "Versió",
+ "Abrir la web": "Obrir el web",
+ "Abrir la web de descargas": "Obrir el web de baixades",
+ "Al abrir el programa (como mucho una vez al día) comprueba si hay una versión nueva y te avisa. Apagado, el programa no se conecta a internet por su cuenta.": "En obrir el programa (com a molt un cop al dia) comprova si hi ha una versió nova i t'avisa. Desactivat, el programa no es connecta a internet pel seu compte.",
+ "Avisarme cuando haya una versión nueva": "Avisa'm quan hi hagi una versió nova",
+ "Buscando…": "Cercant…",
+ "Buscar actualizaciones": "Cercar actualitzacions",
+ "Buscar actualizaciones solo consulta control-gestos.vercel.app/versiones.json: no envía ningún dato tuyo ni descarga o instala nada por su cuenta.": "Cercar actualitzacions només consulta control-gestos.vercel.app/versiones.json: no envia cap dada teva ni baixa o instal·la res pel seu compte.",
+ "Hay una versión nueva de control-gestos: {v}. Descárgala desde la web e instálala encima; tus gestos y ajustes se conservan.": "Hi ha una versió nova de control-gestos: {v}. Baixa-la del web i instal·la-la a sobre; els teus gestos i ajustos es conserven.",
+ "Hay una versión nueva: {v} ({fecha}). Descárgala desde la web e instálala encima: tus gestos y ajustes se conservan.": "Hi ha una versió nova: {v} ({fecha}). Baixa-la del web i instal·la-la a sobre: els teus gestos i ajustos es conserven.",
+ "No se ha podido comprobar: {error}": "No s'ha pogut comprovar: {error}",
+ "Tienes la última versión.": "Tens l'última versió."
 }

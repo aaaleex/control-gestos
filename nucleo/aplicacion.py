@@ -286,7 +286,39 @@ class Aplicacion(QObject):
         if not configuracion.RUTA_MODELO.exists():
             QTimer.singleShot(900, self._avisar_modelo)
         self._crear_accesos_la_primera_vez()
+        if self.config["actualizaciones"]["avisar"]:
+            QTimer.singleShot(8000, self._buscar_actualizaciones)   # sin estorbar al arrancar
         log.info("control-gestos iniciado (desactivado)")
+
+    # ---------- Actualizaciones (solo si el usuario lo ha activado en Ajustes) ----------
+
+    def _buscar_actualizaciones(self):
+        """Como mucho una vez al día. Solo avisa; nunca descarga ni instala nada."""
+        from datetime import date
+        from servicios.actualizaciones import BuscadorActualizaciones
+        from version import __version__
+        opciones = self.config["actualizaciones"]
+        hoy = date.today().isoformat()
+        if not opciones["avisar"] or opciones["ultima_comprobacion"] == hoy:
+            return
+        self.buscador_actualizaciones = BuscadorActualizaciones(__version__, self)
+        self.buscador_actualizaciones.encontrada.connect(lambda v: self._actualizacion_encontrada(v, hoy))
+        self.buscador_actualizaciones.fallo.connect(lambda e: log.info("No se ha podido buscar actualizaciones: %s", e))
+        self.buscador_actualizaciones.start()
+
+    def _actualizacion_encontrada(self, version, hoy):
+        import webbrowser
+        from servicios.actualizaciones import URL_DESCARGAS
+        opciones = self.config["actualizaciones"]
+        opciones["ultima_comprobacion"] = hoy
+        if version is not None and version["version"] != opciones["avisada"]:
+            opciones["avisada"] = version["version"]
+            log.info("Hay una versión nueva: %s", version["version"])
+            self.ventana.notificacion.mostrar(
+                tr("Hay una versión nueva de control-gestos: {v}. Descárgala desde la web e instálala encima; "
+                   "tus gestos y ajustes se conservan.", v=version["version"]),
+                [(tr("Abrir la web"), "external-link", lambda: webbrowser.open(URL_DESCARGAS))], "actualizacion")
+        configuracion.guardar(self.config)
 
     def _crear_accesos_la_primera_vez(self):
         """Accesos directos en el escritorio y el menú Inicio, solo la primera vez

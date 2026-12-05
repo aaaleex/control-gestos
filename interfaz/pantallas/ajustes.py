@@ -6,6 +6,7 @@ tarda y la interfaz no debe quedarse congelada.
 """
 import copy
 import os
+import webbrowser
 
 import cv2
 from PySide6.QtCore import QThread, QTimer, Signal
@@ -17,6 +18,7 @@ from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
 from interfaz.controles import CapturaAtajo
 from interfaz.idioma import IDIOMAS, tr
 from nucleo.config import POR_DEFECTO
+from servicios.actualizaciones import URL_DESCARGAS, BuscadorActualizaciones
 from version import __version__
 
 FPS = [15, 20, 30, 60]
@@ -245,11 +247,31 @@ class PantallaAjustes(QWidget):
             capa.addWidget(marco)
             self._listar_copias()
 
-        # --- Versión ---
-        marco, f = seccion(tr("Versión"))
+        # --- Versión y actualizaciones ---
+        marco, f = seccion(tr("Versión"), tr("Buscar actualizaciones solo consulta "
+                                             "control-gestos.vercel.app/versiones.json: no envía ningún dato "
+                                             "tuyo ni descarga o instala nada por su cuenta."))
         self.texto_version = QLabel(tr("Versión {v}", v=__version__), objectName="nombre_fila")
         f.addRow(self.texto_version)
-        self.marco_version, self.filas_version = marco, f
+        self.buscador_actualizaciones = None
+        fila = QHBoxLayout()
+        self.boton_actualizar = Boton(tr("Buscar actualizaciones"), "refresh-cw")
+        self.boton_actualizar.clicked.connect(self._buscar_actualizaciones)
+        self.boton_web = Boton(tr("Abrir la web de descargas"), "external-link", "boton_plano")
+        self.boton_web.clicked.connect(lambda: webbrowser.open(URL_DESCARGAS))
+        self.boton_web.hide()   # solo si hay una versión nueva
+        fila.addWidget(self.boton_actualizar)
+        fila.addWidget(self.boton_web)
+        fila.addStretch(1)
+        f.addRow(fila)
+        self.texto_actualizar = QLabel(objectName="secundario", wordWrap=True)
+        self.texto_actualizar.hide()
+        f.addRow(self.texto_actualizar)
+        self.avisar_actualizaciones = CasillaInterruptor(tr("Avisarme cuando haya una versión nueva"))
+        self.avisar_actualizaciones.setToolTip(tr("Al abrir el programa (como mucho una vez al día) comprueba si "
+                                                  "hay una versión nueva y te avisa. Apagado, el programa no se "
+                                                  "conecta a internet por su cuenta."))
+        f.addRow(self.avisar_actualizaciones)
         capa.addWidget(marco)
 
         # --- Ayuda ---
@@ -295,6 +317,7 @@ class PantallaAjustes(QWidget):
         self.inicio_ventana.currentIndexChanged.connect(self._poner_inicio_ventana)
         self.al_cerrar.currentIndexChanged.connect(self._poner_al_cerrar)
         self.idioma.currentIndexChanged.connect(self._poner_idioma)
+        self.avisar_actualizaciones.toggled.connect(self._poner_avisar_actualizaciones)
 
     def anadir_seccion(self, marco):
         """Otras partes del programa añaden aquí sus secciones (copias de seguridad, idioma...)."""
@@ -307,7 +330,7 @@ class PantallaAjustes(QWidget):
     def cargar(self):
         c = self.config
         controles = (self.camara, self.fps, self.con_windows, self.minimizado, self.inicio_ventana, self.al_cerrar, self.idioma,
-                     self.dos_manos, self.resolucion, self.rechazar, self.corte, self.beta, self.retener,
+                     self.avisar_actualizaciones, self.dos_manos, self.resolucion, self.rechazar, self.corte, self.beta, self.retener,
                      *self.umbrales.values())
         for w in controles:
             w.blockSignals(True)
@@ -340,6 +363,7 @@ class PantallaAjustes(QWidget):
         self.inicio_ventana.setCurrentIndex(max(0, self.inicio_ventana.findData(
             c["interfaz"].get("inicio_ventana", "maximizada"))))
         self.idioma.setCurrentIndex(max(0, self.idioma.findData(c["interfaz"].get("idioma", "auto"))))
+        self.avisar_actualizaciones.setChecked(c["actualizaciones"]["avisar"])
         for w in controles:
             w.blockSignals(False)
 
@@ -466,6 +490,34 @@ class PantallaAjustes(QWidget):
         self.boton_buscar.setEnabled(True)
         self.texto_buscar.setText(tr("Encontradas: {lista}", lista=", ".join(map(str, self.encontradas))) if self.encontradas
                                   else tr("No se ha encontrado ninguna cámara."))
+
+    def _poner_avisar_actualizaciones(self, activado):
+        self.config["actualizaciones"]["avisar"] = activado
+        self.cambiado.emit()
+
+    def _buscar_actualizaciones(self):
+        """Solo al pulsar el botón. En otro hilo: la interfaz no se queda esperando."""
+        if self.buscador_actualizaciones is not None and self.buscador_actualizaciones.isRunning():
+            return
+        self.boton_actualizar.setEnabled(False)
+        self.boton_web.hide()
+        self.texto_actualizar.setText(tr("Buscando…"))
+        self.texto_actualizar.show()
+        self.buscador_actualizaciones = BuscadorActualizaciones(__version__, self)
+        self.buscador_actualizaciones.encontrada.connect(self._actualizacion_encontrada)
+        self.buscador_actualizaciones.fallo.connect(
+            lambda error: self.texto_actualizar.setText(tr("No se ha podido comprobar: {error}", error=error)))
+        self.buscador_actualizaciones.finished.connect(lambda: self.boton_actualizar.setEnabled(True))
+        self.buscador_actualizaciones.start()
+
+    def _actualizacion_encontrada(self, version):
+        if version is None:
+            self.texto_actualizar.setText(tr("Tienes la última versión."))
+            return
+        self.texto_actualizar.setText(tr("Hay una versión nueva: {v} ({fecha}). Descárgala desde la web e "
+                                         "instálala encima: tus gestos y ajustes se conservan.",
+                                         v=version["version"], fecha=version.get("fecha") or "—"))
+        self.boton_web.show()
 
     def _poner_idioma(self):
         self.config["interfaz"]["idioma"] = self.idioma.currentData()

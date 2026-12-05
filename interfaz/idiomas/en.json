@@ -988,5 +988,16 @@
  "Activar o pausar el reconocimiento": "Turn recognition on or pause it",
  "Pausar": "Pause",
  "Reciente": "Recent",
- "Versión": "Version"
+ "Versión": "Version",
+ "Abrir la web": "Open the website",
+ "Abrir la web de descargas": "Open the download page",
+ "Al abrir el programa (como mucho una vez al día) comprueba si hay una versión nueva y te avisa. Apagado, el programa no se conecta a internet por su cuenta.": "When the program opens (at most once a day) it checks for a new version and lets you know. Turned off, the program never connects to the internet on its own.",
+ "Avisarme cuando haya una versión nueva": "Let me know when there is a new version",
+ "Buscando…": "Checking…",
+ "Buscar actualizaciones": "Check for updates",
+ "Buscar actualizaciones solo consulta control-gestos.vercel.app/versiones.json: no envía ningún dato tuyo ni descarga o instala nada por su cuenta.": "Checking for updates only reads control-gestos.vercel.app/versiones.json: it sends none of your data and never downloads or installs anything on its own.",
+ "Hay una versión nueva de control-gestos: {v}. Descárgala desde la web e instálala encima; tus gestos y ajustes se conservan.": "A new version of control-gestos is available: {v}. Download it from the website and install it over this one; your gestures and settings are kept.",
+ "Hay una versión nueva: {v} ({fecha}). Descárgala desde la web e instálala encima: tus gestos y ajustes se conservan.": "A new version is available: {v} ({fecha}). Download it from the website and install it over this one: your gestures and settings are kept.",
+ "No se ha podido comprobar: {error}": "Couldn't check: {error}",
+ "Tienes la última versión.": "You have the latest version."
 }
