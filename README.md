@@ -29,7 +29,8 @@ donde la usaste por última vez. En castellano, catalán e inglés.
 ## Entrar y salir
 
 **Para abrirlo:** doble clic en el acceso directo **control-gestos** del escritorio o del menú
-Inicio (se crean solos la primera vez; también vale `lanzadores\iniciar.bat`). Si ya estaba abierto, solo
+Inicio (los crea el instalador; desde el código se crean solos la primera vez y también vale
+`lanzadores\iniciar.bat`). Si ya estaba abierto, solo
 muestra su ventana. Si estaba abierta una versión anterior (has actualizado el código) o se había
 quedado colgado, se cierra solo y se abre el nuevo.
 
@@ -59,6 +60,33 @@ Los atajos se pueden cambiar en **Ajustes**.
 ---
 
 ## Instalación paso a paso
+
+### Con el instalador (recomendado)
+
+1. Descarga `control-gestos-setup-<versión>.exe` desde la web
+   ([control-gestos.vercel.app](https://control-gestos.vercel.app/#instalar)) o desde
+   [GitHub Releases](https://github.com/aaaleex/control-gestos/releases).
+2. Ábrelo. Se instala **solo para tu usuario**, sin pedir permisos de administrador, en
+   `%LOCALAPPDATA%\Programs\control-gestos`. Puedes elegir si quieres acceso directo en el
+   escritorio y si quieres que se abra al iniciar Windows (arranca desactivado, sin cámara).
+3. **Aviso de SmartScreen:** el instalador **todavía no está firmado** digitalmente, así que
+   Windows puede mostrar «Windows protegió tu PC». Pulsa **Más información → Ejecutar de todas
+   formas**. Si quieres comprobar antes que es el original, compara su huella con la de la web o
+   con `SHA256SUMS.txt` de la release:
+
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-<versión>.exe" -Algorithm SHA256
+   ```
+
+- **Actualizar:** descarga la versión nueva e instálala encima. Si el programa está abierto, el
+  instalador lo cierra; tus gestos y ajustes se conservan.
+- **Versión portable:** `control-gestos-<versión>-portable.zip`. Descomprímelo donde quieras y
+  abre `control-gestos.exe`. Tus datos también van a `%APPDATA%\control-gestos`.
+- **Desinstalar:** *Configuración → Aplicaciones → control-gestos → Desinstalar*. Te pregunta
+  si quieres borrar también tus datos (por defecto, no).
+- El instalador ya incluye los modelos de MediaPipe: no hace falta descargar nada más.
+
+### Desde el código
 
 Necesitas Windows 10 u 11, una webcam y [Python 3.12](https://www.python.org/downloads/)
 (MediaPipe también admite 3.9–3.14, pero el proyecto está probado con 3.12). Abre **PowerShell**:
@@ -493,6 +521,12 @@ cuánto se mantiene la mano al perderla, **descartar fotogramas imposibles** y *
 valores recomendados**. Debajo, el panel de **Diagnóstico**: fotogramas por segundo, latencia
 (de la cámara a los gestos), confianza de la mano, pérdidas de seguimiento y resolución real.
 
+**Versión:** la versión instalada, **Buscar actualizaciones** y la casilla **Avisarme cuando haya
+una versión nueva** (apagada por defecto). Solo consultan `control-gestos.vercel.app/versiones.json`,
+en segundo plano y sin enviar ningún dato tuyo; si hay una versión nueva, te avisa y ofrece abrir
+la web. Nunca descarga ni instala nada por su cuenta. Con el aviso activado, comprueba como mucho
+una vez al día al abrir el programa y solo avisa una vez por versión.
+
 **Copias de seguridad:** al abrir el programa se hace una copia de la configuración y de tus gestos
 (solo si algo ha cambiado; se guardan las 10 últimas). En Ajustes puedes hacer una ahora o
 **restaurar** cualquiera con un clic (antes se guarda una copia de lo actual).
@@ -506,6 +540,13 @@ registro de errores y la carpeta de datos.
 ---
 
 ## Dónde se guarda todo
+
+Desde el código, en la carpeta `datos\` del proyecto (como siempre). **Con el instalador o la
+versión portable, en `%APPDATA%\control-gestos\`** (los mismos archivos, sin el `datos\`
+delante), nunca junto al programa: así se conservan al actualizar y al desinstalar.
+
+**Pasar tus datos del código al programa instalado:** con los dos cerrados, copia el contenido de
+`datos\` a `%APPDATA%\control-gestos\` (o usa **Gestos → Exportar…** e **Importar…**).
 
 | Archivo | Contenido |
 |---|---|
@@ -707,6 +748,45 @@ fondo animado.
 | No responde o algo raro | Ciérralo con **Cerrar control-gestos** (menú Inicio) o `lanzadores\cerrar.bat` y vuelve a abrirlo |
 | Ver qué está pasando | Arranca con `lanzadores\iniciar_consola.bat` o Acerca de → *Abrir el registro de errores* |
 
+## Construir el instalador y publicar versiones
+
+### Construir en tu PC
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-build.txt   # PyInstaller
+winget install --id JRSoftware.InnoSetup -e                          # Inno Setup 6
+packaging\construir.bat
+```
+
+Deja en `dist\` la carpeta del programa, `control-gestos-setup-<versión>.exe`,
+`control-gestos-<versión>-portable.zip` y `SHA256SUMS.txt`. Los modelos se descargan solos a
+`models\` si faltan, y antes de empaquetar se comprueba el `.exe` con
+`control-gestos.exe --comprobar` (carga el modelo con MediaPipe, sin cámara). Más detalles,
+incluida la firma de código, en [`packaging/LEEME.md`](packaging/LEEME.md).
+
+### Publicar una versión
+
+La versión está en un solo sitio: `version.py`. Los cambios de cada versión se apuntan en
+[`CHANGELOG.md`](CHANGELOG.md) (sección *[Sin publicar]*).
+
+1. En `main`, con todo guardado en git:
+
+   ```powershell
+   .venv\Scripts\python.exe scripts\publicar.py
+   ```
+
+   Te pide la versión (p. ej. `2.1.0` o `2.1.0-beta.1`), comprueba que el árbol está limpio y
+   que el CHANGELOG tiene su sección (si no, te ofrece convertir *[Sin publicar]*), pone la
+   versión en `version.py`, hace el commit y el tag `vX.Y.Z`, y te enseña el `git push`
+   (solo lo ejecuta si le dices que sí). Con `--simular` lo comprueba todo sin cambiar nada.
+2. Al subir el tag, GitHub Actions (`.github/workflows/release.yml`) pasa las pruebas, construye
+   el instalador, crea la **GitHub Release** con las notas del CHANGELOG (si la versión lleva
+   `-beta` o `-rc`, como *prerelease*) y sube el instalador, el ZIP y `SHA256SUMS.txt`.
+3. Después regenera `web/versiones.json` y lo sube a `main`; Vercel despliega la web y la sección
+   *Instalar* ofrece la versión nueva (y las anteriores en «Otras versiones»).
+
+Las pruebas (`.github/workflows/tests.yml`) se ejecutan en cada push y pull request.
+
 ## Tecnología
 
 Python · [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) · OpenCV · PySide6 · [PySideSix-Frameless-Window](https://github.com/zhiyiYo/PyQt-Frameless-Window) · pynput · pywin32 · Pillow · iconos [Lucide](https://lucide.dev)
@@ -717,4 +797,11 @@ Código bajo licencia **MIT** (ver [`LICENSE`](LICENSE)). Las dependencias y rec
 
 ## Privacidad
 
-La aplicación funciona en local: no envía imágenes ni datos a ningún servidor y no incluye telemetría. Solo se conecta a internet, una vez, para descargar el modelo de gestos al instalarla.
+La aplicación funciona en local: no envía imágenes ni datos a ningún servidor y no incluye telemetría. Solo se conecta a internet:
+
+- Desde el código, una vez, para descargar el modelo de gestos (el instalador ya lo incluye).
+- **Solo si tú lo pides**, para buscar actualizaciones (botón de Ajustes o la casilla «Avisarme…»,
+  apagada por defecto): descarga `control-gestos.vercel.app/versiones.json` sin enviar ningún dato.
+- Cuando tú configuras una acción que abre una web.
+
+Más detalles en la [política de privacidad](https://control-gestos.vercel.app/privacidad.html).
