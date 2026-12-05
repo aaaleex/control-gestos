@@ -412,7 +412,6 @@
  "Página abajo": "Page down",
  "Página arriba": "Page up",
  "Quitar": "Remove",
- "RECIENTE": "RECENT",
  "Racha {n}": "Streak {n}",
  "Ratón": "Mouse",
  "Reabrir la pestaña cerrada": "Reopen closed tab",
@@ -982,5 +981,11 @@
  "Rombo": "Diamond",
  "Silueta": "Silhouette",
  "Un color": "One colour",
- "Velocidad": "Speed"
+ "Velocidad": "Speed",
+ "Estilo de la interfaz": "Interface style",
+ "Grafito: sobrio, con superficies sólidas. Cristal: translúcido (Liquid Glass). Claro editorial: claro y minimalista.": "Graphite: understated, with solid surfaces. Glass: translucent (Liquid Glass). Light editorial: light and minimal.",
+ "Claro editorial": "Light editorial",
+ "Activar o pausar el reconocimiento": "Turn recognition on or pause it",
+ "Pausar": "Pause",
+ "Reciente": "Recent"
 }

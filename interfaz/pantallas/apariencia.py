@@ -22,6 +22,8 @@ from interfaz.tema.estado import TEMA
 from interfaz.idioma import tr
 
 MODOS = [("auto", "Automático"), ("claro", "Claro"), ("oscuro", "Oscuro")]
+# Aspecto general (interfaz/tema/tokens.py, DIRECCIONES)
+DIRECCIONES = [("grafito", "Grafito"), ("cristal", "Cristal"), ("editorial", "Claro editorial")]
 FONDOS = [("acrilico", "Acrílico"), ("mica", "Mica")]
 # Estilos de la mano proyectada del modo pantalla
 ESTILOS = [("cristal", "Cristal"), ("contorno", "Contorno"), ("silueta", "Silueta"), ("real", "Real"),
@@ -115,9 +117,15 @@ class PantallaApariencia(QWidget):
 
     def _panel_aspecto(self):
         panel, capa = panel_con_capa(titulo=tr("Aspecto"), espacio=6)
+        self.direccion = Segmentado([tr(t) for _, t in DIRECCIONES], nombre_accesible=tr("Estilo de la interfaz"))
+        self.direccion.cambiado.connect(lambda i: self._poner("direccion", DIRECCIONES[i][0], True))
+        capa.addWidget(fila(tr("Estilo"), self.direccion,
+                            tr("Grafito: sobrio, con superficies sólidas. Cristal: translúcido (Liquid Glass). "
+                               "Claro editorial: claro y minimalista."), apilar=True))
         self.modo = Segmentado([tr(t) for _, t in MODOS], nombre_accesible=tr("Modo"))
         self.modo.cambiado.connect(lambda i: self._poner("modo", MODOS[i][0], True))
-        capa.addWidget(fila(tr("Modo"), self.modo, tr("Automático sigue a Windows."), apilar=True))
+        self.fila_modo = fila(tr("Modo"), self.modo, tr("Automático sigue a Windows."), apilar=True)
+        capa.addWidget(self.fila_modo)
 
         colores = QWidget()
         capa_colores = QHBoxLayout(colores)
@@ -142,8 +150,9 @@ class PantallaApariencia(QWidget):
 
         self.fondo_animado = Interruptor(nombre_accesible=tr("Fondo animado"))
         self.fondo_animado.toggled.connect(lambda si: self._poner("fondo_animado", si, True))
-        capa.addWidget(fila(tr("Fondo animado"), self.fondo_animado,
-                            tr("Manchas de color que se mueven muy despacio detrás del cristal.")))
+        self.fila_fondo_animado = fila(tr("Fondo animado"), self.fondo_animado,
+                                       tr("Manchas de color que se mueven muy despacio detrás del cristal."))
+        capa.addWidget(self.fila_fondo_animado)
         self.reducida = Interruptor(nombre_accesible=tr("Transparencia reducida"))
         self.reducida.toggled.connect(lambda si: self._poner("transparencia_reducida", si, True))
         capa.addWidget(fila(tr("Transparencia reducida"), self.reducida,
@@ -161,7 +170,9 @@ class PantallaApariencia(QWidget):
         capa.addWidget(self.fila_fondo)
         self.avanzados = Interruptor(nombre_accesible=tr("Efectos avanzados"))
         self.avanzados.toggled.connect(lambda si: self._poner("efectos_avanzados", si, True))
-        capa.addWidget(fila(tr("Efectos avanzados"), self.avanzados, tr("Refracción real en la cápsula del gesto sobre la cámara (gasta algo más de CPU).")))
+        self.fila_avanzados = fila(tr("Efectos avanzados"), self.avanzados,
+                                   tr("Refracción real en la cápsula del gesto sobre la cámara (gasta algo más de CPU)."))
+        capa.addWidget(self.fila_avanzados)
         return panel
 
     def _panel_previa(self):
@@ -400,6 +411,9 @@ class PantallaApariencia(QWidget):
     def cargar(self):
         """Pone los controles con los valores de la configuración (sin animar ni avisar)."""
         i = self.interfaz
+        direcciones = [d for d, _ in DIRECCIONES]
+        self.direccion.poner(direcciones.index(i.get("direccion", "grafito"))
+                             if i.get("direccion", "grafito") in direcciones else 0, animar=False)
         claves = [m for m, _ in MODOS]
         self.modo.poner(claves.index(i["modo"]) if i["modo"] in claves else 0, animar=False)
         if i.get("color_propio"):
@@ -470,6 +484,11 @@ class PantallaApariencia(QWidget):
         """Lo que depende del estado real (p. ej. lo que Windows no permite)."""
         if hasattr(self, "vista_mano"):
             self._actualizar_mano()
+        # Lo que solo tiene sentido con cristal se oculta en las direcciones sobrias
+        cristal = not TEMA.datos_direccion["solida"]
+        for f in (self.fila_fondo_animado, self.fila_fondo, self.fila_avanzados):
+            f.setVisible(cristal)
+        self.fila_modo.setEnabled(TEMA.datos_direccion["modo"] is None)
         self.fila_fondo.setEnabled(TEMA.tipo_fondo == "nativo")
         self.fondo_animado.setEnabled(TEMA.animaciones and not TEMA.reducida)
         self.avanzados.setEnabled(not TEMA.reducida)

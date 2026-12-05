@@ -18,6 +18,14 @@ from interfaz.tema.iconos import pixmap
 from interfaz.idioma import tr
 
 
+def _qcolor(texto):
+    """QColor de un color de los tokens, también los "rgba(r, g, b, a)" de la hoja de estilos."""
+    if texto.startswith("rgba("):
+        r, g, b, a = (float(v) for v in texto[5:-1].split(","))
+        return QColor(int(r), int(g), int(b), int(a * 255))
+    return QColor(texto)
+
+
 class MenuNavegacion(_ConFocoDeTeclado, QWidget):
     """Lista de secciones pintada a mano. `entradas`: [(clave, icono, texto, abajo), ...]
     (abajo=True la coloca al pie de la barra, p. ej. "Acerca de" o "Salir")."""
@@ -157,46 +165,60 @@ class MenuNavegacion(_ConFocoDeTeclado, QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         c = TEMA.c
-        radio = tokens.RADIO["panel"] - tokens.MARGEN_PANEL   # concéntrico con la barra
+        sobria = TEMA.solida
+        radio = tokens.RADIO["control"] if sobria else tokens.RADIO["panel"] - tokens.MARGEN_PANEL
         # Resalte al pasar el ratón
         if 0 <= self.encima != self.activa:
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(0, 0, 0, 12) if TEMA.claro else QColor(255, 255, 255, 14))
             p.drawRoundedRect(self._rect(self.encima).adjusted(2, 2, -2, -2), radio, radio)
-        # Cápsula activa: cristal con un toque del color principal
         capsula = self._rect_capsula(self.pos)
-        pintar_cristal(p, capsula, min(radio, capsula.height() / 2), sombra=False, intensidad=1.6)
-        tinte = QColor(TEMA.acento)
-        tinte.setAlpha(26 if TEMA.claro else 46)
-        p.setPen(Qt.NoPen)
-        p.setBrush(tinte)
-        p.drawRoundedRect(capsula, min(radio, capsula.height() / 2), min(radio, capsula.height() / 2))
+        if sobria:
+            # Sobria: fondo gris muy suave y una barrita del color principal a la izquierda
+            p.setPen(Qt.NoPen)
+            p.setBrush(_qcolor(c["seleccion"]) if "seleccion" in c else QColor(128, 128, 128, 30))
+            p.drawRoundedRect(capsula, radio, radio)
+            p.setBrush(QColor(TEMA.acento))
+            barra = QRectF(capsula.left() + 1, capsula.center().y() - 8, 3, 16)
+            p.drawRoundedRect(barra, 1.5, 1.5)
+        else:
+            # Cápsula activa: cristal con un toque del color principal
+            pintar_cristal(p, capsula, min(radio, capsula.height() / 2), sombra=False, intensidad=1.6)
+            tinte = QColor(TEMA.acento)
+            tinte.setAlpha(26 if TEMA.claro else 46)
+            p.setPen(Qt.NoPen)
+            p.setBrush(tinte)
+            p.drawRoundedRect(capsula, min(radio, capsula.height() / 2), min(radio, capsula.height() / 2))
 
         fuente = QFont(self.font())
         fuente.setPointSizeF(tokens.TAMANO["medio"] - 0.5)
         for i, entrada in enumerate(self.entradas):
             r = self._rect(i)
             activa = i == self.activa
-            color = TEMA.acento_texto if activa else (c["error"] if entrada["clave"] == "salir" else c["texto"])
+            normal = c["secundario"] if sobria else c["texto"]
+            color = TEMA.acento_texto if activa else (c["error"] if entrada["clave"] == "salir" else normal)
             imagen = pixmap(entrada["icono"], color, 19, grosor=2.2 if activa else None)
             p.drawPixmap(QPointF(r.left() + 16, r.center().y() - 9.5), imagen)
             fuente.setWeight(QFont.DemiBold if activa else QFont.Normal)
             p.setFont(fuente)
-            p.setPen(QColor(c["texto"] if entrada["clave"] != "salir" else c["error"]))
+            texto = c["texto"] if (activa or not sobria) else c["secundario"]
+            p.setPen(QColor(texto if entrada["clave"] != "salir" else c["error"]))
             p.drawText(r.adjusted(48, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, tr(entrada["texto"]))
         if self.hasFocus() and getattr(self, "_foco_teclado", False):
             pintar_foco(p, self._rect(self.foco).adjusted(1, 1, -1, -1), radio)
 
 
 class BarraLateral(Panel):
-    """Panel de cristal flotante con el menú y un pie (versión)."""
+    """Menú con un pie (versión). En Cristal es un panel flotante; en las direcciones sobrias
+    (Grafito, Claro editorial) es una columna pegada al borde, que pinta el fondo de la
+    ventana (tema/fondo.py): aquí no se pinta nada."""
 
     def __init__(self, entradas, acciones=(), pie=""):
-        super().__init__(radio=tokens.RADIO["panel"])
+        super().__init__()
         self.setFixedWidth(tokens.ANCHO_LATERAL)
         capa = QVBoxLayout(self)
-        m = self.margen
-        capa.setContentsMargins(m + 6, m + 8, m + 6, m)
+        self.capa = capa
+        self._margenes_menu()
         capa.setSpacing(6)
         self.menu = MenuNavegacion(entradas, acciones)
         capa.addWidget(self.menu, stretch=1)
@@ -204,3 +226,19 @@ class BarraLateral(Panel):
             etiqueta = QLabel(pie, objectName="tenue")
             etiqueta.setContentsMargins(16, 4, 0, 0)
             capa.addWidget(etiqueta)
+
+    def _margenes_menu(self):
+        if TEMA.solida and TEMA.columna:
+            self.capa.setContentsMargins(12, 14, 12, 12)
+        else:
+            m = self.margen
+            self.capa.setContentsMargins(m + 6, m + 8, m + 6, m)
+
+    def aplicar_tema(self):
+        super().aplicar_tema()
+        self._margenes_menu()
+
+    def paintEvent(self, evento):
+        if TEMA.solida and TEMA.columna:
+            return   # la columna la pinta el fondo de la ventana
+        super().paintEvent(evento)

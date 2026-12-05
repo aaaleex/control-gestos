@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QW
 from nucleo import acciones
 from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.controles import Boton
-from interfaz.componentes.panel import Panel, panel_con_capa
+from interfaz.componentes.panel import Panel, TituloTarjeta, panel_con_capa
 from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -32,7 +32,7 @@ class TarjetaObjetivo(Panel):
         capa = QVBoxLayout(self)
         capa.setContentsMargins(28, 22, 28, 22)
         capa.setSpacing(6)
-        capa.addWidget(QLabel(tr("HAZ ESTE GESTO"), objectName="titulo_tarjeta"), alignment=Qt.AlignHCenter)
+        capa.addWidget(TituloTarjeta(tr("HAZ ESTE GESTO")), alignment=Qt.AlignHCenter)
         self.icono = QLabel(alignment=Qt.AlignCenter)
         self.icono.setMinimumHeight(96)
         capa.addWidget(self.icono)

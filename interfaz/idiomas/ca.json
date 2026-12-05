@@ -412,7 +412,6 @@
  "Página abajo": "Pàgina avall",
  "Página arriba": "Pàgina amunt",
  "Quitar": "Treure",
- "RECIENTE": "RECENT",
  "Racha {n}": "Ratxa {n}",
  "Ratón": "Ratolí",
  "Reabrir la pestaña cerrada": "Reobrir la pestanya tancada",
@@ -982,5 +981,11 @@
  "Rombo": "Rombe",
  "Silueta": "Silueta",
  "Un color": "Un color",
- "Velocidad": "Velocitat"
+ "Velocidad": "Velocitat",
+ "Estilo de la interfaz": "Estil de la interfície",
+ "Grafito: sobrio, con superficies sólidas. Cristal: translúcido (Liquid Glass). Claro editorial: claro y minimalista.": "Grafit: sobri, amb superfícies sòlides. Vidre: translúcid (Liquid Glass). Clar editorial: clar i minimalista.",
+ "Claro editorial": "Clar editorial",
+ "Activar o pausar el reconocimiento": "Activar o posar en pausa el reconeixement",
+ "Pausar": "Pausar",
+ "Reciente": "Recent"
 }

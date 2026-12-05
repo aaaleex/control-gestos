@@ -60,7 +60,7 @@ class ListaHistorial(QWidget):
         pequena = QFont(fuente)
         pequena.setPointSizeF(tokens.TAMANO["pequeno"])
         desplazamiento = -ALTO_FILA * (1 - self.entrada_nueva)
-        radio = tokens.RADIO["tarjeta"] - tokens.MARGEN_PANEL
+        radio = tokens.radio_interior("tarjeta")
         for i, (hora, gesto, resultado, icono, correcto) in enumerate(self.entradas):
             y = i * ALTO_FILA + desplazamiento
             if y > self.height():

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QScrollArea, QS
 
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Interruptor, Segmentado
-from interfaz.componentes.panel import Panel
+from interfaz.componentes.panel import Panel, TituloTarjeta
 
 
 class SelectorOpciones(Segmentado):
@@ -118,7 +118,7 @@ def seccion(titulo, descripcion=None):
     m = marco.margen + 4
     capa.setContentsMargins(m + 2, m, m + 2, m)
     capa.setSpacing(10)
-    capa.addWidget(QLabel(titulo.upper(), objectName="titulo_tarjeta"))
+    capa.addWidget(TituloTarjeta(titulo))
     if descripcion:
         texto = QLabel(descripcion, objectName="secundario")
         texto.setWordWrap(True)

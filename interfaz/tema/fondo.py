@@ -95,7 +95,16 @@ class FondoAnimado(QWidget):
         p = QPainter(imagen)
         c = TEMA.c
         rect = QRectF(self.rect())
-        if TEMA.reducida or not self.cristal or self.moviendo:
+        if TEMA.solida and TEMA.columna:
+            # Direcciones sobrias: fondo liso, columna lateral y líneas finas que separan la
+            # barra de título y la barra lateral del contenido
+            p.fillRect(rect, QColor(c["opaco_fondo"]))
+            ancho_lateral = tokens.ANCHO_LATERAL
+            p.fillRect(QRectF(0, 0, ancho_lateral, rect.height()), QColor(c.get("lateral", c["opaco_fondo"])))
+            linea = QColor(c["opaco_borde"])
+            p.fillRect(QRectF(ancho_lateral, tokens.ALTO_BARRA, 1, rect.height()), linea)
+            p.fillRect(QRectF(ancho_lateral, tokens.ALTO_BARRA, rect.width(), 1), linea)
+        elif TEMA.solida or not self.cristal or self.moviendo:
             # Sin cristal de Windows: degradado opaco
             g = QLinearGradient(rect.topLeft(), rect.bottomRight())
             base = QColor(c["opaco_fondo"])
@@ -105,14 +114,14 @@ class FondoAnimado(QWidget):
         else:
             r, g_, b, a = c["velo"]
             p.fillRect(rect, QColor(r, g_, b, a))
-        if not TEMA.reducida:
+        if not TEMA.solida:
             p.setRenderHint(QPainter.SmoothPixmapTransform)
             p.drawImage(rect, self._manchas())
         p.end()
         return imagen
 
     def paintEvent(self, evento):
-        clave = (self.width(), self.height(), self.devicePixelRatioF(), TEMA.modo, TEMA.reducida,
+        clave = (self.width(), self.height(), self.devicePixelRatioF(), TEMA.modo, TEMA.solida, TEMA.direccion,
                  TEMA.paleta, self.cristal, self.moviendo)
         if self.cache is None or self._clave != clave:
             self.cache, self._clave = self._componer(), clave

@@ -15,10 +15,13 @@ def hoja():
     acento_claro = tokens.aclarar(a, 0.18)
     sobre_acento = tokens.texto_sobre(a)
     t = tokens.TAMANO
-    # Botones: cristal (o sólidos con transparencia reducida)
-    if TEMA.reducida:
-        boton = f"background: {c['opaco_panel']}; border: 1px solid {c['opaco_borde']};"
-        boton_hover = f"background: {c['solido2']};"
+    rc = tokens.RADIO["control"]          # radio de botones y campos (según la dirección)
+    sobria = TEMA.solida
+    tamano_titulo, peso_titulo = TEMA.datos_direccion["titulo"]
+    # Botones: cristal (o sólidos en las direcciones sobrias y con transparencia reducida)
+    if sobria:
+        boton = f"background: {c['solido2']}; border: 1px solid {c['borde_solido']};"
+        boton_hover = f"background: {c['seleccion'] if 'seleccion' in c else c['solido2']}; border-color: {c['tenue']};"
     else:
         arriba = "rgba(255,255,255,0.95)" if claro else "rgba(255,255,255,0.16)"
         abajo = "rgba(255,255,255,0.70)" if claro else "rgba(255,255,255,0.07)"
@@ -46,10 +49,11 @@ def hoja():
 
     /* Textos */
     #titulo_pagina {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}";
-                      font-size: {t['pagina']}pt; font-weight: 700; }}
+                      font-size: {tamano_titulo}pt; font-weight: {peso_titulo}; }}
     #subtitulo_pagina, #secundario {{ color: {c['secundario']}; }}
     #tenue {{ color: {c['tenue']}; font-size: {t['pequeno']}pt; }}
-    #titulo_tarjeta {{ color: {c['secundario']}; font-size: {t['pequeno']}pt; font-weight: 600; }}
+    #titulo_tarjeta {{ color: {c['texto'] if sobria else c['secundario']};
+                       font-size: {t['texto'] if sobria else t['pequeno']}pt; font-weight: 600; }}
     #titulo_seccion {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}";
                        font-size: {t['titulo']}pt; font-weight: 650; }}
     #gesto_grande {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}";
@@ -68,18 +72,20 @@ def hoja():
              font-weight: 700; }}
 
     /* Botones (el resorte al pulsar lo hace componentes/controles.Boton) */
-    QPushButton {{ {boton} border-radius: 18px; padding: 8px 18px; font-weight: 500; min-height: 20px; }}
+    QPushButton {{ {boton} border-radius: {rc if sobria else 18}px; padding: {'6px 14px' if sobria else '8px 18px'};
+                   font-weight: 500; min-height: 20px; }}
     QPushButton:hover {{ {boton_hover} }}
     QPushButton:disabled {{ color: {c['tenue']}; }}
     QPushButton#boton_principal {{ color: {sobre_acento}; font-size: {t['medio']}pt; font-weight: 600;
-        padding: 10px 22px; border-radius: 22px; min-height: 24px;
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {acento_claro}, stop:0.55 {a},
-                                    stop:1 {tokens.oscurecer(a, 0.06)});
-        border: 1px solid {tokens.rgba(a, 0.55)}; border-top-color: rgba(255,255,255,0.55); }}
+        padding: {'8px 18px' if sobria else '10px 22px'}; border-radius: {rc if sobria else 22}px; min-height: 24px;
+        background: {a if sobria else f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {acento_claro}, stop:0.55 {a}, stop:1 {tokens.oscurecer(a, 0.06)})"};
+        border: 1px solid {tokens.oscurecer(a, 0.12) if sobria else tokens.rgba(a, 0.55)};
+        {'' if sobria else 'border-top-color: rgba(255,255,255,0.55);'} }}
     QPushButton#boton_principal:hover {{ background: {acento_claro}; }}
     QPushButton#boton_principal:disabled {{ background: {c['relleno']}; color: {c['tenue']}; border-color: transparent; }}
     QPushButton#boton_peligro {{ color: {c['error']}; }}
-    QPushButton#boton_plano {{ background: transparent; border: none; color: {at}; font-weight: 600; padding: 6px 10px; }}
+    QPushButton#boton_plano {{ background: transparent; border: none; color: {at}; font-weight: 600; padding: 6px 10px;
+                               border-radius: {rc if sobria else 18}px; }}
     QPushButton#boton_plano:disabled {{ color: {c['tenue']}; }}
     QPushButton#boton_plano:hover {{ background: {tokens.rgba(a, 0.10)}; }}
     QPushButton#chip_estado {{ background: transparent; border: none; color: {c['secundario']}; font-weight: 500;
@@ -91,11 +97,13 @@ def hoja():
     QPushButton#miniatura:hover {{ background: {tokens.rgba('#ff3b30', 0.16)}; }}
 
     /* Campos: relleno gris suave, sin borde (como en iOS) */
-    QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {c['relleno']}; border: 1px solid transparent;
-        border-radius: 16px; padding: 7px 14px; min-height: 20px; selection-background-color: {tokens.rgba(a, 0.35)}; }}
+    QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {c['relleno']};
+        border: 1px solid {c['borde_solido'] if sobria else 'transparent'};
+        border-radius: {rc if sobria else 16}px; padding: {'6px 10px' if sobria else '7px 14px'}; min-height: 20px;
+        selection-background-color: {tokens.rgba(a, 0.35)}; }}
     QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
         background: {c['relleno_foco']}; border-color: {tokens.rgba(a, 0.7)}; }}
-    QLineEdit#buscador {{ border-radius: 18px; padding-left: 8px; }}
+    QLineEdit#buscador {{ border-radius: {rc if sobria else 18}px; padding-left: 8px; }}
     QComboBox::drop-down {{ border: none; width: 26px; }}
     QComboBox QAbstractItemView {{ border: 1px solid {c['borde_solido']}; border-radius: 10px; padding: 4px;
         outline: none; selection-background-color: {tokens.rgba(a, 0.16)}; selection-color: {c['texto']}; }}
@@ -113,7 +121,7 @@ def hoja():
 
     /* Listas */
     QListWidget {{ border: none; outline: none; }}
-    QListWidget::item {{ border-radius: 12px; padding: 3px; margin: 1px 0; }}
+    QListWidget::item {{ border-radius: {tokens.RADIO["pequeno"] if sobria else 12}px; padding: 3px; margin: 1px 0; }}
     QListWidget::item:hover {{ background: {c['hover']}; }}
     QListWidget::item:selected {{ background: {tokens.rgba(a, 0.14)}; color: {c['texto']}; }}
     QListWidget#historial::item {{ padding: 7px 4px; border-radius: 0; border-bottom: 1px solid {c['separador']}; }}

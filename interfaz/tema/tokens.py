@@ -13,6 +13,7 @@ TAMANO = {"pie": 8.5, "pequeno": 9, "texto": 10, "medio": 11, "subtitulo": 13,
           "titulo": 15, "grande": 21, "pagina": 26, "enorme": 54}
 
 # ---------- Formas (radios concéntricos: lo de dentro sigue la curva de lo de fuera) ----------
+# Los de la dirección en uso (ver DIRECCIONES más abajo): aplicar_direccion() los cambia
 RADIO = {"panel": 26, "tarjeta": 22, "control": 14, "pequeno": 10}
 MARGEN_PANEL = 14        # relleno interno de un panel: radio de dentro = radio del panel - margen
 
@@ -60,7 +61,7 @@ PALETAS = {
     "Grafito":   {"acento": "#5e6ad2", "fondo": ("#b8bcc8", "#cfd2da", "#a4aabd")},
     "Coral":     {"acento": "#e8345a", "fondo": ("#ffa3b5", "#ffc58f", "#d9a8ff")},
 }
-PALETA_POR_DEFECTO = "Océano"
+PALETA_POR_DEFECTO = "Grafito"
 
 # ---------- Colores según el modo ----------
 # Tuplas (r, g, b, alfa 0-255) para lo que se pinta a mano; textos "rgba()" para la hoja de estilos.
@@ -98,14 +99,92 @@ MODOS = {
         "exito": "#5bd27a",
     },
 }
+# ---------- Direcciones visuales ----------
+# El aspecto general de la aplicación. Cambian las superficies (cristal o sólidas), los
+# radios, la tipografía de los títulos y los colores neutros; el color principal (acento)
+# sigue saliendo de la paleta. «Grafito» es la de por defecto: oscura y sobria (o clara, si
+# Windows está en claro), superficies sólidas con un borde fino, un solo color de acento.
+DIRECCIONES = {
+    "grafito": {
+        "nombre": "Grafito", "solida": True, "lateral": "columna", "modo": None,
+        "radio": {"panel": 10, "tarjeta": 8, "control": 8, "pequeno": 6},
+        "titulo": (20, 650), "mayusculas": False,
+        "colores": {
+            "oscuro": {
+                "texto": "#ededef", "secundario": "#a3a3ab", "tenue": "#8b8b94",
+                "opaco_fondo": "#0e0f11", "lateral": "#121316", "opaco_panel": "#16171a",
+                "opaco_borde": "#25272c", "solido": "#16171a", "solido2": "#1e1f23", "borde_solido": "#2c2e34",
+                "relleno": "rgba(255, 255, 255, 0.05)", "relleno_foco": "rgba(255, 255, 255, 0.08)",
+                "separador": "rgba(255, 255, 255, 0.07)", "hover": "rgba(255, 255, 255, 0.045)",
+                "seleccion": "rgba(255, 255, 255, 0.075)", "control_apagado": "#3a3b41",
+                "carril": "rgba(255, 255, 255, 0.11)", "camara": "#08090a",
+            },
+            "claro": {
+                "texto": "#17181b", "secundario": "#55565d", "tenue": "#696a71",
+                "opaco_fondo": "#f6f6f7", "lateral": "#efeff1", "opaco_panel": "#ffffff",
+                "opaco_borde": "#e3e3e7", "solido": "#ffffff", "solido2": "#f1f1f3", "borde_solido": "#d9d9de",
+                "relleno": "rgba(0, 0, 0, 0.04)", "relleno_foco": "rgba(0, 0, 0, 0.06)",
+                "separador": "rgba(0, 0, 0, 0.07)", "hover": "rgba(0, 0, 0, 0.04)",
+                "seleccion": "rgba(0, 0, 0, 0.06)", "control_apagado": "#d2d2d7",
+                "carril": "rgba(0, 0, 0, 0.10)", "camara": "#111214",
+            },
+        },
+    },
+    "editorial": {
+        "nombre": "Claro editorial", "solida": True, "lateral": "columna", "modo": "claro",
+        "radio": {"panel": 12, "tarjeta": 10, "control": 8, "pequeno": 6},
+        "titulo": (22, 600), "mayusculas": False,
+        "colores": {
+            "claro": {
+                "texto": "#1f1e1c", "secundario": "#5c5a55", "tenue": "#6b6862",
+                "opaco_fondo": "#f8f7f4", "lateral": "#f8f7f4", "opaco_panel": "#ffffff",
+                "opaco_borde": "#e8e5df", "solido": "#ffffff", "solido2": "#f3f1ec", "borde_solido": "#dedad2",
+                "relleno": "rgba(40, 30, 10, 0.045)", "relleno_foco": "rgba(40, 30, 10, 0.07)",
+                "separador": "rgba(40, 30, 10, 0.08)", "hover": "rgba(40, 30, 10, 0.04)",
+                "seleccion": "rgba(40, 30, 10, 0.06)", "control_apagado": "#d6d3cc",
+                "carril": "rgba(40, 30, 10, 0.10)", "camara": "#1b1a18",
+            },
+        },
+    },
+    "cristal": {
+        "nombre": "Cristal", "solida": False, "lateral": "flotante", "modo": None,
+        "radio": {"panel": 26, "tarjeta": 22, "control": 14, "pequeno": 10},
+        "titulo": (26, 700), "mayusculas": True,
+        "colores": {},
+    },
+}
+DIRECCION_POR_DEFECTO = "grafito"
+
+
+def direccion(nombre):
+    return DIRECCIONES.get(nombre, DIRECCIONES[DIRECCION_POR_DEFECTO])
+
+
+def radio_interior(clase="panel"):
+    """Radio de lo que va dentro de un panel o tarjeta. Con radios grandes (Cristal) es
+    concéntrico (radio - margen); con los pequeños de las direcciones sobrias, un radio
+    pequeño fijo (restar el margen daría un número negativo)."""
+    return max(RADIO["pequeno"], RADIO[clase] - MARGEN_PANEL)
+
+
+def aplicar_direccion(nombre):
+    """Pone los radios de la dirección (se cambian en el sitio: todos leen tokens.RADIO)."""
+    RADIO.update(direccion(nombre)["radio"])
+
+
 # Lo peor que puede haber detrás del cristal, para comprobar que el texto se lee siempre.
 # En oscuro lo peor es un fondo CLARO (un escritorio claro y las manchas de color aclaran)
 PEOR_FONDO = {"claro": "#9aa3b5", "oscuro": "#7d8ca6"}
 
 
-def colores(modo):
-    """Colores del modo "claro" u "oscuro"."""
-    return MODOS.get(modo, MODOS["claro"])
+def colores(modo, nombre_direccion="cristal"):
+    """Colores del modo "claro" u "oscuro" en esa dirección visual (los de Cristal, con lo
+    que cambie la dirección encima)."""
+    base = MODOS.get(modo, MODOS["claro"])
+    cambios = direccion(nombre_direccion)["colores"].get(modo)
+    if not cambios:
+        return base
+    return {**base, **cambios}
 
 
 def paleta(nombre):
@@ -169,6 +248,17 @@ def texto_sobre(color):
 # Superficies de panel más claras medidas en capturas reales (con las manchas de color y un
 # escritorio claro detrás): el texto debe leerse también sobre ellas
 SUPERFICIES_MEDIDAS = {"claro": ("#ffffff", "#e9f6fd"), "oscuro": ("#4a576c",)}
+
+
+def legible_sobre(color, fondos, modo, minimo=4.5):
+    """Como legible(), pero sobre unos fondos concretos (superficies sólidas)."""
+    ajustar = oscurecer if modo == "claro" else aclarar
+    resultado = color
+    for paso in range(1, 21):
+        if min(contraste(resultado, f) for f in fondos) >= minimo:
+            break
+        resultado = ajustar(color, paso * 0.05)
+    return resultado
 
 
 def legible(color, modo, minimo=4.5):

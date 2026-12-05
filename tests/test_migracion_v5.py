@@ -19,7 +19,9 @@ def test_tema_cristal_pasa_a_modo_claro_con_paleta():
     i = c["interfaz"]
     assert c["version"] == configuracion.VERSION
     assert "tema" not in i
-    assert (i["modo"], i["transparencia_reducida"], i["paleta"], i["color_propio"]) == ("claro", False, "Océano", "")
+    assert (i["modo"], i["transparencia_reducida"], i["color_propio"]) == ("claro", False, "")
+    # Desde la versión 10, el aspecto por defecto es Grafito (con su color)
+    assert (i["direccion"], i["paleta"]) == ("grafito", "Grafito")
 
 
 def test_temas_solidos_pasan_a_transparencia_reducida():

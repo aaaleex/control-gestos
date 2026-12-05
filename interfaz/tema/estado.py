@@ -19,6 +19,7 @@ PREFERENCIAS = {
     "fondo_animado": True,
     "efectos_avanzados": False,
     "fondo_sistema": tokens.FONDO_SISTEMA,   # "acrilico" o "mica"
+    "direccion": tokens.DIRECCION_POR_DEFECTO,   # aspecto: "grafito", "cristal" o "editorial"
 }
 
 
@@ -36,6 +37,7 @@ class EstadoTema:
         self.efectos_avanzados = False
         self.fondo_sistema = tokens.FONDO_SISTEMA
         self.tipo_fondo = "opaco"      # lo que de verdad se usa: "nativo", "clasico" u "opaco"
+        self.direccion = tokens.DIRECCION_POR_DEFECTO
         self._componentes = weakref.WeakSet()
         self._escuchando = False
 
@@ -43,26 +45,48 @@ class EstadoTema:
         """Lee las preferencias (la sección "interfaz" de la configuración) y lo que diga Windows."""
         self.preferencias = {clave: preferencias.get(clave, defecto) for clave, defecto in PREFERENCIAS.items()}
         pref = self.preferencias
+        self.direccion = pref["direccion"] if pref["direccion"] in tokens.DIRECCIONES else tokens.DIRECCION_POR_DEFECTO
+        tokens.aplicar_direccion(self.direccion)
         self.modo = sistema.modo_sistema() if pref["modo"] == "auto" else pref["modo"]
+        if self.datos_direccion["modo"]:   # p. ej. «Claro editorial» siempre es clara
+            self.modo = self.datos_direccion["modo"]
         self.paleta = pref["paleta"] if pref["paleta"] in tokens.PALETAS else tokens.PALETA_POR_DEFECTO
         self.acento = (pref["color_propio"] or tokens.paleta(self.paleta)["acento"]).lower()
         self.reducida_por_windows = not sistema.transparencia_sistema()
         self.reducida = bool(pref["transparencia_reducida"]) or self.reducida_por_windows
         self.animaciones_por_windows = not sistema.reducir_animaciones()
         self.animaciones = bool(pref["animaciones"]) and self.animaciones_por_windows
-        self.fondo_animado = bool(pref["fondo_animado"]) and self.animaciones and not self.reducida
-        self.efectos_avanzados = bool(pref["efectos_avanzados"]) and not self.reducida
+        self.fondo_animado = bool(pref["fondo_animado"]) and self.animaciones and not self.solida
+        self.efectos_avanzados = bool(pref["efectos_avanzados"]) and not self.solida
         self.fondo_sistema = pref["fondo_sistema"] if pref["fondo_sistema"] in ("acrilico", "mica") else "acrilico"
-        self.tipo_fondo = sistema.tipo_fondo(sistema.compilacion(), self.reducida, not self.reducida_por_windows)
+        self.tipo_fondo = sistema.tipo_fondo(sistema.compilacion(), self.solida, not self.reducida_por_windows)
+
+    @property
+    def datos_direccion(self):
+        return tokens.direccion(self.direccion)
+
+    @property
+    def solida(self):
+        """¿Superficies sólidas (dirección sin cristal o transparencia reducida)?"""
+        return self.reducida or self.datos_direccion["solida"]
+
+    @property
+    def columna(self):
+        """¿Barra lateral pegada al borde (columna) en lugar de un panel flotante?"""
+        return self.datos_direccion["lateral"] == "columna"
 
     @property
     def c(self):
         """Colores del modo actual."""
-        return tokens.colores(self.modo)
+        return tokens.colores(self.modo, self.direccion)
 
     @property
     def acento_texto(self):
         """El color principal, ajustado para leerse como texto (enlaces, etiquetas, lo activo)."""
+        if self.solida:
+            c = self.c
+            fondos = [c["opaco_panel"], c["opaco_fondo"], c.get("lateral", c["opaco_fondo"])]
+            return tokens.legible_sobre(self.acento, fondos, self.modo)
         return tokens.legible(self.acento, self.modo)
 
     @property

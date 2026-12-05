@@ -53,10 +53,38 @@ def test_mismas_claves_en_los_dos_modos(modo):
 
 
 def test_radios_concentricos():
-    """Lo de dentro de un panel tiene un radio positivo y menor que el del panel."""
-    interior = tokens.RADIO["panel"] - tokens.MARGEN_PANEL
-    assert 0 < interior < tokens.RADIO["panel"]
-    assert tokens.RADIO["tarjeta"] - tokens.MARGEN_PANEL > 0
+    """En cada dirección, lo de dentro de un panel tiene un radio positivo y no mayor que el
+    del panel."""
+    try:
+        for nombre in tokens.DIRECCIONES:
+            tokens.aplicar_direccion(nombre)
+            for clase in ("panel", "tarjeta"):
+                assert 0 < tokens.radio_interior(clase) <= tokens.RADIO[clase]
+    finally:
+        tokens.aplicar_direccion(tokens.DIRECCION_POR_DEFECTO)
+
+
+def test_direcciones_completas_y_legibles():
+    """Cada dirección tiene sus colores y el texto se lee (AA) sobre sus superficies."""
+    for nombre, d in tokens.DIRECCIONES.items():
+        for modo, cambios in d["colores"].items():
+            c = tokens.colores(modo, nombre)
+            for superficie in (c["opaco_panel"], c["opaco_fondo"], c.get("lateral", c["opaco_fondo"])):
+                assert tokens.contraste(c["texto"], superficie) >= 7, (nombre, modo)
+                assert tokens.contraste(c["secundario"], superficie) >= 4.5, (nombre, modo)
+                assert tokens.contraste(c["tenue"], superficie) >= 4.5, (nombre, modo)
+            # Los bordes deben verse (aunque sean finos): un poco distintos del panel
+            assert tokens.contraste(c["opaco_borde"], c["opaco_panel"]) > 1.15, (nombre, modo)
+
+
+def test_acento_legible_sobre_superficies_solidas():
+    for nombre, d in tokens.DIRECCIONES.items():
+        for modo in d["colores"]:
+            c = tokens.colores(modo, nombre)
+            fondos = [c["opaco_panel"], c["opaco_fondo"]]
+            for paleta in tokens.PALETAS.values():
+                texto = tokens.legible_sobre(paleta["acento"], fondos, modo)
+                assert min(tokens.contraste(texto, f) for f in fondos) >= 4.5, (nombre, modo, paleta)
 
 
 def test_curvas_y_duraciones():

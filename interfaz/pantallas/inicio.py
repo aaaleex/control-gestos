@@ -15,7 +15,7 @@ from nucleo.config import nombre_gesto
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Interruptor, TextoRecortado
 from interfaz.componentes.historial import ListaHistorial
-from interfaz.componentes.panel import panel_con_capa
+from interfaz.componentes.panel import TituloTarjeta, panel_con_capa
 from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -56,11 +56,16 @@ class PantallaInicio(QWidget):
         self.subtitulo = QLabel(objectName="subtitulo_pagina")
         textos.addWidget(self.subtitulo)
         cabecera.addLayout(textos, stretch=1)
+        # Acción principal siempre a la vista: activar o pausar el reconocimiento
+        self.boton_activar = Boton(tr("Activar"), "play", "boton_principal")
+        self.boton_activar.setAccessibleName(tr("Activar o pausar el reconocimiento"))
+        self.boton_activar.clicked.connect(self.pedir_alternar)
+        cabecera.addWidget(self.boton_activar, alignment=Qt.AlignBottom)
         capa.addLayout(cabecera)
-        capa.addSpacing(10)
+        capa.addSpacing(14)
 
         cuerpo = QHBoxLayout()
-        cuerpo.setSpacing(10)
+        cuerpo.setSpacing(tokens.ESPACIO["l"])
         capa.addLayout(cuerpo, stretch=1)
 
         # --- Cámara (arriba, entera, en 4:3) y gestos activos debajo ---
@@ -77,12 +82,13 @@ class PantallaInicio(QWidget):
         self.rejilla_activos.setVerticalSpacing(6)
         c.addLayout(self.rejilla_activos)
         c.addStretch(1)
-        self.columna_camara.addSpacing(6)
-        self.columna_camara.addWidget(self.panel_activos, stretch=1)
+        self.columna_camara.addSpacing(tokens.ESPACIO["m"])
+        self.columna_camara.addWidget(self.panel_activos)
+        self.columna_camara.addStretch(1)
 
         # --- Columna derecha ---
         columna = QVBoxLayout()
-        columna.setSpacing(0)
+        columna.setSpacing(tokens.ESPACIO["m"])
         cuerpo.addLayout(columna)
 
         self.panel_estado, c = panel_con_capa(titulo=tr("Reconocimiento"))
@@ -112,7 +118,8 @@ class PantallaInicio(QWidget):
 
         self.panel_reciente, c = panel_con_capa()
         titulo = QHBoxLayout()
-        titulo.addWidget(QLabel(tr("RECIENTE"), objectName="titulo_tarjeta"), stretch=1)
+        self.titulo_reciente = TituloTarjeta(tr("Reciente"))
+        titulo.addWidget(self.titulo_reciente, stretch=1)
         self.boton_deshacer = Boton(tr("Deshacer"), "undo-2", "boton_plano")
         self.boton_deshacer.clicked.connect(self.pedir_deshacer)
         titulo.addWidget(self.boton_deshacer)
@@ -145,13 +152,13 @@ class PantallaInicio(QWidget):
         self._ajustar_camara()
 
     def _ajustar_camara(self):
-        """La cámara, lo más grande posible en 4:3 dejando sitio a todo «Gestos activos»
-        (su alto depende de cuántos gestos haya: cada uno ocupa dos líneas)."""
-        ancho = self.camara.width()
+        """La cámara ocupa todo el alto que deja «Gestos activos» (cuyo alto depende de
+        cuántos gestos haya). La imagen se dibuja dentro con su proporción, sin deformarse
+        (VistaCamara._rect_imagen): así no quedan huecos debajo."""
         arriba = self.camara.mapTo(self, QPoint(0, 0)).y()   # donde empieza la cámara
-        disponible = self.height() - arriba - 28              # menos el margen de abajo
-        activos = max(130, self.panel_activos.sizeHint().height() + 6)
-        self.camara.setFixedHeight(max(240, min(round(ancho * 3 / 4), disponible - activos)))
+        disponible = self.height() - arriba - 20              # menos el margen de abajo
+        activos = self.panel_activos.sizeHint().height() + tokens.ESPACIO["m"]
+        self.camara.setFixedHeight(max(240, disponible - activos))
 
     def aplicar_tema(self):
         self._pintar_estado()
@@ -178,6 +185,11 @@ class PantallaInicio(QWidget):
     def _pintar_estado(self):
         activo = self.activo
         self.texto_estado.setText(tr("Activo") if activo else tr("En pausa"))
+        self.boton_activar.setText(tr("Pausar") if activo else tr("Activar"))
+        self.boton_activar.setObjectName("boton_secundario" if activo else "boton_principal")
+        self.boton_activar.poner_icono("pause" if activo else "play")
+        self.boton_activar.style().unpolish(self.boton_activar)
+        self.boton_activar.style().polish(self.boton_activar)
         self.texto_estado.setStyleSheet(f"color: {TEMA.acento if activo else TEMA.c['secundario']};")
         n = sum(1 for g in self.config["gestos"] if g["activo"])
         self.subtitulo.setText(

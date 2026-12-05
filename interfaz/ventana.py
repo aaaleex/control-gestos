@@ -90,8 +90,8 @@ class VentanaPrincipal(VentanaCristal):
         barra_titulo.insertWidget(barra_titulo.indexOf(self.titleBar.minBtn), self.estado)
 
         fila = QHBoxLayout()
-        fila.setContentsMargins(10, 0, 4, 10)
-        fila.setSpacing(4)
+        self.fila = fila
+        self._margenes_cuerpo()
         self.barra = BarraLateral(SECCIONES, acciones={"salir"}, pie=tr("Versión {v}", v=VERSION))
         fila.addWidget(self.barra)
 
@@ -106,7 +106,8 @@ class VentanaPrincipal(VentanaCristal):
         # Editor «Liquid Glass» (tema de la mano, el puntero y la interfaz), arriba en Ajustes
         from interfaz.pantallas.editor_cristal import EditorCristal
         self.editor_cristal = EditorCristal(config)
-        self.ajustes.insertar_seccion(self.editor_cristal, 0)
+        # Al final: el cristal es un estilo más (no condiciona el aspecto por defecto)
+        self.ajustes.anadir_seccion(self.editor_cristal)
         self.practica = PantallaPractica(config)
         self.estadisticas = PantallaEstadisticas(estadisticas) if estadisticas is not None else None
         self.paginas = {"inicio": self.inicio, "gestos": self.gestos, "crear": self.asistente,
@@ -170,6 +171,18 @@ class VentanaPrincipal(VentanaCristal):
     def aplicar_tema(self):
         super().aplicar_tema()
         self.logo.setPixmap(pixmap("hand", TEMA.acento, 20))
+        if hasattr(self, "fila"):
+            self._margenes_cuerpo()
+
+    def _margenes_cuerpo(self):
+        """Cristal: barra lateral flotante con aire alrededor. Sobria: columna pegada al
+        borde y contenido justo al lado (las líneas las pinta el fondo)."""
+        if TEMA.solida and TEMA.columna:
+            self.fila.setContentsMargins(0, 0, 0, 0)
+            self.fila.setSpacing(0)
+        else:
+            self.fila.setContentsMargins(10, 0, 4, 10)
+            self.fila.setSpacing(4)
 
     # ---------- Navegación ----------
 

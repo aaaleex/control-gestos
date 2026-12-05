@@ -36,7 +36,7 @@ from motor.detector import SUPERA_MOVIMIENTO, umbral_pose
 from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.esqueleto import color_mano
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
-from interfaz.componentes.panel import Panel
+from interfaz.componentes.panel import Panel, TituloTarjeta
 from interfaz.componentes.pasos import IndicadorPasos, MedidorParecido
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.componentes.vista_camara import VistaCamara
@@ -268,7 +268,7 @@ class AsistenteGesto(QWidget):
         self.linea_dedos = QLabel(objectName="aviso", wordWrap=True)
         for w in (self.linea_forma, self.linea_recorrido, self.linea_relacion, self.linea_dedos):
             c.addWidget(w)
-        c.addWidget(QLabel(tr("SENSIBILIDAD"), objectName="titulo_tarjeta"))
+        c.addWidget(TituloTarjeta(tr("SENSIBILIDAD")))
         self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}")
         self.sensibilidad.cambiado.connect(self._actualizar_umbral)
         c.addWidget(self.sensibilidad)

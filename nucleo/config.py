@@ -19,7 +19,7 @@ RUTA_CONFIG_V1 = CARPETA / "config.json"  # donde estaba en la versión 1
 RUTA_COPIA_V1 = CARPETA_DATOS / "config_v1_copia_seguridad.json"
 RUTA_COPIA_V4 = CARPETA_DATOS / "config_v4_copia_seguridad.json"  # antes del rediseño (v5)
 RUTA_ESTADISTICAS = CARPETA_DATOS / "estadisticas.json"   # solo en local
-VERSION = 9
+VERSION = 10
 # Muestras de los gestos personalizados (solo coordenadas de la mano, nunca imágenes)
 RUTA_PERSONALIZADOS = CARPETA_DATOS / "gestos_personalizados.json"
 CAMPOS_MUESTRAS = ("muestras", "duracion")
@@ -203,7 +203,10 @@ POR_DEFECTO = {
     "interfaz": {
         # Apariencia (versión 5, Liquid Glass). Ver interfaz/tema/estado.py
         "modo": "auto",                 # "auto" (como Windows), "claro" u "oscuro"
-        "paleta": "Océano",             # paletas de interfaz/tema/tokens.py
+        # Aspecto general: "grafito" (sobrio, por defecto), "cristal" (Liquid Glass) o
+        # "editorial" (claro y minimalista). Ver interfaz/tema/tokens.py (DIRECCIONES)
+        "direccion": "grafito",
+        "paleta": "Grafito",            # paletas de interfaz/tema/tokens.py
         "color_propio": "",             # color principal elegido a mano ("" = el de la paleta)
         "transparencia_reducida": False,
         "animaciones": True,
@@ -299,6 +302,15 @@ def completar(config):
             for clave in ("pellizco_pulsar", "pellizco_soltar"):
                 perfil.pop(clave, None)
         config["version"] = 9
+    # Versión 10: rediseño. El aspecto pasa a «Grafito» (sobrio, sólido, un solo acento);
+    # el cristal sigue disponible en Apariencia. Si no habías tocado el color, se pone el
+    # de Grafito
+    if config["version"] < 10:
+        interfaz = config["interfaz"]
+        interfaz["direccion"] = "grafito"
+        if interfaz.get("paleta", "Océano") == "Océano" and not interfaz.get("color_propio"):
+            interfaz["paleta"] = "Grafito"
+        config["version"] = 10
     # Añadir los gestos predefinidos que falten (p. ej. tras actualizar el programa)
     ids = {g["id"] for g in config["gestos"]}
     for predefinido in GESTOS_PREDEFINIDOS:

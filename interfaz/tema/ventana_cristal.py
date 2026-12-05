@@ -13,6 +13,7 @@ de Windows. Encima añadimos:
       "opaco"                  -> degradado sin transparencia (lo pinta FondoAnimado)
 """
 import ctypes
+import ctypes.wintypes
 from ctypes.wintypes import MSG
 
 from PySide6.QtCore import QEvent, Qt, Signal
@@ -30,6 +31,33 @@ WM_NCHITTEST, HTMAXBUTTON = 0x0084, 9
 WM_NCMOUSEMOVE, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCLBUTTONDBLCLK = 0x00A0, 0x00A1, 0x00A2, 0x00A3
 WM_NCMOUSELEAVE = 0x02A2
 WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE = 0x0231, 0x0232
+WM_NCCALCSIZE = 0x0083
+
+
+class _InfoMonitor(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_ulong), ("rcMonitor", ctypes.wintypes.RECT),
+                ("rcWork", ctypes.wintypes.RECT), ("dwFlags", ctypes.c_ulong)]
+
+
+def area_de_trabajo(hwnd):
+    """Rectángulo (físico) del área de trabajo del monitor de la ventana (sin la barra de
+    tareas), o None si Windows no lo da."""
+    try:
+        monitor = ctypes.windll.user32.MonitorFromWindow(ctypes.wintypes.HWND(int(hwnd)), 2)  # el más cercano
+        info = _InfoMonitor()
+        info.cbSize = ctypes.sizeof(_InfoMonitor)
+        if ctypes.windll.user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return info.rcWork
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
+def maximizada_nativa(hwnd):
+    try:
+        return bool(ctypes.windll.user32.IsZoomed(ctypes.wintypes.HWND(int(hwnd))))
+    except (AttributeError, OSError):
+        return False
 # Atributos de DwmSetWindowAttribute
 DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWA_SYSTEMBACKDROP_TYPE = 20, 33, 38
 ESQUINAS_REDONDAS = 2
@@ -146,6 +174,16 @@ class VentanaCristal(FramelessWindow):
         boton = self.titleBar.maxBtn
         if self.fondo is None:   # todavía construyéndose
             return super().nativeEvent(tipo, mensaje)
+        if msg.message == WM_NCCALCSIZE and msg.wParam and maximizada_nativa(msg.hWnd)                 and not self.isFullScreen():
+            # Maximizada: la zona de la ventana es justo el área de trabajo del monitor.
+            # (La librería resta un «borde de redimensionado» suponiendo que Windows saca la
+            # ventana por fuera de la pantalla; con la nuestra no lo hace y quedaba un marco
+            # gris de ~10 px alrededor por el que se veía lo de detrás)
+            trabajo = area_de_trabajo(msg.hWnd)
+            if trabajo is not None:
+                rect = ctypes.cast(msg.lParam, ctypes.POINTER(ctypes.wintypes.RECT)).contents
+                rect.left, rect.top, rect.right, rect.bottom = trabajo.left, trabajo.top, trabajo.right, trabajo.bottom
+                return True, 0
         if msg.message == WM_NCHITTEST and self._sobre_maximizar():
             # Windows 11 enseña los "snap layouts" al detectar aquí el botón de maximizar
             if boton._state != TitleBarButtonState.PRESSED:

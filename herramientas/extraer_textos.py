@@ -74,7 +74,7 @@ def textos():
         "servicios/presets.py": {"PRESETS"},
         "servicios/comandos.py": {"PANTALLAS", "ORDENES"},
         "interfaz/ventana.py": {"SECCIONES"},
-        "interfaz/pantallas/apariencia.py": {"MODOS", "FONDOS", "POSICIONES", "ESTILOS", "FORMAS"},
+        "interfaz/pantallas/apariencia.py": {"MODOS", "FONDOS", "POSICIONES", "ESTILOS", "FORMAS", "DIRECCIONES"},
         "interfaz/esqueleto_estilos.py": {"ESTILOS"},
         "interfaz/componentes/editor_esqueleto.py": {"MODOS_COLOR", "FORMAS"},
         "nucleo/esqueleto_temas.py": {"PRESETS"},

@@ -26,10 +26,14 @@ def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None
     forma = QPainterPath()
     forma.addRoundedRect(rect, radio, radio)
 
-    if TEMA.reducida:
+    if TEMA.solida:
+        # Superficie sólida (Grafito, Claro editorial o transparencia reducida): relleno
+        # liso y un borde fino de 1 px, sin sombra ni reflejos
         p.fillPath(forma, QColor(c["opaco_panel"]))
+        borde = QPainterPath()
+        borde.addRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), max(0.0, radio - 0.5), max(0.0, radio - 0.5))
         p.setPen(QPen(QColor(c["opaco_borde"]), 1))
-        p.drawPath(forma)
+        p.drawPath(borde)
         return forma
 
     if sombra:
@@ -89,31 +93,48 @@ class Panel(QFrame):
     vuelve a pintar si cambia el tamaño o el tema. Así, cuando el fondo animado repinta la
     ventana, cada panel cuesta casi nada (pasar de ~13 ms a <1 ms por panel)."""
 
-    def __init__(self, padre=None, radio=None, sombra=True, margen=None):
+    def __init__(self, padre=None, radio=None, sombra=True, margen=None, clase_radio="panel"):
         super().__init__(padre)
-        self.radio = tokens.RADIO["panel"] if radio is None else radio
-        self.con_sombra = sombra
-        izq, arr, der, aba = tokens.SOMBRA["margen"] if sombra else (1, 1, 1, 1)
-        self.setContentsMargins(izq, arr, der, aba)
+        self._radio_fijo = radio
+        self._clase_radio = clase_radio
+        self.sombra_pedida = sombra
         self.margen = tokens.MARGEN_PANEL if margen is None else margen
+        self._poner_margenes()
         self._cache = None
         self._clave_cache = None
         TEMA.registrar(self)
 
+    @property
+    def radio(self):
+        """El radio pedido o, si no, el de la dirección visual en uso (tokens.RADIO)."""
+        return tokens.RADIO[self._clase_radio] if self._radio_fijo is None else self._radio_fijo
+
+    @property
+    def con_sombra(self):
+        """Solo el cristal lleva sombra: las superficies sólidas se separan por su borde."""
+        return self.sombra_pedida and not TEMA.solida
+
+    def _poner_margenes(self):
+        # Sin sombra no hace falta dejarle sitio (así todo queda alineado al mismo borde)
+        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (0, 0, 0, 0)
+        self.setContentsMargins(izq, arr, der, aba)
+
     def aplicar_tema(self):
         self._cache = None
+        self._poner_margenes()
 
     def radio_interior(self):
         """Radio para lo que va dentro (curva concéntrica con la del panel)."""
         return max(6, self.radio - self.margen)
 
     def rect_cristal(self):
-        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (1, 1, 1, 1)
+        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (0, 0, 0, 0)
         return QRectF(self.rect()).adjusted(izq, arr, -der, -aba)
 
     def _imagen(self):
         escala = self.devicePixelRatioF()
-        clave = (self.width(), self.height(), escala, TEMA.modo, TEMA.reducida, self.radio, self.con_sombra)
+        clave = (self.width(), self.height(), escala, TEMA.modo, TEMA.solida, TEMA.direccion, self.radio,
+                 self.con_sombra)
         if self._cache is None or clave != self._clave_cache:
             imagen = QPixmap(round(self.width() * escala), round(self.height() * escala))
             imagen.setDevicePixelRatio(escala)
@@ -133,6 +154,30 @@ class Panel(QFrame):
         p.end()
 
 
+class TituloTarjeta(QLabel):
+    """Título pequeño de un panel. En Cristal va en versalitas («CÓMO SE USA»); en las
+    direcciones sobrias, en tipo de frase («Cómo se usa»). Cambia al momento con el tema."""
+
+    def __init__(self, texto, padre=None):
+        super().__init__(padre)
+        self.setObjectName("titulo_tarjeta")
+        self.original = texto
+        TEMA.registrar(self)
+        self.aplicar_tema()
+
+    def setText(self, texto):
+        self.original = texto
+        self.aplicar_tema()
+
+    def aplicar_tema(self):
+        t = self.original
+        if TEMA.datos_direccion["mayusculas"]:
+            t = t.upper()
+        elif t.isupper():   # escrito en mayúsculas: a tipo de frase
+            t = t[:1] + t[1:].lower()
+        QLabel.setText(self, t)
+
+
 def panel_con_capa(padre=None, titulo=None, radio=None, sombra=True, espacio=10):
     """Panel con una QVBoxLayout ya puesta (y un título pequeño opcional, en mayúsculas)."""
     panel = Panel(padre, radio, sombra)
@@ -141,5 +186,5 @@ def panel_con_capa(padre=None, titulo=None, radio=None, sombra=True, espacio=10)
     capa.setContentsMargins(m + 2, m, m + 2, m)
     capa.setSpacing(espacio)
     if titulo:
-        capa.addWidget(QLabel(titulo.upper(), objectName="titulo_tarjeta"))
+        capa.addWidget(TituloTarjeta(titulo))
     return panel, capa

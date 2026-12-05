@@ -72,10 +72,15 @@ def refractar(trozo):
     return imagen.scaled(max(1, ancho // 3), max(1, alto // 3), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 class VistaCamara(QWidget):
+    @property
+    def radio(self):
+        """El radio pedido o el de los paneles de la dirección visual en uso."""
+        return tokens.RADIO["panel"] if self._radio_fijo is None else self._radio_fijo
+
     def __init__(self, texto_apagada="Cámara apagada", minimo=(420, 300), radio=None, capsula=True):
         super().__init__()
         self.texto_apagada = texto_apagada
-        self.radio = tokens.RADIO["panel"] if radio is None else radio
+        self._radio_fijo = radio
         self.con_capsula = capsula
         self.ultima_imagen = None   # QImage
         self._escalada = None       # la última imagen ya escalada al tamaño de la vista (QPixmap)
@@ -224,7 +229,9 @@ class VistaCamara(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        r = self._rect_imagen()
+        # El marco ocupa toda la vista; la imagen va dentro con su proporción (bandas del
+        # color de la cámara si sobra sitio): sin huecos fuera del marco ni imagen deformada
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         forma = QPainterPath()
         forma.addRoundedRect(r, self.radio, self.radio)
         if self.ultima_imagen is None or self.texto_grande:
@@ -275,6 +282,8 @@ class VistaCamara(QWidget):
         forma = QPainterPath()
         forma.addRoundedRect(r, self.radio, self.radio)
         p.setClipPath(forma)
+        if destino.width() < r.width() - 1 or destino.height() < r.height() - 1:
+            p.fillRect(r, QColor(TEMA.c["camara"]))
         p.drawPixmap(destino.topLeft(), self._escalada)
         p.restore()
 
