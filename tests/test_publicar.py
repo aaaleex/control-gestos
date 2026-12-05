@@ -105,3 +105,11 @@ def test_simular_no_cambia_nada(repo):
     publicar.publicar("2.1.0", simular=True)
     assert '"2.0.0"' in (repo / "version.py").read_text(encoding="utf-8")
     assert subprocess.run(["git", "tag"], cwd=repo, capture_output=True, text=True, encoding="utf-8").stdout == ""
+
+
+def test_avisa_si_la_version_no_es_mayor_que_la_ultima_publicada(repo, monkeypatch, capsys):
+    publicar.publicar("2.0.0")
+    monkeypatch.setattr("builtins.input", lambda *_: "n")   # no seguir
+    with pytest.raises(publicar.Error, match="Cancelado"):
+        publicar.publicar("2.0.0-beta.2")
+    assert "no es mayor que la última versión con tag (2.0.0)" in capsys.readouterr().out

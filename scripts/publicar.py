@@ -64,7 +64,6 @@ def escribir_version(version):
 
 
 def publicar(version, simular=False):
-    actual = version_actual()
     version = version.strip().removeprefix("v")
     if not changelog.SEMVER.match(version):
         raise Error(f"«{version}» no es una versión válida. Ejemplos: 2.1.0, 2.1.0-beta.1, 2.1.0-rc.2")
@@ -82,8 +81,10 @@ def publicar(version, simular=False):
     if rama != "main" and not simular and not preguntar(
             f"Estás en la rama «{rama}», no en main. ¿Seguir igualmente?"):
         raise Error("Cancelado.")
-    if version != actual and clave(version) <= clave(actual):
-        print(f"Aviso: {version} no es mayor que la versión actual ({actual}).")
+    publicadas = [t[1:] for t in git("tag", "--list", "v*").split() if changelog.SEMVER.match(t[1:])]
+    ultima = max(publicadas, key=clave, default=None)
+    if ultima and clave(version) <= clave(ultima):
+        print(f"Aviso: {version} no es mayor que la última versión con tag ({ultima}).")
         if not simular and not preguntar("¿Seguir igualmente?"):
             raise Error("Cancelado.")
 
