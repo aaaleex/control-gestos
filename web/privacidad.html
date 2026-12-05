@@ -39,7 +39,10 @@ table{width:100%;border-collapse:collapse;font-size:15.5px}th,td{text-align:left
 <li>La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo.</li>
 <li>De tus gestos propios solo se guardan las coordenadas de los puntos de la mano, en un archivo en tu ordenador.</li>
 <li>No incluye telemetría, cuentas ni anuncios, y no envía datos a ningún servidor.</li>
-<li>Solo se conecta a internet para descargar una vez el modelo de gestos al instalarla (desde el almacenamiento de Google para MediaPipe) y cuando tú configuras una acción que abre una web.</li>
+<li>Tu configuración, tus gestos y tus estadísticas se guardan solo en tu ordenador: con el instalador, en la carpeta <code>%APPDATA%\control-gestos</code>. Al desinstalar, el programa te pregunta si quieres borrarlos.</li>
+<li>El instalador y la versión portable ya incluyen los modelos de MediaPipe, así que no los descargan. Si la instalas desde el código, se descargan una vez desde el almacenamiento de Google para MediaPipe.</li>
+<li><b>Buscar actualizaciones</b> (opcional y apagado por defecto): la aplicación solo se conecta para esto si pulsas «Buscar actualizaciones» en Ajustes o activas «Avisarme cuando haya una versión nueva». Entonces descarga <code>control-gestos.vercel.app/versiones.json</code>, la lista pública de versiones, sin enviar ningún dato tuyo (ni la versión que tienes, ni identificadores, ni cookies). Como en cualquier visita a esta web, Vercel ve tu dirección IP en esa petición. Nunca descarga ni instala nada por su cuenta.</li>
+<li>Aparte de eso, solo se conecta a internet cuando tú configuras una acción que abre una web.</li>
 </ul>
 
 <h2>Esta web</h2>
@@ -49,6 +52,9 @@ table{width:100%;border-collapse:collapse;font-size:15.5px}th,td{text-align:left
 
 <h2>La demostración con cámara</h2>
 <p>La sección «Pruébalo» solo funciona si pulsas el botón y aceptas el permiso de cámara de tu navegador. El vídeo se procesa dentro de tu navegador y no se envía ni se guarda. Al activarla, tu navegador descarga el modelo de reconocimiento desde <code>storage.googleapis.com</code> (Google), por lo que Google recibe tu dirección IP en esa petición. Si no pulsas el botón, esto no ocurre. Puedes retirar el permiso de cámara en cualquier momento desde los ajustes del sitio en tu navegador.</p>
+
+<h2>Descargas</h2>
+<p>La sección «Empieza a usarlo» lee la lista de versiones (<code>versiones.json</code>) de esta misma web. Los archivos del instalador y de la versión portable se descargan desde GitHub Releases: al pulsar «Descargar», tu navegador se conecta a GitHub, que recibe tu dirección IP como en cualquier descarga. Consulta la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
 
 <h2>Enlaces y donaciones</h2>
 <p>La web enlaza a GitHub y, cuando esté disponible, a un servicio externo para donaciones voluntarias. Al salir de esta web, se aplican las políticas de privacidad de esos servicios, que gestionan por su cuenta los datos de pago. Las donaciones son voluntarias y no dan derecho a ninguna contraprestación.</p>

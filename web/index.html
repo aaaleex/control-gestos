@@ -320,7 +320,7 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
       <a class="btn btn-ver" href="#instalar" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Descargar para Windows</a>
       <a class="btn btn-line" href="#pantalla">Ver el modo pantalla</a>
     </div>
-    <p class="meta">WINDOWS 10 / 11 · GRATIS · CÓDIGO ABIERTO · v2.0</p>
+    <p class="meta">WINDOWS 10 / 11 · GRATIS · CÓDIGO ABIERTO · <span id="heroVer">v2.0</span></p>
     <a class="hero-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>¿Te gusta? Ayuda a que siga creciendo</a>
   </div>
   <div class="wrap stage">
@@ -943,7 +943,45 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
 .copy{position:absolute;right:12px;top:12px;padding:8px 14px;border-radius:999px;border:0;background:#173746;color:var(--bone);font:500 13px var(--sans);cursor:pointer;transition:background-color .2s ease,transform .16s var(--out)}
 .copy:hover{background:#1F4555}.copy:active{transform:scale(.96)}
 .src a{color:var(--ver)}
-@media (max-width:900px){.inst-grid{grid-template-columns:1fr}}
+@media (max-width:900px){.inst-grid{grid-template-columns:minmax(0,1fr)}}
+/* versión publicada (versiones.json) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dl-info{margin-top:22px;display:grid;gap:14px;color:#06303B;font-size:15px}
+.dl-info[hidden]{display:none}
+.dl-datos{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}
+.dl-datos div{display:flex;gap:8px;align-items:baseline}
+.dl-datos dt{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dl-datos dd{margin:0;font-weight:600;color:var(--ink)}
+.dl-sha{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 10px 10px 14px;border-radius:12px;background:rgba(7,28,38,.1)}
+.dl-sha span{font:500 11px var(--mono);letter-spacing:.08em}
+.dl-sha code{font:400 12px/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.dl-copiar{padding:7px 12px;border-radius:999px;border:0;background:var(--ink);color:var(--bone);font:500 12px var(--sans);cursor:pointer;transition:transform .16s var(--out)}
+.dl-copiar:active{transform:scale(.96)}
+.dl-info a{color:var(--ink);font-weight:500}
+.dl-det{border-top:1px solid rgba(7,28,38,.18);padding-top:12px}
+.dl-det summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dl-det summary::-webkit-details-marker{display:none}
+.dl-det summary::after{content:"+";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(7,28,38,.3);font:400 18px/1 var(--sans);transition:transform .3s var(--out)}
+.dl-det[open]>summary::after{transform:rotate(45deg)}
+.dl-det summary:focus-visible,.dl-sha button:focus-visible,.dl-info a:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.dl-notas{margin-top:10px;white-space:pre-line;max-height:22em;overflow:auto}
+.dl-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.dl-lista li{padding:12px 14px;border-radius:12px;background:rgba(7,28,38,.08)}
+.dl-lista .cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.dl-lista b{color:var(--ink);font-size:16px}
+.canal{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bone)}
+.canal.beta{background:#FDE68A;color:#3A2A05}
+.dl-lista .enl{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.dl-lista details{margin-top:6px}.dl-lista details summary{cursor:pointer;font-weight:500;color:var(--ink)}
+.dl-lista details p{margin-top:6px;white-space:pre-line}
+/* aviso de SmartScreen y comprobar la huella */
+.ss{margin-top:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);padding:clamp(28px,4vw,48px);border-radius:24px;background:var(--ink2);box-shadow:0 0 0 1px var(--line)}
+.ss h3{font:600 clamp(24px,2.2vw,32px)/1.1 var(--serif);letter-spacing:-.02em}
+.ss p{margin-top:12px;color:var(--mute);font-size:15.5px}
+.ss ol{margin:14px 0 0;padding-left:22px;color:var(--bone);display:grid;gap:6px}
+.ss b{color:var(--bone)}
+.ss .code{margin-top:14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:96px}
+@media (max-width:900px){.ss{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="inst aura" id="instalar">
   <div class="wrap">
@@ -951,17 +989,29 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
     <p class="inst-lead fadeup">Necesitas Windows 10 u 11 y una webcam (la del portátil sirve).</p>
     <div class="inst-trust fadeup"><span>Gratis</span><span>Código abierto</span><span>Sin registro</span><span>Todo en local</span></div>
     <div class="inst-steps">
-      <div class="rise"><b>01</b><h4>Instala</h4><p>Clona el proyecto y abre iniciar.bat (los pasos están más abajo). El instalador de un clic llegará pronto.</p></div>
+      <div class="rise"><b>01</b><h4>Instala</h4><p id="pasoInstala">Clona el proyecto y abre iniciar.bat (los pasos están más abajo). El instalador de un clic llegará pronto.</p></div>
       <div class="rise"><b>02</b><h4>Activa</h4><p>Pulsa Activar o usa Ctrl + Alt + G. La cámara se enciende solo entonces.</p></div>
       <div class="rise"><b>03</b><h4>Haz tu gesto</h4><p>Elige qué gestos quieres y qué hace cada uno. En un minuto estás controlando el PC.</p></div>
     </div>
     <div class="inst-grid">
       <div class="dl rise">
         <h3>Instalador para Windows</h3>
-        <p>Descargas, haces doble clic y listo. Se crea un acceso directo en el escritorio y en el menú Inicio.</p>
+        <p>Descargas, lo abres y listo. Se instala solo para tu usuario, sin pedir permisos de administrador, y crea un acceso en el menú Inicio.</p>
         <div class="spacer"></div>
-        <a class="btn" href="#instalar" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Descargar [PRÓXIMAMENTE]</span></a>
+        <a class="btn" href="https://github.com/aaaleex/control-gestos/releases" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Descargar [PRÓXIMAMENTE]</span></a>
         <small>WINDOWS 10 / 11 · WEBCAM · GRATIS</small>
+        <noscript><p style="margin-top:14px">Todas las versiones publicadas están en <a href="https://github.com/aaaleex/control-gestos/releases">github.com/aaaleex/control-gestos/releases</a>.</p></noscript>
+        <div class="dl-info" id="dlInfo" hidden>
+          <div id="dlActual">
+            <dl class="dl-datos"><div><dt>Tamaño</dt><dd id="dlTam"></dd></div><div><dt>Publicado</dt><dd id="dlFecha"></dd></div></dl>
+            <div class="dl-sha" style="margin-top:12px"><span>SHA-256</span><code id="dlSha"></code><button class="dl-copiar" type="button" data-copiar="dlSha" aria-label="Copiar la huella SHA-256">Copiar</button></div>
+            <p style="margin-top:12px" id="dlPortableP">¿Prefieres no instalar nada? <a id="dlPortable" href="#">Versión portable (ZIP)</a></p>
+            <details class="dl-det" style="margin-top:12px"><summary id="dlNotasT">Novedades de esta versión</summary><p class="dl-notas" id="dlNotas"></p></details>
+          </div>
+          <p id="dlSoloBeta" hidden>Todavía no hay una versión estable. Puedes probar una versión beta: es para probar y puede tener fallos.</p>
+          <details class="dl-det" id="dlOtras"><summary>Otras versiones</summary><ul class="dl-lista" id="dlLista"></ul></details>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" id="dlEstado"></p>
       </div>
       <div class="src rise">
         <h3>Desde el código</h3>
@@ -975,6 +1025,24 @@ py -3.12 -m venv .venv
 <span class="c"># 3. Abrir</span>
 iniciar.bat</pre>
         <p class="src-sub" style="margin-top:16px">Los pasos completos (incluida la descarga del modelo de gestos) están en el <a href="https://github.com/aaaleex/control-gestos#instalación-paso-a-paso">README del repositorio</a>.</p>
+      </div>
+    </div>
+    <div class="ss rise" id="smartscreen">
+      <div>
+        <h3>Si Windows te avisa al abrirlo</h3>
+        <p>El instalador todavía <b>no tiene firma digital</b>. Por eso Windows SmartScreen no lo reconoce y puede mostrar «Windows protegió tu PC». Es lo normal en un programa nuevo sin firmar:</p>
+        <ol>
+          <li>Pulsa <b>Más información</b>.</li>
+          <li>Comprueba que el archivo es <b>control-gestos-setup-…exe</b>.</li>
+          <li>Pulsa <b>Ejecutar de todas formas</b>.</li>
+        </ol>
+        <p>Descárgalo siempre desde esta web o desde GitHub: así sabes que es el original.</p>
+      </div>
+      <div>
+        <h3>Comprueba que es el original</h3>
+        <p>Abre PowerShell en la carpeta de descargas y calcula la huella SHA-256 del archivo. Tiene que coincidir con la que ves arriba (y con <b>SHA256SUMS.txt</b> de la versión en GitHub):</p>
+<pre class="code" id="ssCmd"><button class="copy" type="button" data-copiar="ssCmdTxt" aria-label="Copiar el comando de PowerShell">Copiar</button><span id="ssCmdTxt">Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-&lt;versión&gt;.exe" -Algorithm SHA256</span></pre>
+        <p>Si no coincide, no lo abras y avísame en <a href="https://github.com/aaaleex/control-gestos/issues" style="color:var(--ver)">GitHub</a>.</p>
       </div>
     </div>
   </div>
@@ -1276,8 +1344,6 @@ requestAnimationFrame(gLoop);
 
 
 // ---------- Ventanas (apoyar y descargar) ----------
-// Enlace del instalador: cuando lo tengas, ponlo aquí y el botón lo descargará directamente
-const DESCARGA_URL='';
 function ventana(dlg){
   function abrir(){if(dlg.open)return;dlg.classList.remove('cerrando');dlg.showModal();document.documentElement.classList.add('dlg-abierto');window.__lenis&&window.__lenis.stop();}
   function cerrar(despues){if(!dlg.open||dlg.classList.contains('cerrando'))return;dlg.classList.add('cerrando');setTimeout(()=>{dlg.classList.remove('cerrando');dlg.close();despues&&despues();},RM?0:180);}
@@ -1294,14 +1360,66 @@ function ventana(dlg){
   const dl=ventana(document.getElementById('descargaDlg'));
   document.querySelectorAll('[data-descargar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();dl.abrir();});});
   const seguir=document.querySelector('[data-seguir]');
-  if(DESCARGA_URL)document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Descargar instalador');
-  // Botón de descarga de la ventana: con DESCARGA_URL baja el instalador; sin él, de momento no hace nada
-  if(DESCARGA_URL){seguir.href=DESCARGA_URL;seguir.setAttribute('download','');}
-  else seguir.addEventListener('click',e=>e.preventDefault());
+  // Botón de descarga de la ventana: con una versión publicada baja el instalador; sin ella, no hace nada
+  seguir.addEventListener('click',e=>{if(!seguir.dataset.url)e.preventDefault();else setTimeout(()=>dl.cerrar(),400);});
+  cargarVersiones(seguir);
 })();
+
+// ---------- Versiones publicadas (versiones.json, del mismo dominio: sin llamar a terceros) ----------
+// Lo genera GitHub Actions al publicar cada versión (scripts/generar_versiones.py). Si falta,
+// está vacío o falla, la sección se queda como estaba («Próximamente» e instalar desde el código).
+const DESCARGAS='https://github.com/aaaleex/control-gestos/releases/download/';
+const RELEASES='https://github.com/aaaleex/control-gestos/releases';
+const SEMVER=/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/;
+function enlaceSeguro(u,base){return typeof u==='string'&&u.startsWith(base)?u:null;}
+function tamano(b){return b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';}
+function fechaLarga(f){const d=new Date(f+'T12:00:00');return isNaN(d)?(f||''):d.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});}
+function nodo(tag,props,...hijos){const e=document.createElement(tag);Object.assign(e,props||{});hijos.forEach(h=>h!=null&&e.append(h));return e;}
+function archivo(v,tipo){const a=v.archivos.find(x=>x&&x.tipo===tipo);return a&&enlaceSeguro(a.url,DESCARGAS)?a:null;}
+async function cargarVersiones(seguir){
+  let datos;
+  try{const r=await fetch('versiones.json',{cache:'no-cache'});if(!r.ok)return;datos=await r.json();}catch(e){return;}
+  const vs=(datos&&Array.isArray(datos.versiones)?datos.versiones:[])
+    .filter(v=>v&&SEMVER.test(v.version)&&Array.isArray(v.archivos)&&(archivo(v,'instalador')||archivo(v,'portable')));
+  if(!vs.length)return;
+  const $=id=>document.getElementById(id);
+  const estable=vs.find(v=>v.canal==='estable'&&archivo(v,'instalador'));
+  if(estable){
+    const setup=archivo(estable,'instalador'),zip=archivo(estable,'portable');
+    document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Descargar v'+estable.version);
+    seguir.href=seguir.dataset.url=setup.url;
+    seguir.querySelector('span').textContent='Descargar v'+estable.version+' ('+tamano(setup.tamano)+')';
+    $('heroVer').textContent='v'+estable.version;
+    $('dlTam').textContent=tamano(setup.tamano);
+    $('dlFecha').textContent=fechaLarga(estable.fecha);
+    $('dlSha').textContent=setup.sha256||'—';
+    if(zip)$('dlPortable').href=zip.url;else $('dlPortableP').hidden=true;
+    $('dlNotasT').textContent='Novedades de la v'+estable.version;
+    $('dlNotas').textContent=estable.notas||'Sin notas.';
+    $('pasoInstala').textContent='Descarga el instalador, ábrelo y sigue los pasos. No pide permisos de administrador y tus ajustes se conservan al actualizar.';
+    $('ssCmdTxt').textContent='Get-FileHash "$env:USERPROFILE\\Downloads\\'+setup.nombre+'" -Algorithm SHA256';
+    $('dlEstado').textContent='Última versión: '+estable.version+', '+tamano(setup.tamano);
+  }else{
+    $('dlActual').hidden=true;$('dlSoloBeta').hidden=false;$('dlOtras').open=true;
+  }
+  const otras=vs.filter(v=>v!==estable);
+  if(!otras.length)$('dlOtras').hidden=true;
+  otras.forEach(v=>{
+    const enl=nodo('div',{className:'enl'});
+    [['instalador','Instalador'],['portable','Portable (ZIP)']].forEach(([t,texto])=>{const a=archivo(v,t);if(a)enl.append(nodo('a',{href:a.url},texto+' · '+tamano(a.tamano)));});
+    const pagina=enlaceSeguro(v.url,RELEASES);if(pagina)enl.append(nodo('a',{href:pagina},'Ver en GitHub'));
+    const beta=v.canal!=='estable';
+    const li=nodo('li',{},nodo('div',{className:'cab'},nodo('b',{},'v'+v.version),nodo('span',{className:'canal'+(beta?' beta':'')},beta?'Beta':'Estable'),nodo('span',{},fechaLarga(v.fecha))),enl);
+    if(v.notas)li.append(nodo('details',{},nodo('summary',{},'Notas'),nodo('p',{},v.notas)));
+    $('dlLista').append(li);
+  });
+  $('dlInfo').hidden=false;
+}
 // ---------- Copiar comandos ----------
+async function copiar(boton,txt){try{await navigator.clipboard.writeText(txt);boton.textContent='Copiado';}catch(e){boton.textContent='Selecciónalo y copia';}setTimeout(()=>boton.textContent='Copiar',1800);}
 const copyBtn=document.getElementById('copyBtn'),code=document.getElementById('code');
-copyBtn.onclick=async()=>{const txt=[...code.childNodes].filter(n=>n!==copyBtn).map(n=>n.textContent).join('').trim();try{await navigator.clipboard.writeText(txt);copyBtn.textContent='Copiado';}catch(e){copyBtn.textContent='Selecciónalo y copia';}setTimeout(()=>copyBtn.textContent='Copiar',1800);};
+copyBtn.onclick=()=>copiar(copyBtn,[...code.childNodes].filter(n=>n!==copyBtn).map(n=>n.textContent).join('').trim());
+document.querySelectorAll('[data-copiar]').forEach(b=>b.addEventListener('click',()=>copiar(b,document.getElementById(b.dataset.copiar).textContent.trim())));
 
 // ---------- Frase de privacidad palabra a palabra ----------
 const say=document.getElementById('privSay');
