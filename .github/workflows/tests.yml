@@ -1,0 +1,40 @@
+# Pruebas en cada push y pull request (Windows, Python 3.12).
+#
+# Las pruebas no necesitan cámara, pantalla ni el modelo de MediaPipe: las de interfaz usan
+# Qt sin ventanas (QT_QPA_PLATFORM=offscreen). Las que miden tiempos (marca «rendimiento»)
+# se saltan aquí porque en máquinas compartidas no son fiables (ver tests/conftest.py).
+name: Pruebas
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]   # los tags los prueba release.yml antes de publicar
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Pruebas
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -rs
