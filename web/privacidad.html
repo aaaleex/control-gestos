@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacidad, cookies y aviso legal — control-gestos</title>
+<meta name="description" content="Qué datos trata control-gestos (ninguno propio), cookies, servicios de terceros y aviso legal.">
+<link rel="canonical" href="https://control-gestos.vercel.app/privacidad.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23071C26'/%3E%3Cg fill='none' stroke='%23EAF6FA' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13'/%3E%3C/g%3E%3Cg fill='%2322D3EE'%3E%3Ccircle cx='12' cy='8' r='1.6'/%3E%3Ccircle cx='7.3' cy='5.8' r='1.6'/%3E%3Ccircle cx='16.2' cy='6.6' r='1.6'/%3E%3Ccircle cx='18.8' cy='10.6' r='1.6'/%3E%3Ccircle cx='5' cy='12.4' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#071C26">
+<style>@font-face{font-family:Geist;font-weight:300;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-300-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:500;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-500-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:600;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-600-normal.woff2) format('woff2')}
+:root{--ink:#071C26;--line:rgba(234,246,250,.12);--bone:#EAF6FA;--mute:#8FAAB5;--ver:#22D3EE}
+*{box-sizing:border-box}html{background:var(--ink);color-scheme:dark}
+body{margin:0;color:var(--bone);font:400 17px/1.7 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:clamp(40px,8vw,96px) 22px 96px}
+a{color:var(--ver)}
+.back{display:inline-block;margin-bottom:40px;color:var(--mute);text-decoration:none}.back:hover{color:var(--ver)}
+h1{font:600 clamp(38px,6vw,60px)/1.05 Geist;letter-spacing:-.04em;margin:0 0 10px}
+h2{font:600 26px/1.2 Geist;letter-spacing:-.02em;margin:54px 0 10px;padding-top:30px;border-top:1px solid var(--line)}
+p,li{color:#C6D9E0}li{margin:6px 0}
+.upd{color:var(--mute);font-size:15px}
+.box{padding:18px 22px;border-radius:16px;background:#0C2734;box-shadow:0 0 0 1px var(--line);margin:22px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Volver a control-gestos</a>
+<h1>Privacidad, cookies y aviso legal</h1>
+<p class="upd">Última actualización: 5 de diciembre de 2026</p>
+
+<div class="box"><b>En resumen:</b> esta web no usa cookies ni herramientas de analítica, y la aplicación funciona en tu ordenador sin enviar tus imágenes ni tus datos a ningún servidor.</div>
+
+<h2>Quién es el responsable</h2>
+<p>Àlex Angulo Valdés, autor del proyecto de código abierto control-gestos (España). Para cualquier consulta sobre privacidad, abre una incidencia en <a href="https://github.com/aaaleex/control-gestos/issues">github.com/aaaleex/control-gestos/issues</a>.</p>
+
+<h2>La aplicación para Windows</h2>
+<ul>
+<li>La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo.</li>
+<li>De tus gestos propios solo se guardan las coordenadas de los puntos de la mano, en un archivo en tu ordenador.</li>
+<li>No incluye telemetría, cuentas ni anuncios, y no envía datos a ningún servidor.</li>
+<li>Solo se conecta a internet para descargar una vez el modelo de gestos al instalarla (desde el almacenamiento de Google para MediaPipe) y cuando tú configuras una acción que abre una web.</li>
+</ul>
+
+<h2>Esta web</h2>
+<p><b>Cookies y almacenamiento:</b> la web no instala cookies ni guarda datos en tu navegador (ni localStorage ni similares). Por eso no muestra un aviso de cookies: no hay nada que consentir.</p>
+<p><b>Fuentes y librerías:</b> las fuentes y los scripts se sirven desde este mismo sitio, sin cargar recursos de terceros al abrir la página.</p>
+<p><b>Alojamiento:</b> la web está alojada en Vercel Inc. Como cualquier servidor, Vercel registra datos técnicos de cada visita (como la dirección IP y la página solicitada) para el funcionamiento y la seguridad del servicio. Más información en la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+
+<h2>La demostración con cámara</h2>
+<p>La sección «Pruébalo» solo funciona si pulsas el botón y aceptas el permiso de cámara de tu navegador. El vídeo se procesa dentro de tu navegador y no se envía ni se guarda. Al activarla, tu navegador descarga el modelo de reconocimiento desde <code>storage.googleapis.com</code> (Google), por lo que Google recibe tu dirección IP en esa petición. Si no pulsas el botón, esto no ocurre. Puedes retirar el permiso de cámara en cualquier momento desde los ajustes del sitio en tu navegador.</p>
+
+<h2>Enlaces y donaciones</h2>
+<p>La web enlaza a GitHub y, cuando esté disponible, a un servicio externo para donaciones voluntarias. Al salir de esta web, se aplican las políticas de privacidad de esos servicios, que gestionan por su cuenta los datos de pago. Las donaciones son voluntarias y no dan derecho a ninguna contraprestación.</p>
+
+<h2>Tus derechos</h2>
+<p>Como no tratamos datos personales propios, no hay datos tuyos que consultar o borrar en esta web. Aun así, tienes derecho a acceso, rectificación, supresión, oposición, limitación y portabilidad según el RGPD, y a reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</p>
+
+<h2>Aviso legal</h2>
+<ul>
+<li><b>Titular:</b> Àlex Angulo Valdés, con contacto a través de las incidencias del repositorio indicado arriba.</li>
+<li><b>Licencia del código:</b> MIT. Consulta el <a href="https://github.com/aaaleex/control-gestos/blob/main/LICENSE">archivo LICENSE</a> y los <a href="https://github.com/aaaleex/control-gestos/blob/main/THIRD_PARTY_NOTICES.md">avisos de terceros</a>.</li>
+<li><b>Sin garantía:</b> el programa se ofrece «tal cual», sin garantías de ningún tipo. Revisa qué acciones asignas a cada gesto, sobre todo las delicadas (cerrar ventanas, bloquear, ejecutar comandos).</li>
+<li><b>Marcas:</b> Windows, Spotify, Steam, Google, MediaPipe y otros nombres son marcas de sus propietarios. Este proyecto es independiente y no está afiliado a ellos.</li>
+</ul>
+
+<h2>Software de terceros</h2>
+<table>
+<tr><th>Componente</th><th>Licencia</th></tr>
+<tr><td>MediaPipe (app y web) y su modelo</td><td>Apache 2.0</td></tr>
+<tr><td>OpenCV</td><td>Apache 2.0</td></tr>
+<tr><td>PySide6 / Qt, pynput</td><td>LGPL v3</td></tr>
+<tr><td>GSAP</td><td>GSAP Standard «no charge» license</td></tr>
+<tr><td>three.js, Lenis</td><td>MIT</td></tr>
+<tr><td>Geist y Geist Mono</td><td>SIL Open Font License 1.1</td></tr>
+</table>
+</main>
+</body>
+</html>

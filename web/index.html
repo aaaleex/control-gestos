@@ -21,8 +21,8 @@
 <meta name="twitter:image" content="https://control-gestos.vercel.app/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23071C26'/%3E%3Cg fill='none' stroke='%23EAF6FA' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13'/%3E%3C/g%3E%3Cg fill='%2322D3EE'%3E%3Ccircle cx='12' cy='8' r='1.6'/%3E%3Ccircle cx='7.3' cy='5.8' r='1.6'/%3E%3Ccircle cx='16.2' cy='6.6' r='1.6'/%3E%3Ccircle cx='18.8' cy='10.6' r='1.6'/%3E%3Ccircle cx='5' cy='12.4' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "control-gestos", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "description": "control-gestos: programa gratuito y de código abierto para Windows que reconoce los gestos de tu mano con la webcam y ejecuta acciones en tu PC. Todo en local, sin enviar imágenes a internet.", "url": "https://control-gestos.vercel.app/", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Àlex Angulo"}, "codeRepository": "https://github.com/aaaleex/control-gestos"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. control-gestos es gratuito y de código abierto: puedes ver todo el código en GitHub."}}, {"@type": "Question", "name": "¿Se envía mi imagen a algún sitio?", "acceptedAnswer": {"@type": "Answer", "text": "No. La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo y nada viaja a internet. De tus gestos propios solo se guardan las coordenadas de los puntos de la mano."}}, {"@type": "Question", "name": "¿Qué necesito para usarlo?", "acceptedAnswer": {"@type": "Answer", "text": "Un PC con Windows 10 u 11 y una webcam; la del portátil sirve. Si lo instalas desde el código, también Python 3.12."}}, {"@type": "Question", "name": "¿Funciona en Mac o Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Ahora mismo no: está hecho para Windows, porque usa funciones propias del sistema para controlar ventanas, sonido y ratón."}}, {"@type": "Question", "name": "¿Y si hago un gesto sin querer?", "acceptedAnswer": {"@type": "Answer", "text": "Casi todos los gestos vienen apagados: tú eliges cuáles activar. Además cada gesto se dispara solo si lo mantienes un momento, y las acciones delicadas (cerrar, bloquear, ejecutar comandos) piden mantenerlo un poco más."}}, {"@type": "Question", "name": "¿Puedo crear mis propios gestos?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Un asistente de cuatro pasos te hace grabar el gesto cinco veces con la cámara. Puede ser una pose, un movimiento o una secuencia de dos poses, y puedes exportarlo a un archivo para llevártelo a otro ordenador."}}, {"@type": "Question", "name": "¿Qué puede hacer un gesto?", "acceptedAnswer": {"@type": "Answer", "text": "Más de 50 acciones: controlar ventanas, volumen y música, el navegador, el ratón, hacer capturas, abrir programas o webs, escribir un texto… También puedes encadenar varios pasos en una acción propia."}}, {"@type": "Question", "name": "¿Gasta mucha batería o procesador?", "acceptedAnswer": {"@type": "Answer", "text": "Si no lo activas, la cámara ni se enciende y casi no consume CPU. Al activarlo, trabaja a unos 30 fotogramas por segundo; en Ajustes puedes cambiar los fps si tu equipo va justo."}}, {"@type": "Question", "name": "¿Qué es el Modo pantalla?", "acceptedAnswer": {"@type": "Answer", "text": "Un modo experimental (Ctrl + Alt + M) en el que tu mano mueve el puntero. Pellizcar es hacer clic, pulgar y corazón es clic derecho, índice y corazón estirados hacen scroll y el puño pausa."}}]}]</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/fonts/geist-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Geist;font-weight:300;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-300-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:500;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-500-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:600;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Geist Mono';font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Geist Mono';font-weight:500;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-mono-latin-500-normal.woff2) format('woff2')}</style>
 <style>
 /* Mundo: manos de luz en una sala oscura. Tinta, hueso y un solo color: bermellón. */
 :root{--ink:#071C26;--ink2:#0C2734;--line:rgba(234,246,250,.1);--bone:#EAF6FA;--mute:#8FAAB5;--mute-l:#4A626C;--ver:#22D3EE;--ind:#6366F1;--ver-d:#0B6F86;--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);--serif:Geist,system-ui,sans-serif;--sans:Geist,system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
@@ -1089,15 +1089,15 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
       <div><p>Controla Windows con la mano usando solo tu webcam. Gratis, de código abierto y 100% local.</p></div>
       <div><h5>Producto</h5><a href="#pantalla">Modo pantalla</a><a href="#gestos">Gestos</a><a href="#app">La aplicación</a><a href="#acciones">Acciones</a></div>
       <div><h5>Ayuda</h5><a href="#prueba">Pruébalo</a><a href="#privacidad">Privacidad</a><a href="#faq">Preguntas frecuentes</a><a href="#instalar">Instalar</a></div>
-      <div><h5>Proyecto</h5><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="https://github.com/aaaleex/control-gestos/issues">Avisar de un fallo</a><a href="#apoyar" data-apoyar>Apoyar</a></div>
+      <div><h5>Proyecto</h5><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="https://github.com/aaaleex/control-gestos/issues">Avisar de un fallo</a><a href="#apoyar" data-apoyar>Apoyar</a><a href="privacidad.html">Aviso legal</a></div>
     </div>
-    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar" data-apoyar>Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
+    <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar" data-apoyar>Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="privacidad.html">Privacidad y aviso legal</a><a href="#inicio">Volver arriba</a></nav></div>
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
 <script>
 // ---------- Mano: 21 puntos, como MediaPipe ----------
 const W=[100,220],PI_=[78,140],PM=[100,135],PR=[120,140],PP=[138,150];
@@ -1334,7 +1334,7 @@ if(!RM&&window.gsap&&window.ScrollTrigger){
 </script>
 
 <!-- 3D: una mano hecha de luz (Three.js) -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const canvas=document.getElementById('hand3d');
@@ -1446,8 +1446,8 @@ async function start(){
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});}
   catch(e){btn.disabled=false;btnLabel().textContent='Encender la cámara';say('Esta vista previa no permite usar la cámara. Cuando la web esté publicada en su propio dominio funcionará. Si ya lo está, revisa el permiso de cámara del navegador.');return;}
   try{btnLabel().textContent='Cargando el modelo…';
-    const v=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
-    const files=await v.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const v=await import('./vendor/mediapipe/vision_bundle.mjs');
+    const files=await v.FilesetResolver.forVisionTasks('vendor/mediapipe/wasm');
     rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
   }catch(e){stop();say('No se ha podido cargar el reconocimiento de manos aquí. En la web publicada se descarga solo (unos 8 MB la primera vez).');return;}
   const video=$('video');video.srcObject=stream;await video.play();
