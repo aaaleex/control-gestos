@@ -30,8 +30,7 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import pixmap
 from interfaz.tema.ventana_cristal import VentanaCristal, olvidar_maximizada
 from interfaz.idioma import tr
-
-VERSION = "3.0"
+from version import __version__ as VERSION   # versión única (version.py)
 # Secciones de la barra lateral: (clave, icono, texto, al pie)
 SECCIONES = [
     ("inicio", "house", "Inicio", False),

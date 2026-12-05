@@ -17,6 +17,7 @@ from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
 from interfaz.controles import CapturaAtajo
 from interfaz.idioma import IDIOMAS, tr
 from nucleo.config import POR_DEFECTO
+from version import __version__
 
 FPS = [15, 20, 30, 60]
 UMBRALES = ("confianza_deteccion", "confianza_presencia", "confianza_seguimiento")
@@ -243,6 +244,13 @@ class PantallaAjustes(QWidget):
             f.addRow(self.texto_copias)
             capa.addWidget(marco)
             self._listar_copias()
+
+        # --- Versión ---
+        marco, f = seccion(tr("Versión"))
+        self.texto_version = QLabel(tr("Versión {v}", v=__version__), objectName="nombre_fila")
+        f.addRow(self.texto_version)
+        self.marco_version, self.filas_version = marco, f
+        capa.addWidget(marco)
 
         # --- Ayuda ---
         marco, f = seccion(tr("Ayuda"))
