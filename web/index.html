@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>control-gestos — controla tu PC con la mano</title>
+<meta name="description" content="control-gestos: programa gratuito y de código abierto para Windows que reconoce los gestos de tu mano con la webcam y ejecuta acciones en tu PC. Todo en local, sin enviar imágenes a internet.">
+<meta name="theme-color" content="#071C26">
+<link rel="canonical" href="https://control-gestos.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="control-gestos">
+<meta property="og:title" content="control-gestos — controla tu PC con la mano">
+<meta property="og:description" content="Gestos con la webcam para controlar Windows: volumen, ventanas, navegador, ratón y más. Gratis, de código abierto y 100% local.">
+<meta property="og:url" content="https://control-gestos.vercel.app/">
+<meta property="og:image" content="https://control-gestos.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="control-gestos — controla tu PC con la mano">
+<meta name="twitter:description" content="Gestos con la webcam para controlar Windows. Gratis, de código abierto y 100% local.">
+<meta name="twitter:image" content="https://control-gestos.vercel.app/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23071C26'/%3E%3Cg fill='none' stroke='%23EAF6FA' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13'/%3E%3C/g%3E%3Cg fill='%2322D3EE'%3E%3Ccircle cx='12' cy='8' r='1.6'/%3E%3Ccircle cx='7.3' cy='5.8' r='1.6'/%3E%3Ccircle cx='16.2' cy='6.6' r='1.6'/%3E%3Ccircle cx='18.8' cy='10.6' r='1.6'/%3E%3Ccircle cx='5' cy='12.4' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "control-gestos", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "description": "control-gestos: programa gratuito y de código abierto para Windows que reconoce los gestos de tu mano con la webcam y ejecuta acciones en tu PC. Todo en local, sin enviar imágenes a internet.", "url": "https://control-gestos.vercel.app/", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Àlex Angulo"}, "codeRepository": "https://github.com/aaaleex/control-gestos"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. control-gestos es gratuito y de código abierto: puedes ver todo el código en GitHub."}}, {"@type": "Question", "name": "¿Se envía mi imagen a algún sitio?", "acceptedAnswer": {"@type": "Answer", "text": "No. La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo y nada viaja a internet. De tus gestos propios solo se guardan las coordenadas de los puntos de la mano."}}, {"@type": "Question", "name": "¿Qué necesito para usarlo?", "acceptedAnswer": {"@type": "Answer", "text": "Un PC con Windows 10 u 11 y una webcam; la del portátil sirve. Si lo instalas desde el código, también Python 3.12."}}, {"@type": "Question", "name": "¿Funciona en Mac o Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Ahora mismo no: está hecho para Windows, porque usa funciones propias del sistema para controlar ventanas, sonido y ratón."}}, {"@type": "Question", "name": "¿Y si hago un gesto sin querer?", "acceptedAnswer": {"@type": "Answer", "text": "Casi todos los gestos vienen apagados: tú eliges cuáles activar. Además cada gesto se dispara solo si lo mantienes un momento, y las acciones delicadas (cerrar, bloquear, ejecutar comandos) piden mantenerlo un poco más."}}, {"@type": "Question", "name": "¿Puedo crear mis propios gestos?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Un asistente de cuatro pasos te hace grabar el gesto cinco veces con la cámara. Puede ser una pose, un movimiento o una secuencia de dos poses, y puedes exportarlo a un archivo para llevártelo a otro ordenador."}}, {"@type": "Question", "name": "¿Qué puede hacer un gesto?", "acceptedAnswer": {"@type": "Answer", "text": "Más de 50 acciones: controlar ventanas, volumen y música, el navegador, el ratón, hacer capturas, abrir programas o webs, escribir un texto… También puedes encadenar varios pasos en una acción propia."}}, {"@type": "Question", "name": "¿Gasta mucha batería o procesador?", "acceptedAnswer": {"@type": "Answer", "text": "Si no lo activas, la cámara ni se enciende y casi no consume CPU. Al activarlo, trabaja a unos 30 fotogramas por segundo; en Ajustes puedes cambiar los fps si tu equipo va justo."}}, {"@type": "Question", "name": "¿Qué es el Modo pantalla?", "acceptedAnswer": {"@type": "Answer", "text": "Un modo experimental (Ctrl + Alt + M) en el que tu mano mueve el puntero. Pellizcar es hacer clic, pulgar y corazón es clic derecho, índice y corazón estirados hacen scroll y el puño pausa."}}]}]</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +54,172 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 </head>
 <body>
 
+<style>
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ver);margin-bottom:22px}
+.light .eyebrow{color:var(--ver-d)}
+.sec-h{font:600 clamp(40px,5vw,76px)/1 var(--serif);letter-spacing:-.04em;max-width:13em}
+.sec-h i{color:var(--ver)}.light .sec-h i{color:var(--ver-d)}
+.sec-lead{margin-top:24px;max-width:46ch;color:var(--mute);font-size:19px}
+.light .sec-lead{color:var(--mute-l)}
+/* franja de cifras */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--ink2)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:clamp(28px,3.4vw,46px) clamp(14px,2vw,28px);border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:block;font:600 clamp(40px,4.6vw,68px)/1 var(--serif);letter-spacing:-.04em;color:var(--bone)}
+.stat b i{color:var(--ver)}
+.stat span{display:block;margin-top:10px;color:var(--mute);font-size:15px;max-width:22ch}
+@media (max-width:760px){.stats .wrap{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+/* ---------- app por dentro ---------- */
+.app{padding:clamp(110px,13vw,180px) 0}
+.ap-stage{position:relative;margin-top:clamp(48px,6vw,80px);padding:clamp(14px,4vw,56px);border-radius:28px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 70% at 15% 10%,#2b59d6 0,transparent 60%),radial-gradient(ellipse 55% 60% at 90% 20%,#a24bd6 0,transparent 62%),radial-gradient(ellipse 70% 60% at 60% 105%,#ff7a59 0,transparent 60%),#16245e;
+  box-shadow:0 0 0 1px var(--line),0 40px 100px -40px rgba(0,0,0,.8)}
+.ap-win{--ac:#0a84ff;--tx:#1d1d1f;--sec:rgba(60,60,67,.62);--pn:rgba(255,255,255,.72);--ln:rgba(60,60,67,.12);--fill:rgba(118,118,128,.14);--hi:#fff;--cam:rgba(20,22,30,.86);
+  max-width:1060px;margin:0 auto;border-radius:18px;color:var(--tx);background:rgba(246,248,253,.88);-webkit-backdrop-filter:blur(34px) saturate(1.5);backdrop-filter:blur(34px) saturate(1.5);
+  box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 50px 90px -30px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.18);overflow:hidden;font:400 14px/1.45 var(--sans);transition:background-color .5s ease,color .5s ease}
+.ap-win.dk{--tx:#fff;--sec:rgba(235,235,245,.62);--pn:rgba(255,255,255,.08);--ln:rgba(255,255,255,.1);--fill:rgba(118,118,128,.28);--hi:rgba(255,255,255,.22);--cam:rgba(0,0,0,.45);background:rgba(24,26,38,.78)}
+.ap-bar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;font-size:12px;color:var(--sec)}
+.ap-dots{display:flex;gap:7px}.ap-dots i{width:11px;height:11px;border-radius:50%;background:var(--fill)}
+.ap-body{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:560px}
+.ap-menu{display:flex;flex-direction:column;gap:2px;padding:6px 12px 16px}
+.ap-menu button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 14px;border:0;border-radius:12px;background:none;color:var(--tx);font:500 14px var(--sans);cursor:pointer;transition:background-color .25s ease,transform .16s var(--out)}
+.ap-menu button svg{flex:none;opacity:.7}
+.ap-menu button:hover{background:var(--fill)}
+.ap-menu button[aria-selected=true]{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi),0 4px 14px -8px rgba(0,0,0,.3)}
+.ap-menu button[aria-selected=true] svg{opacity:1;color:var(--ac)}
+.ap-menu .ap-exit{margin-top:auto;color:#ff3b30;cursor:default}.ap-menu .ap-exit:hover{background:none}
+.ap-pages{padding:8px 26px 28px 8px;min-width:0}
+.ap-page{display:none}.ap-page.on{display:block;animation:apIn .55s var(--out)}
+@keyframes apIn{from{opacity:0;transform:translateY(10px)}}
+.ap-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;font:600 26px/1.1 var(--sans);letter-spacing:-.02em}
+.ap-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ap-card{padding:16px 18px;border-radius:16px;background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-card h4{margin:0 0 8px;font:600 15px var(--sans)}
+.ap-sec{color:var(--sec);font-size:13px}
+.ap-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-radius:999px;background:var(--fill);color:var(--tx);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap;transition:transform .16s var(--out),filter .2s}
+.ap-btn:active{transform:scale(.96)}.ap-btn:hover{filter:brightness(1.06)}
+.ap-btn.pr{background:var(--ac);color:#fff;box-shadow:0 8px 20px -10px var(--ac)}
+.ap-btn.dg{color:#ff3b30}
+.ap-big{font:600 34px/1.1 var(--sans);letter-spacing:-.02em}
+.ap-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:8px;transition:background-color .3s}
+.ap-dot.on{background:#34c759;box-shadow:0 0 0 4px rgba(52,199,89,.2)}
+.ap-cam{position:relative;border-radius:14px;background:var(--cam);aspect-ratio:4/3;overflow:hidden}
+.ap-cam svg{position:absolute;inset:0;width:100%;height:100%}
+.ap-cam small{position:absolute;left:12px;bottom:10px;font:400 11px var(--mono);color:rgba(255,255,255,.6);letter-spacing:.04em}
+.ap-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ap-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:default}
+.ap-list li.sel{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-list li b{flex:1;font-weight:500}.ap-list li span.k{color:var(--sec);font-size:12px}
+.ap-sw{position:relative;flex:none;width:40px;height:24px;border:0;border-radius:999px;background:var(--fill);cursor:pointer;transition:background-color .25s}
+.ap-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .3s var(--out)}
+.ap-sw[aria-checked=true]{background:#34c759}.ap-sw[aria-checked=true]::after{transform:translateX(16px)}
+.ap-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln)}
+.ap-row:first-of-type{border-top:0}.ap-row span{flex:1}
+.ap-field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--fill);margin-top:6px;font-size:13.5px}
+.ap-range{height:6px;border-radius:9px;background:var(--fill);margin:10px 0 4px;position:relative}.ap-range i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--ac)}
+.ap-range i::after{content:"";position:absolute;right:-9px;top:-6px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.ap-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ap-steps span{padding:7px 14px;border-radius:999px;background:var(--fill);color:var(--sec);font-size:13px}
+.ap-steps span.on{background:var(--ac);color:#fff}
+.ap-samples{display:flex;gap:8px;margin:12px 0}.ap-samples i{flex:1;aspect-ratio:1;border-radius:10px;background:var(--cam);position:relative}
+.ap-samples i svg{position:absolute;inset:8%;width:84%;height:84%}
+.ap-samples i.no{background:var(--fill);box-shadow:inset 0 0 0 1px var(--ln)}
+.ap-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ap-chips button{padding:7px 14px;border:0;border-radius:999px;background:var(--fill);color:var(--tx);font:500 13px var(--sans);cursor:pointer}
+.ap-seq{display:grid;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.ap-seq li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill)}
+.ap-seq li::before{content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font:600 12px var(--sans)}
+.ap-seq li b{font-weight:500}.ap-seq li span{margin-left:auto;color:var(--sec);font-size:12.5px}
+.ap-sw-colors{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ap-sw-colors button{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);transition:transform .2s var(--out)}
+.ap-sw-colors button:hover{transform:scale(1.12)}
+.ap-sw-colors button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg-ring,#fff),0 0 0 4px currentColor}
+.ap-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill)}.ap-seg button{padding:7px 18px;border:0;border-radius:999px;background:none;color:var(--tx);font:500 13px var(--sans);cursor:pointer}
+.ap-seg button[aria-pressed=true]{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-camrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+.ap-note{margin-top:22px;text-align:center;color:var(--mute);font-size:14px}
+@media (max-width:820px){
+  .ap-body{grid-template-columns:1fr;min-height:0}
+  .ap-menu{flex-direction:row;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}.ap-menu::-webkit-scrollbar{display:none}
+  .ap-menu button{flex:none;padding:9px 13px}.ap-menu button svg{display:none}.ap-menu .ap-exit{display:none}
+  .ap-pages{padding:4px 14px 22px}.ap-grid,.ap-camrow{grid-template-columns:1fr!important}
+  .ap-h{font-size:22px;flex-wrap:wrap}
+}
+/* ---------- ejemplos ---------- */
+.ex{padding:clamp(110px,13vw,180px) 0}
+.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,24px);margin-top:clamp(48px,6vw,80px)}
+.ex-c{display:flex;flex-direction:column;padding:clamp(24px,2.6vw,34px);border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgba(7,28,38,.08),0 30px 60px -40px rgba(7,28,38,.35);transition:transform .5s var(--out),box-shadow .5s var(--out)}
+.ex-c:hover{transform:translateY(-6px);box-shadow:0 0 0 1px rgba(7,28,38,.12),0 40px 70px -36px rgba(7,28,38,.45)}
+.ex-n{font:500 12px var(--mono);letter-spacing:.1em;color:var(--ver-d)}
+.ex-c h3{margin:14px 0 8px;font:600 clamp(24px,2.2vw,30px)/1.1 var(--serif);letter-spacing:-.025em}
+.ex-c p{margin:0;color:var(--mute-l);font-size:16px}
+.ex-flow{display:grid;gap:8px;margin-top:auto;padding-top:24px}
+.ex-flow div{display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:10px;align-items:baseline;padding:12px 14px;border-radius:14px;background:#EEF6F9;font-size:15px}
+.ex-flow div em{grid-row:1/3;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ver-d)}
+.ex-flow div b{font-weight:500}
+.ex-flow div b+svg{display:none}
+.ex-flow div b:last-of-type{color:var(--ver-d)}
+.ex-flow div b:last-of-type::before{content:"→ ";}
+.ex-note{margin-top:34px;color:var(--mute-l);font-size:15px;max-width:60ch}
+@media (max-width:980px){.ex-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.ex-grid{grid-template-columns:1fr}}
+/* ---------- catálogo de acciones ---------- */
+.cat{padding:0 0 clamp(110px,13vw,180px)}
+.cat-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.cat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:clamp(36px,4vw,56px)}
+.cat-tabs button{display:inline-flex;gap:10px;align-items:center;padding:11px 18px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:500 15px var(--sans);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:background-color .25s,color .25s,box-shadow .25s}
+.cat-tabs button:hover{color:var(--bone);box-shadow:inset 0 0 0 1px rgba(234,246,250,.3)}
+.cat-tabs button[aria-selected=true]{background:var(--ver);color:var(--ink);box-shadow:none}
+.cat-tabs button small{font:500 11px var(--mono);opacity:.7}
+.cat-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;min-height:140px;align-content:flex-start}
+.cat-list span{padding:12px 20px;border-radius:14px;background:var(--ink2);box-shadow:0 0 0 1px var(--line);font-size:16px;animation:chipIn .5s var(--out) backwards}
+.cat-list span.dl2{box-shadow:0 0 0 1px rgba(244,114,182,.4)}.cat-list span.dl2::after{content:"· pide mantener más";margin-left:8px;font:400 11px var(--mono);color:#F472B6;letter-spacing:.04em}
+@keyframes chipIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.cat-foot{margin-top:30px;color:var(--mute);font-size:15px;max-width:62ch}
+/* ---------- requisitos / hoja de ruta / FAQ ---------- */
+.faq{padding:clamp(110px,13vw,170px) 0 clamp(60px,8vw,100px)}
+.faq-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,90px);margin-top:clamp(48px,6vw,80px);align-items:start}
+.panel{padding:clamp(24px,2.6vw,34px);border-radius:22px;background:var(--ink2);box-shadow:0 0 0 1px var(--line)}
+.panel+.panel{margin-top:16px}
+.panel h3{margin:0 0 6px;font:600 clamp(24px,2.2vw,30px)/1.1 var(--serif);letter-spacing:-.02em}
+.req{display:grid;gap:0;margin:16px 0 0;padding:0;list-style:none}
+.req li{display:flex;gap:14px;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);font-size:16px}
+.req li span:first-child{color:var(--mute)}.req li span:last-child{text-align:right}
+.road{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.road li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.road li::before{content:"";flex:none;width:8px;height:8px;margin-top:9px;border-radius:50%;background:var(--ver)}
+.road.next li::before{background:transparent;box-shadow:inset 0 0 0 1.5px #F472B6}
+.tag{display:inline-block;margin-bottom:4px;padding:3px 10px;border-radius:999px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tag.ok{color:var(--ver);box-shadow:inset 0 0 0 1px rgba(34,211,238,.5)}.tag.wip{color:#F472B6;box-shadow:inset 0 0 0 1px rgba(244,114,182,.5)}
+.faq-l details{border-top:1px solid var(--line)}.faq-l details:last-child{border-bottom:1px solid var(--line)}
+.faq-l summary{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font:500 clamp(18px,1.5vw,21px)/1.3 var(--sans);cursor:pointer;list-style:none}
+.faq-l summary::-webkit-details-marker{display:none}
+.faq-l summary::after{content:"+";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);color:var(--ver);font:400 20px/1 var(--sans);transition:transform .35s var(--out),background-color .25s}
+.faq-l details[open] summary::after{transform:rotate(45deg);background:rgba(34,211,238,.12)}
+.faq-l summary:hover{color:var(--ver)}
+.faq-l summary:focus-visible{outline:2px solid var(--ver);outline-offset:4px;border-radius:6px}
+.faq-l details p{margin:0 0 24px;max-width:56ch;color:var(--mute);font-size:17px}
+@media (max-width:900px){.faq-grid{grid-template-columns:1fr}}
+/* ---------- mejoras en la parte de instalar ---------- */
+.inst-trust{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.inst-trust span{padding:8px 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--bone);font-size:14.5px}
+.inst-trust span::before{content:"✓";color:var(--ver);margin-right:8px}
+.inst-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:clamp(44px,5vw,72px)}
+.inst-steps div{padding-top:20px;border-top:1px solid var(--line)}
+.inst-steps b{display:block;font:500 12px var(--mono);letter-spacing:.12em;color:var(--ver)}
+.inst-steps h4{margin:10px 0 6px;font:600 clamp(22px,2vw,28px)/1.1 var(--serif);letter-spacing:-.02em}
+.inst-steps p{margin:0;color:var(--mute);font-size:16px}
+@media (max-width:760px){.inst-steps{grid-template-columns:1fr}}
+.more{padding-top:clamp(70px,9vw,120px)}
+.nav ul{gap:26px}
+@media (max-width:1100px){.nav ul{display:none}}
+.foot-cols{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:32px;margin-top:48px;padding-top:40px;border-top:1px solid var(--line)}
+.foot-cols h5{margin:0 0 14px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.foot-cols a{display:block;padding:5px 0;color:var(--bone);text-decoration:none;font-size:15px;transition:color .2s}.foot-cols a:hover{color:var(--ver)}
+.foot-cols p{margin:0;color:var(--mute);font-size:15px;max-width:34ch}
+@media (max-width:760px){.foot-cols{grid-template-columns:1fr 1fr}.foot-cols>div:first-child{grid-column:1/-1}}
+</style>
 <!-- NAV -->
 <style>
 .nav{position:fixed;inset:0 0 auto;z-index:50;transition:background-color .5s ease,box-shadow .5s ease}
@@ -58,9 +241,10 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
     <ul>
       <li><a href="#pantalla">Modo pantalla</a></li>
       <li><a href="#gestos">Gestos</a></li>
-      <li><a href="#como">Cómo funciona</a></li>
+      <li><a href="#app">La app</a></li>
       <li><a href="#prueba">Pruébalo</a></li>
       <li><a href="#privacidad">Privacidad</a></li>
+      <li><a href="#faq">FAQ</a></li>
       <li><a href="https://github.com/aaaleex/control-gestos">GitHub</a></li>
     </ul>
     <div class="nav-r"><a class="btn btn-line nav-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Apoyar</a><a class="btn btn-ver" href="#instalar" data-descargar>Descargar</a></div>
@@ -164,6 +348,16 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
     </div>
   </div>
 </header>
+
+<!-- CIFRAS -->
+<section class="stats" aria-label="El programa en cifras">
+  <div class="wrap">
+    <div class="stat"><b>50<i>+</i></b><span>acciones listas para asignar a un gesto</span></div>
+    <div class="stat"><b>21</b><span>puntos de tu mano vistos en tiempo real</span></div>
+    <div class="stat"><b>3</b><span>tipos de gesto: pose, secuencia y movimiento</span></div>
+    <div class="stat"><b>0</b><span>imágenes enviadas a internet</span></div>
+  </div>
+</section>
 
 <!-- MODO PANTALLA: demo animada -->
 <style>
@@ -435,6 +629,178 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
   </div>
 </section>
 
+<!-- LA APP POR DENTRO -->
+<section class="app aura" id="app">
+  <div class="wrap">
+    <p class="eyebrow fadeup">La aplicación</p>
+    <h2 class="sec-h mask">Una app que da gusto <i>abrir.</i></h2>
+    <p class="sec-lead fadeup">Ventana de cristal, claro u oscuro, con tu color. Toca el menú y pasea por las páginas: es una recreación de la interfaz real.</p>
+    <div class="ap-stage rise">
+      <div class="ap-win" id="apWin" role="group" aria-label="Recreación de la interfaz de control-gestos">
+        <div class="ap-bar"><span class="ap-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>control-gestos</span></div>
+        <div class="ap-body">
+          <div class="ap-menu" role="tablist" aria-label="Páginas de la aplicación" aria-orientation="vertical">
+            <button role="tab" aria-selected="true" data-p="inicio"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+            <button role="tab" aria-selected="false" data-p="gestos"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Gestos</button>
+            <button role="tab" aria-selected="false" data-p="crear"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Crear gesto</button>
+            <button role="tab" aria-selected="false" data-p="acciones"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Acciones</button>
+            <button role="tab" aria-selected="false" data-p="pantalla"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>Modo pantalla</button>
+            <button role="tab" aria-selected="false" data-p="apariencia"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/></svg>Apariencia</button>
+            <button role="tab" aria-selected="false" data-p="ajustes"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Ajustes</button>
+            <button class="ap-exit" tabindex="-1" aria-hidden="true">⏻&nbsp;&nbsp;Salir del programa</button>
+          </div>
+          <div class="ap-pages">
+
+            <section class="ap-page on" id="ap-inicio" role="tabpanel">
+              <h3 class="ap-h">Inicio</h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Estado</h4>
+                  <div class="ap-big"><span class="ap-dot" id="apDot"></span><span id="apEstado">Inactivo</span></div>
+                  <p class="ap-sec" style="margin:8px 0 16px">Atajo global: Ctrl + Alt + G</p>
+                  <button class="ap-btn pr" id="apAct">Activar</button>
+                </div>
+                <div class="ap-card">
+                  <h4>Gesto detectado</h4>
+                  <div class="ap-big" id="apGesto">—</div>
+                  <p class="ap-sec" id="apInfo" style="margin-top:8px">Sin mano<br>Confianza: —<br>Dedos levantados: —</p>
+                </div>
+                <div class="ap-card ap-camrow">
+                  <div class="ap-cam" aria-hidden="true"><svg id="apSk" viewBox="0 0 200 200"></svg><small id="apCamTxt">CÁMARA APAGADA</small></div>
+                  <div><h4>Gestos activos</h4><p class="ap-sec" style="margin:0 0 14px">Palma → Puño, Pulgar arriba y Victoria están activados. Los demás esperan a que tú los enciendas.</p><button class="ap-btn" data-go="gestos">Gestionar gestos</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-gestos" role="tabpanel">
+              <h3 class="ap-h">Gestos <span style="display:flex;gap:8px"><button class="ap-btn">Importar…</button><button class="ap-btn">Exportar…</button></span></h3>
+              <div class="ap-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+                <ul class="ap-list" id="apGList">
+                  <li class="sel" data-i="0"><b>Palma → Puño</b><span class="k">secuencia</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Palma a puño"></button></li>
+                  <li data-i="1"><b>Puño → Palma</b><span class="k">secuencia</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Puño a palma"></button></li>
+                  <li data-i="2"><b>Pulgar arriba</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Pulgar arriba"></button></li>
+                  <li data-i="3"><b>Victoria</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Victoria"></button></li>
+                  <li data-i="4"><b>OK</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="OK"></button></li>
+                  <li data-i="5"><b>Deslizar a la derecha</b><span class="k">movimiento</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Deslizar"></button></li>
+                </ul>
+                <div class="ap-card">
+                  <div class="ap-big" id="apGName" style="font-size:26px">Palma → Puño</div>
+                  <p class="ap-sec" id="apGHow" style="margin:6px 0 10px">Enseña la mano abierta y ciérrala en un puño.</p>
+                  <div class="ap-sec">Nombre</div><div class="ap-field"><span id="apGName2">Palma → Puño</span></div>
+                  <div class="ap-sec" style="margin-top:10px">Acción</div><div class="ap-field"><span id="apGAct">Minimizar todas las ventanas</span><span class="ap-sec">▾</span></div>
+                  <div class="ap-sec" style="margin-top:10px">Tiempo mantenido</div><div class="ap-range"><i style="width:34%"></i></div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><button class="ap-btn pr">Probar la acción ahora</button><button class="ap-btn">Regrabar</button><button class="ap-btn">Duplicar</button><button class="ap-btn dg">Borrar</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-crear" role="tabpanel">
+              <h3 class="ap-h">Crear gesto</h3>
+              <div class="ap-steps"><span>1 Datos</span><span class="on">2 Grabar</span><span>3 Probar</span><span>4 Acción</span></div>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Primera pose</h4>
+                  <div class="ap-cam" aria-hidden="true"><svg id="apSk2" viewBox="0 0 200 200"></svg><small>MANO DETECTADA · 21 PUNTOS</small></div>
+                </div>
+                <div class="ap-card">
+                  <h4>Muestras grabadas: 3 de 5</h4>
+                  <div class="ap-samples" aria-hidden="true"><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i class="no"></i><i class="no"></i></div>
+                  <p class="ap-sec">Haz el gesto tras la cuenta atrás. Si una muestra sale rara, se marca en rojo y puedes repetirla.</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="ap-btn pr">Grabar las 5 seguidas</button><button class="ap-btn">Grabar una muestra</button><button class="ap-btn dg">Borrar todas</button></div>
+                  <p class="ap-sec" style="margin-top:14px">Mientras estás en esta página no se ejecuta ninguna acción.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-acciones" role="tabpanel">
+              <h3 class="ap-h">Acciones <button class="ap-btn pr">＋ Nueva acción</button></h3>
+              <div class="ap-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)">
+                <div class="ap-card">
+                  <h4>Ideas para empezar</h4>
+                  <div class="ap-chips" style="margin-top:0"><button>＋ Modo música</button><button>＋ Copiar y pegar en otra ventana</button><button>＋ Ordenar dos ventanas</button></div>
+                  <p class="ap-sec" style="margin-top:14px">Crea acciones de varios pasos y asígnalas a un gesto en «Gestos».</p>
+                </div>
+                <div class="ap-card">
+                  <h4>Modo música</h4>
+                  <p class="ap-sec" style="margin:0 0 10px">Pasos (se hacen en este orden)</p>
+                  <ol class="ap-seq"><li><b>Abrir una web</b><span>open.spotify.com</span></li><li><b>Esperar</b><span>4 s</span></li><li><b>Reproducir / pausar</b></li></ol>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="ap-btn">＋ Paso</button><button class="ap-btn">＋ Esperar</button><button class="ap-btn pr">▶ Probar ahora</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-pantalla" role="tabpanel">
+              <h3 class="ap-h">Modo pantalla <span class="tag wip" style="margin:0">Experimental</span></h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Qué hace cada gesto</h4>
+                  <ul class="ap-list">
+                    <li><b>Pellizco</b><span class="k">clic / arrastrar</span></li>
+                    <li><b>Pulgar + corazón</b><span class="k">clic derecho</span></li>
+                    <li><b>Índice y corazón</b><span class="k">scroll</span></li>
+                    <li><b>Puño</b><span class="k">pausa</span></li>
+                  </ul>
+                </div>
+                <div class="ap-card">
+                  <h4>Opciones</h4>
+                  <div class="ap-row"><span>Dibujar el esqueleto de la mano</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Dibujar el esqueleto de la mano"></button></div><div class="ap-row"><span>Pulgar + corazón = clic derecho</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Pulgar + corazón = clic derecho"></button></div><div class="ap-row"><span>Índice y corazón estirados = scroll</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Índice y corazón estirados = scroll"></button></div>
+                  <div class="ap-sec" style="margin-top:12px">Margen del borde</div><div class="ap-range"><i style="width:45%"></i></div>
+                  <p class="ap-sec">Más margen = llegas a las esquinas moviendo menos la mano.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-apariencia" role="tabpanel">
+              <h3 class="ap-h">Apariencia</h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Tema</h4>
+                  <div class="ap-seg" id="apTema"><button aria-pressed="true" data-t="claro">Claro</button><button aria-pressed="false" data-t="oscuro">Oscuro</button></div>
+                  <h4 style="margin-top:18px">Color</h4>
+                  <div class="ap-sw-colors" id="apCols"></div>
+                  <p class="ap-sec" style="margin-top:14px">Liquid Glass deja ver, desenfocado, lo que hay detrás de la ventana. Prueba los colores: cambia la recreación en directo.</p>
+                </div>
+                <div class="ap-card">
+                  <h4>Qué se ve</h4>
+                  <div class="ap-row"><span>Mostrar la imagen de la cámara en Inicio</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Mostrar la imagen de la cámara en Inicio"></button></div><div class="ap-row"><span>Dibujar el esqueleto de la mano (puntos y líneas)</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Dibujar el esqueleto de la mano (puntos y líneas)"></button></div><div class="ap-row"><span>Mostrar la vista flotante</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Mostrar la vista flotante"></button></div><div class="ap-row"><span>Mostrar el aviso</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Mostrar el aviso"></button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-ajustes" role="tabpanel">
+              <h3 class="ap-h">Ajustes</h3>
+              <div class="ap-grid">
+                <div class="ap-card"><h4>Cámara</h4><div class="ap-field"><span>Webcam integrada</span><span class="ap-sec">▾</span></div><div style="margin-top:12px"><button class="ap-btn">Buscar cámaras</button></div><p class="ap-sec" style="margin-top:12px">Más fps = gestos más rápidos y más consumo de CPU.</p></div>
+                <div class="ap-card"><h4>Sistema</h4><div class="ap-row"><span>Iniciar con Windows</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Iniciar con Windows"></button></div><div class="ap-row"><span>Iniciar minimizado en la bandeja del sistema</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Iniciar minimizado en la bandeja del sistema"></button></div><div style="margin-top:12px"><button class="ap-btn">Crear accesos directos</button></div></div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="ap-note">Recreación hecha para esta web a partir de la interfaz real. Los textos y las opciones son los de la app.</p>
+  </div>
+</section>
+
+<!-- EJEMPLOS DE USO (sección clara) -->
+<section class="ex light" id="ejemplos">
+  <div class="wrap">
+    <p class="eyebrow fadeup">Ejemplos</p>
+    <h2 class="sec-h mask">Un gesto, <i>una acción.</i> Así de simple.</h2>
+    <p class="sec-lead fadeup">Algunas ideas de lo que puedes configurar. Cada gesto lo asignas tú a lo que necesites.</p>
+    <div class="ex-grid">
+      <article class="ex-c rise"><span class="ex-n">01</span><h3>Cocinando</h3><p>Tienes las manos llenas de harina. Sin tocar nada, subes el volumen o saltas a la siguiente canción.</p><div class="ex-flow"><div><em>Pose</em><b>Pulgar arriba</b><b>Subir volumen</b></div><div><em>Pose</em><b>Victoria</b><b>Siguiente canción</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">02</span><h3>Presentando</h3><p>Pasas de pestaña o de página con un gesto, de pie y a distancia, sin acercarte al teclado.</p><div class="ex-flow"><div><em>Mov.</em><b>Deslizar a la derecha</b><b>Pestaña siguiente</b></div><div><em>Pose</em><b>OK</b><b>Página abajo</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">03</span><h3>En clase o en una videollamada</h3><p>Alguien entra por la puerta o aparece algo que no quieres enseñar: un solo gesto limpia el escritorio.</p><div class="ex-flow"><div><em>Sec.</em><b>Palma → Puño</b><b>Minimizar todas las ventanas</b></div><div><em>Sec.</em><b>Puño → Palma</b><b>Restaurar las ventanas</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">04</span><h3>Trabajando</h3><p>Capturas, atajos y textos que repites cien veces al día, convertidos en un gesto tuyo.</p><div class="ex-flow"><div><em>Pose</em><b>OK</b><b>Captura de pantalla</b></div><div><em>Propio</em><b>Tu gesto</b><b>Escribir un texto</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">05</span><h3>Un «modo» con un gesto</h3><p>Encadena pasos: abrir Spotify, esperar cuatro segundos y darle al play. Todo con un solo gesto.</p><div class="ex-flow"><div><em>Gesto</em><b>El que elijas</b><b>Modo música</b></div><div><em>Pasos</em><b>3 pasos</b><b>Web → esperar → play</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">06</span><h3>Desde el sofá</h3><p>El Modo pantalla convierte tu mano en el ratón: mueves, pellizcas para hacer clic y haces scroll con dos dedos.</p><div class="ex-flow"><div><em>Atajo</em><b>Ctrl + Alt + M</b><b>Modo pantalla</b></div><div><em>Gesto</em><b>Pellizco</b><b>Clic o arrastrar</b></div></div></article>
+    </div>
+    <p class="ex-note fadeup">Son ejemplos de configuración: los gestos vienen apagados (salvo Palma ↔ Puño) y eres tú quien decide cuáles activar y qué hace cada uno.</p>
+  </div>
+</section>
+
 <!-- TODO LO QUE TRAE -->
 <style>
 .more{padding:0 0 clamp(110px,13vw,180px)}
@@ -465,6 +831,21 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
   <div class="acts" aria-hidden="true"><div class="acts-in" id="acts"></div></div>
 </section>
 
+<!-- CATÁLOGO DE ACCIONES -->
+<section class="cat" id="acciones">
+  <div class="wrap">
+    <div class="cat-top">
+      <div>
+        <p class="eyebrow fadeup">Acciones</p>
+        <h2 class="sec-h mask">Más de <i>50 cosas</i> que tu mano puede hacer.</h2>
+      </div>
+    </div>
+    <div class="cat-tabs fadeup" role="tablist" aria-label="Grupos de acciones" id="catTabs"></div>
+    <div class="cat-list" id="catList" role="tabpanel" aria-live="polite"></div>
+    <p class="cat-foot fadeup">¿Falta algo? Crea una <b>acción propia</b> de varios pasos: pulsa teclas, abre programas o webs, escribe texto, ejecuta un comando y espera entre paso y paso.</p>
+  </div>
+</section>
+
 <!-- PRIVACIDAD (sección clara, frase que se enciende al bajar) -->
 <style>
 .priv{padding:clamp(120px,15vw,210px) 0}
@@ -484,6 +865,58 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
       <div class="rise"><b>Todo en local</b><p>La imagen se procesa en tu PC, en memoria. Nada se envía a internet.</p></div>
       <div class="rise"><b>Ninguna foto guardada</b><p>De tus gestos solo se guardan las coordenadas de los puntos de la mano.</p></div>
       <div class="rise"><b>Cámara apagada</b><p>Si no lo activas, la cámara queda libre (con la luz apagada) y casi no gasta CPU.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- REQUISITOS · HOJA DE RUTA · FAQ -->
+<section class="faq aura flip" id="faq">
+  <div class="wrap">
+    <p class="eyebrow fadeup">Antes de empezar</p>
+    <h2 class="sec-h mask">Todo lo que <i>querrás saber.</i></h2>
+    <div class="faq-grid">
+      <div>
+        <div class="panel rise">
+          <h3>Requisitos</h3>
+          <ul class="req">
+            <li><span>Sistema</span><span>Windows 10 u 11</span></li>
+            <li><span>Cámara</span><span>Cualquier webcam</span></li>
+            <li><span>Desde el código</span><span>Python 3.12</span></li>
+            <li><span>Internet</span><span>Solo para descargar el modelo la primera vez</span></li>
+          </ul>
+        </div>
+        <div class="panel rise">
+          <span class="tag ok">Disponible</span>
+          <h3>Lo que ya tienes</h3>
+          <ul class="road">
+            <li>Gestos de pose, secuencia y movimiento</li>
+            <li>Gestos propios con asistente de cuatro pasos</li>
+            <li>Acciones de varios pasos y más de 50 acciones</li>
+            <li>Modo pantalla (experimental) y tema Liquid Glass</li>
+          </ul>
+        </div>
+        <div class="panel rise">
+          <span class="tag wip">En desarrollo</span>
+          <h3>Lo que viene</h3>
+          <ul class="road next">
+            <li>Instalador de Windows con un solo clic</li>
+            <li>Modo pantalla en varias pantallas</li>
+            <li>Esqueleto de la mano con estilos y colores</li>
+            <li>Pellizco calibrable a tu mano</li>
+          </ul>
+        </div>
+      </div>
+      <div class="faq-l">
+      <details class="rise"><summary>¿Es gratis?</summary><p>Sí. control-gestos es gratuito y de código abierto: puedes ver todo el código en GitHub.</p></details>
+      <details class="rise"><summary>¿Se envía mi imagen a algún sitio?</summary><p>No. La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo y nada viaja a internet. De tus gestos propios solo se guardan las coordenadas de los puntos de la mano.</p></details>
+      <details class="rise"><summary>¿Qué necesito para usarlo?</summary><p>Un PC con Windows 10 u 11 y una webcam; la del portátil sirve. Si lo instalas desde el código, también Python 3.12.</p></details>
+      <details class="rise"><summary>¿Funciona en Mac o Linux?</summary><p>Ahora mismo no: está hecho para Windows, porque usa funciones propias del sistema para controlar ventanas, sonido y ratón.</p></details>
+      <details class="rise"><summary>¿Y si hago un gesto sin querer?</summary><p>Casi todos los gestos vienen apagados: tú eliges cuáles activar. Además cada gesto se dispara solo si lo mantienes un momento, y las acciones delicadas (cerrar, bloquear, ejecutar comandos) piden mantenerlo un poco más.</p></details>
+      <details class="rise"><summary>¿Puedo crear mis propios gestos?</summary><p>Sí. Un asistente de cuatro pasos te hace grabar el gesto cinco veces con la cámara. Puede ser una pose, un movimiento o una secuencia de dos poses, y puedes exportarlo a un archivo para llevártelo a otro ordenador.</p></details>
+      <details class="rise"><summary>¿Qué puede hacer un gesto?</summary><p>Más de 50 acciones: controlar ventanas, volumen y música, el navegador, el ratón, hacer capturas, abrir programas o webs, escribir un texto… También puedes encadenar varios pasos en una acción propia.</p></details>
+      <details class="rise"><summary>¿Gasta mucha batería o procesador?</summary><p>Si no lo activas, la cámara ni se enciende y casi no consume CPU. Al activarlo, trabaja a unos 30 fotogramas por segundo; en Ajustes puedes cambiar los fps si tu equipo va justo.</p></details>
+      <details class="rise"><summary>¿Qué es el Modo pantalla?</summary><p>Un modo experimental (Ctrl + Alt + M) en el que tu mano mueve el puntero. Pellizcar es hacer clic, pulgar y corazón es clic derecho, índice y corazón estirados hacen scroll y el puño pausa.</p></details>
+      </div>
     </div>
   </div>
 </section>
@@ -516,6 +949,12 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
   <div class="wrap">
     <h2 class="mask">Empieza a usarlo <i>hoy.</i></h2>
     <p class="inst-lead fadeup">Necesitas Windows 10 u 11 y una webcam (la del portátil sirve).</p>
+    <div class="inst-trust fadeup"><span>Gratis</span><span>Código abierto</span><span>Sin registro</span><span>Todo en local</span></div>
+    <div class="inst-steps">
+      <div class="rise"><b>01</b><h4>Instala</h4><p>Clona el proyecto y abre iniciar.bat (los pasos están más abajo). El instalador de un clic llegará pronto.</p></div>
+      <div class="rise"><b>02</b><h4>Activa</h4><p>Pulsa Activar o usa Ctrl + Alt + G. La cámara se enciende solo entonces.</p></div>
+      <div class="rise"><b>03</b><h4>Haz tu gesto</h4><p>Elige qué gestos quieres y qué hace cada uno. En un minuto estás controlando el PC.</p></div>
+    </div>
     <div class="inst-grid">
       <div class="dl rise">
         <h3>Instalador para Windows</h3>
@@ -646,6 +1085,12 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
 <footer class="foot">
   <div class="wrap">
     <div class="foot-big" aria-hidden="true">control-<i>gestos</i></div>
+    <div class="foot-cols">
+      <div><p>Controla Windows con la mano usando solo tu webcam. Gratis, de código abierto y 100% local.</p></div>
+      <div><h5>Producto</h5><a href="#pantalla">Modo pantalla</a><a href="#gestos">Gestos</a><a href="#app">La aplicación</a><a href="#acciones">Acciones</a></div>
+      <div><h5>Ayuda</h5><a href="#prueba">Pruébalo</a><a href="#privacidad">Privacidad</a><a href="#faq">Preguntas frecuentes</a><a href="#instalar">Instalar</a></div>
+      <div><h5>Proyecto</h5><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="https://github.com/aaaleex/control-gestos/issues">Avisar de un fallo</a><a href="#apoyar" data-apoyar>Apoyar</a></div>
+    </div>
     <div class="foot-row"><span>Hecho por Àlex</span><nav aria-label="Pie"><a href="#apoyar" data-apoyar>Apoyar el proyecto</a><a href="https://github.com/aaaleex/control-gestos">Repositorio en GitHub</a><a href="#inicio">Volver arriba</a></nav></div>
   </div>
 </footer>
@@ -1024,6 +1469,72 @@ function loop(){
   requestAnimationFrame(loop);
 }
 $('camBtn').onclick=start;$('camStop').onclick=stop;
+</script>
+<script>
+// ---------- Recreación de la interfaz + catálogo de acciones ----------
+(function(){
+  const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  const P=[[100,182],[72,162],[52,138],[40,114],[32,94],[76,116],[69,86],[65,62],[62,42],[99,108],[99,76],[99,52],[99,30],[121,112],[128,84],[131,62],[134,44],[141,126],[153,103],[160,86],[166,70]];
+  const win=document.getElementById('apWin'); if(!win) return;
+  const ns='http://www.w3.org/2000/svg';
+  function skel(svg,col,live){
+    svg.innerHTML='';
+    BONES.forEach(([a,b])=>{const l=document.createElementNS(ns,'line');l.setAttribute('x1',P[a][0]);l.setAttribute('y1',P[a][1]);l.setAttribute('x2',P[b][0]);l.setAttribute('y2',P[b][1]);l.setAttribute('stroke','rgba(255,255,255,.55)');l.setAttribute('stroke-width','2');l.setAttribute('stroke-linecap','round');svg.appendChild(l);});
+    P.forEach((p,i)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',[4,8,12,16,20].includes(i)?4.2:3);c.setAttribute('fill',[4,8,12,16,20].includes(i)?col:'#fff');svg.appendChild(c);});
+  }
+  const css=getComputedStyle(win);
+  const sk1=document.getElementById('apSk'),sk2=document.getElementById('apSk2');
+  let ac=getComputedStyle(win).getPropertyValue('--ac').trim()||'#0a84ff';
+  function paint(){skel(sk2,ac);document.querySelectorAll('.ap-samples .mini').forEach(s=>skel(s,ac));if(sk1&&win.dataset.on==='1')skel(sk1,ac);}
+  paint();
+
+  // pestañas
+  const tabs=[...win.querySelectorAll('.ap-menu [role=tab]')],pages=[...win.querySelectorAll('.ap-page')];
+  function go(id){tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.p===id)));pages.forEach(p=>p.classList.toggle('on',p.id==='ap-'+id));}
+  tabs.forEach((t,i)=>{t.addEventListener('click',()=>go(t.dataset.p));
+    t.addEventListener('keydown',e=>{const k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();const n=tabs[(i+k+tabs.length)%tabs.length];n.focus();go(n.dataset.p);});});
+  win.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+  // interruptores
+  win.querySelectorAll('.ap-sw').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();s.setAttribute('aria-checked',String(s.getAttribute('aria-checked')!=='true'));}));
+
+  // lista de gestos
+  const G=[['Palma → Puño','Enseña la mano abierta y ciérrala en un puño.','Minimizar todas las ventanas'],['Puño → Palma','Empieza con el puño cerrado y abre la mano.','Restaurar las ventanas'],['Pulgar arriba','Mantén el pulgar hacia arriba un momento.','Subir volumen'],['Victoria','Levanta el índice y el corazón, como una V.','Siguiente canción'],['OK','Junta la punta del pulgar y del índice.','Captura de pantalla'],['Deslizar a la derecha','Mueve la mano abierta de izquierda a derecha.','Pestaña siguiente']];
+  const lis=[...win.querySelectorAll('#apGList li')];
+  lis.forEach(li=>li.addEventListener('click',()=>{const g=G[+li.dataset.i];lis.forEach(x=>x.classList.toggle('sel',x===li));
+    document.getElementById('apGName').textContent=g[0];document.getElementById('apGName2').textContent=g[0];document.getElementById('apGHow').textContent=g[1];document.getElementById('apGAct').textContent=g[2];}));
+
+  // inicio: activar / reconocimiento simulado
+  const btn=document.getElementById('apAct'),dot=document.getElementById('apDot'),est=document.getElementById('apEstado'),gs=document.getElementById('apGesto'),inf=document.getElementById('apInfo'),camT=document.getElementById('apCamTxt');
+  const seq=[['Palma',5,97],['Puño',0,95],['Pulgar arriba',1,93],['Victoria',2,96]];let timer=null,k=0;
+  function tick(){const s=seq[k++%seq.length];gs.textContent=s[0];inf.innerHTML='Mano derecha<br>Confianza: '+s[2]+'%<br>Dedos levantados: '+s[1];}
+  btn.addEventListener('click',()=>{const on=win.dataset.on!=='1';win.dataset.on=on?'1':'0';
+    btn.textContent=on?'Desactivar':'Activar';dot.classList.toggle('on',on);est.textContent=on?'Activo':'Inactivo';camT.textContent=on?'CÁMARA ACTIVA · 21 PUNTOS':'CÁMARA APAGADA';
+    if(on){skel(sk1,ac);tick();timer=setInterval(tick,1800);}else{clearInterval(timer);sk1.innerHTML='';gs.textContent='—';inf.innerHTML='Sin mano<br>Confianza: —<br>Dedos levantados: —';}});
+
+  // apariencia: tema y color en directo
+  const COL={Azul:'#0a84ff',Verde:'#34c759',Índigo:'#5e5ce6',Morado:'#bf5af2',Rosa:'#ff375f',Naranja:'#ff9f0a',Cian:'#32ade6'};
+  const cols=document.getElementById('apCols');
+  Object.entries(COL).forEach(([n,c],i)=>{const b=document.createElement('button');b.style.background=c;b.style.color=c;b.setAttribute('aria-label',n);b.title=n;b.setAttribute('aria-pressed',String(i===0));
+    b.addEventListener('click',()=>{cols.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');win.style.setProperty('--ac',c);ac=c;paint();});cols.appendChild(b);});
+  document.querySelectorAll('#apTema button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#apTema button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));win.classList.toggle('dk',b.dataset.t==='oscuro');}));
+
+  // catálogo
+  const CAT=[
+   ['Ventanas',['Minimizar todas las ventanas','Restaurar las ventanas','Minimizar la ventana actual','Maximizar / restaurar la ventana actual','Cambiar de ventana','Vista de tareas','Ajustar ventana a la izquierda','Ajustar ventana a la derecha','Escritorio virtual siguiente','Escritorio virtual anterior','Pantalla completa',['Cerrar la ventana actual',1]]],
+   ['Sonido y música',['Subir volumen','Bajar volumen','Silenciar / quitar silencio','Reproducir / pausar','Siguiente canción','Canción anterior','Detener la reproducción']],
+   ['Navegador y documentos',['Pestaña siguiente','Pestaña anterior','Nueva pestaña','Reabrir la pestaña cerrada','Cerrar la pestaña','Atrás','Adelante','Recargar la página','Ampliar (zoom +)','Reducir (zoom −)','Página arriba','Página abajo','Copiar','Pegar','Deshacer','Rehacer','Guardar']],
+   ['Ratón',['Clic','Doble clic','Clic derecho','Scroll arriba','Scroll abajo']],
+   ['Pantalla',['Captura de pantalla','Recortar parte de la pantalla','Apagar la pantalla']],
+   ['Windows',['Abrir el Explorador de archivos','Abrir la Configuración','Buscar en Windows','Panel de emojis','Administrador de tareas',['Bloquear el equipo',1],['Suspender el equipo',1]]],
+   ['Personalizadas',['Pulsar una combinación de teclas','Escribir un texto','Abrir un programa o juego','Abrir una web','Abrir una carpeta',['Ejecutar un comando',1]]]
+  ];
+  const tabsEl=document.getElementById('catTabs'),listEl=document.getElementById('catList');
+  function show(i){[...tabsEl.children].forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));listEl.innerHTML='';
+    CAT[i][1].forEach((a,j)=>{const s=document.createElement('span');const d=Array.isArray(a);s.textContent=d?a[0]:a;if(d)s.className='dl2';s.style.animationDelay=(j*28)+'ms';listEl.appendChild(s);});}
+  CAT.forEach((c,i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.innerHTML=c[0]+' <small>'+c[1].length+'</small>';b.addEventListener('click',()=>show(i));tabsEl.appendChild(b);});
+  show(0);
+})();
 </script>
 </body>
 </html>
