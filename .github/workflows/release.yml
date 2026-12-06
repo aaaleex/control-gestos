@@ -6,7 +6,8 @@
 #                   ese push a main hace que Vercel despliegue la web con la versión nueva.
 #
 # Sin bucles: los push hechos con el GITHUB_TOKEN no disparan otros workflows (regla de
-# GitHub), el commit lleva además «[skip ci]», y este workflow solo escucha tags, no main.
+# GitHub) y este workflow solo escucha tags, no main. El commit NO lleva «[skip ci]»: si lo
+# llevara, Vercel podría no desplegar la web.
 name: Publicar versión
 
 on:
@@ -117,7 +118,7 @@ jobs:
             echo "web/versiones.json no ha cambiado"
             exit 0
           fi
-          git commit -m "Web: versiones.json con ${{ github.ref_name }} [skip ci]"
+          git commit -m "Web: versiones.json con ${{ github.ref_name }}"
           # Si main ha avanzado mientras tanto, se reintenta encima
           for intento in 1 2 3; do
             git push origin HEAD:main && exit 0

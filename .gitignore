@@ -13,3 +13,5 @@ datos/
 # Construcción del instalador (packaging/construir.py)
 build/
 dist/
+# Configuración local del revisor de diseño (no se sube)
+.impeccable/
