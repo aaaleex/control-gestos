@@ -5,9 +5,9 @@ La aplicación le pasa los gestos reconocidos (`gesto_hecho`) en lugar de ejecut
 """
 import time
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
 from nucleo import acciones
 from interfaz.componentes.animaciones import animar_valor
@@ -19,7 +19,78 @@ from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto, pixmap
 from servicios.lista_gestos import descripcion
 from servicios.practica import SEGUNDOS_POR_GESTO, Practica
-from interfaz.idioma import nombre_accion, nombre_gesto, tr
+from interfaz.idioma import nombre_accion, nombre_gesto, tr, trn
+
+
+# Hacia dónde se mece el icono del gesto objetivo (los movimientos, en su dirección)
+DIRECCION_VAIVEN = {"derecha": (1, 0), "izquierda": (-1, 0), "arriba": (0, -1), "abajo": (0, 1)}
+
+
+def direccion_vaiven(gesto):
+    """(dx, dy) del vaivén del icono, o None si el gesto es una pose quieta."""
+    if gesto is None or gesto["tipo"] not in ("movimiento", "secuencia"):
+        return None
+    if gesto["tipo"] == "movimiento" and not gesto.get("personalizado"):
+        return DIRECCION_VAIVEN.get(gesto.get("movimiento"), (1, 0))
+    return (1, 0)
+
+
+class IconoVaiven(QWidget):
+    """Icono grande del gesto. En los movimientos y secuencias se mece unos píxeles (solo
+    mientras se ve y si las animaciones están activadas): así se entiende que hay que mover."""
+
+    def __init__(self, alto):
+        super().__init__()
+        self.imagen = None
+        self.direccion = None
+        self.fase = 0.0
+        self.setMinimumHeight(alto)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.animacion = QVariantAnimation(self, startValue=0.0, endValue=1.0, loopCount=-1)
+        self.animacion.setDuration(tokens.VAIVEN["duracion"])
+        self.animacion.valueChanged.connect(self._mover)
+
+    def sizeHint(self):
+        return QSize(120, self.minimumHeight())
+
+    def poner(self, imagen, direccion=None):
+        self.imagen, self.direccion = imagen, direccion
+        self._decidir()
+        self.update()
+
+    def _decidir(self):
+        mecer = self.direccion is not None and TEMA.animaciones and self.isVisible()
+        if mecer and self.animacion.state() != QVariantAnimation.Running:
+            self.animacion.start()
+        elif not mecer and self.animacion.state() == QVariantAnimation.Running:
+            self.animacion.stop()
+            self._mover(0.0)
+
+    def _mover(self, valor):
+        self.fase = valor
+        self.update()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._decidir()
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        self._decidir()
+
+    def paintEvent(self, e):
+        if self.imagen is None:
+            return
+        p = QPainter(self)
+        curva = QEasingCurve(QEasingCurve.InOutSine)
+        # 0 -> 1 -> 0 a lo largo de cada vuelta, con la curva suave en las dos mitades
+        ida = 1 - abs(1 - 2 * self.fase)
+        desplazamiento = tokens.VAIVEN["distancia"] * curva.valueForProgress(ida) if self.direccion else 0.0
+        dx, dy = self.direccion or (0, 0)
+        lado = self.imagen.deviceIndependentSize()
+        x = (self.width() - lado.width()) / 2 + dx * desplazamiento
+        y = (self.height() - lado.height()) / 2 + dy * desplazamiento
+        p.drawPixmap(QPointF(x, y), self.imagen)
 
 
 class TarjetaObjetivo(Panel):
@@ -33,8 +104,7 @@ class TarjetaObjetivo(Panel):
         capa.setContentsMargins(28, 22, 28, 22)
         capa.setSpacing(6)
         capa.addWidget(TituloTarjeta(tr("HAZ ESTE GESTO")), alignment=Qt.AlignHCenter)
-        self.icono = QLabel(alignment=Qt.AlignCenter)
-        self.icono.setMinimumHeight(96)
+        self.icono = IconoVaiven(96)
         capa.addWidget(self.icono)
         self.nombre = QLabel(objectName="gesto_grande", alignment=Qt.AlignCenter)
         self.nombre.setWordWrap(True)
@@ -51,12 +121,12 @@ class TarjetaObjetivo(Panel):
     def poner(self, gesto):
         self.gesto = gesto
         if gesto is None:
-            self.icono.setPixmap(pixmap("target", TEMA.c["tenue"], 72, grosor=1.5))
+            self.icono.poner(pixmap("target", TEMA.c["tenue"], 72, grosor=1.5))
             self.nombre.setText("—")
             self.como.setText("")
             self.accion.setText("")
             return
-        self.icono.setPixmap(pixmap(icono_de_gesto(gesto), TEMA.acento, 80, grosor=1.6))
+        self.icono.poner(pixmap(icono_de_gesto(gesto), TEMA.acento, 80, grosor=1.6), direccion_vaiven(gesto))
         self.nombre.setText(nombre_gesto(gesto))
         self.como.setText(descripcion(gesto, tr))
         self.accion.setText(tr("(en uso normal: {accion})", accion=nombre_accion(gesto["accion"])))
@@ -108,7 +178,9 @@ class PantallaPractica(QWidget):
         cuerpo = QHBoxLayout()
         cuerpo.setSpacing(10)
         capa.addLayout(cuerpo, stretch=1)
-        self.camara = VistaCamara(tr("Pulsa «Empezar» para encender la cámara"), minimo=(380, 280))
+        # La imagen entera (sin recortar: la mano nunca queda fuera) y el marco ajustado a ella
+        self.camara = VistaCamara(tr("Pulsa «Empezar» para encender la cámara"), minimo=(380, 280),
+                                  radio=tokens.RADIO_VISOR, encuadre="ajustar")
         cuerpo.addWidget(self.camara, stretch=1)
 
         columna = QVBoxLayout()
@@ -208,7 +280,8 @@ class PantallaPractica(QWidget):
         self.resultado.emit(acierto, self.juego.racha)
         self.objetivo.destellar(acierto)
         if acierto:
-            self.mensaje.setText(tr("¡Bien! +{n}", n=ganados))
+            # El «¡Bien!» va solo en la cápsula de la cámara (no repetido en el marcador)
+            self.mensaje.setText("")
             self.camara.poner_gesto(tr("¡Bien! +{n}", n=ganados), "circle-check", 1.0)
             self._nuevo_objetivo(self.juego.siguiente())
         else:
@@ -221,7 +294,7 @@ class PantallaPractica(QWidget):
         self.puntos.setText(str(j.puntos))
         self.racha.setText("🔥 " + tr("Racha {n}", n=j.racha) if j.racha else tr("Racha {n}", n=0))
         self.mejor.setText(tr("Mejor racha: {n}", n=j.mejor_racha))
-        self.cuenta.setText(tr("{a} aciertos · {f} fallos", a=j.aciertos, f=j.fallos))
+        self.cuenta.setText(trn("1 acierto", "{n} aciertos", j.aciertos) + " · " + trn("1 fallo", "{n} fallos", j.fallos))
         self.pasar.setEnabled(self.jugando)
 
     # ---------- Cámara y pantalla ----------
@@ -243,3 +316,4 @@ class PantallaPractica(QWidget):
 
     def aplicar_tema(self):
         self._pintar_marcador()
+        self.objetivo.icono._decidir()   # «reducir animaciones» puede haber cambiado

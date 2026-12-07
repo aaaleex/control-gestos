@@ -1,7 +1,9 @@
 """Vista de la cámara con esquinas redondeadas, esqueleto de cristal y cápsula flotante.
 
-- La imagen se ve entera (sin recortar: importa ver los bordes del encuadre al hacer
-  gestos), centrada en el recuadro y con esquinas redondas.
+- Encuadre (`encuadre`): "bandas" (la imagen entera, centrada, con bandas del color de la
+  cámara si sobra sitio), "ajustar" (la imagen entera y el marco se ajusta a ella, arriba:
+  sin bandas; para grabar y practicar, donde la mano nunca debe quedar fuera) o "recortar"
+  (la imagen llena el recuadro y se recorta por los lados, centrada: Inicio).
 - El esqueleto se dibuja encima, en su propia capa, con los puntos suavizados de la señal
   `esqueletos` (`poner_esqueletos`). Entre dos detecciones se interpola, y mientras se mueve
   se repinta a la frecuencia de la pantalla: se ve fluido aunque la cámara vaya a 30 fps.
@@ -79,11 +81,14 @@ class VistaCamara(QWidget):
         """El radio pedido o el de los paneles de la dirección visual en uso."""
         return tokens.RADIO["panel"] if self._radio_fijo is None else self._radio_fijo
 
-    def __init__(self, texto_apagada="Cámara apagada", minimo=(420, 300), radio=None, capsula=True):
+    def __init__(self, texto_apagada="Cámara apagada", minimo=(420, 300), radio=None, capsula=True,
+                 encuadre="bandas"):
         super().__init__()
         self.texto_apagada = texto_apagada
         self._radio_fijo = radio
         self.con_capsula = capsula
+        self.encuadre = encuadre
+        self._proporcion = 16 / 9   # la de la última imagen (se mantiene con la cámara apagada)
         self.ultima_imagen = None   # QImage
         self._escalada = None       # la última imagen ya escalada al tamaño de la vista (QPixmap)
         self._ultimo_repintado = 0.0
@@ -121,12 +126,14 @@ class VistaCamara(QWidget):
         cambia = imagen.height() and abs(imagen.width() / imagen.height() - self.proporcion()) > 0.01
         self.ultima_imagen = imagen
         if cambia:
+            self._proporcion = imagen.width() / imagen.height()
             self.proporcion_cambiada.emit()
+            self.update()
         self._escalada = None
         ahora = time.monotonic()
         if ahora - self._ultimo_repintado >= 1 / tokens.FPS_CAMARA - 0.004:
             self._ultimo_repintado = ahora
-            self.update(self._rect_imagen().toAlignedRect().adjusted(-2, -2, 2, 2))   # solo la imagen
+            self.update(self._rect_visible().toAlignedRect().adjusted(-2, -2, 2, 2))   # solo la imagen
 
     def poner_esqueletos(self, esqueletos):
         """Lo que emite el hilo en `esqueletos` (lista, vacía si no hay mano)."""
@@ -142,7 +149,7 @@ class VistaCamara(QWidget):
         if not self.isVisible() or not self.interpolador.animando(time.monotonic()):
             self._animacion.stop()
         if self.ultima_imagen is not None:
-            self.update(self._rect_imagen().toAlignedRect().adjusted(-2, -2, 2, 2))
+            self.update(self._rect_visible().toAlignedRect().adjusted(-2, -2, 2, 2))
 
     def poner_rastro(self, puntos):
         """Recorrido que se está grabando: [(x, y)] normalizados 0-1, o {mano: [(x, y)]} con dos
@@ -199,17 +206,35 @@ class VistaCamara(QWidget):
     # ---------- Geometría ----------
 
     def _rect_imagen(self):
-        """Dónde va la imagen: lo más grande posible sin recortarla, centrada."""
+        """Dónde va la imagen entera: lo más grande posible sin recortarla (centrada, o arriba
+        si el marco se ajusta a ella) o, al recortar, cubriendo todo el recuadro."""
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         proporcion = self.proporcion()
-        ancho = min(r.width(), r.height() * proporcion)
+        if self.encuadre == "recortar":
+            ancho = max(r.width(), r.height() * proporcion)
+        else:
+            ancho = min(r.width(), r.height() * proporcion)
         alto = ancho / proporcion
-        return QRectF(r.center().x() - ancho / 2, r.center().y() - alto / 2, ancho, alto)
+        arriba = r.top() if self.encuadre == "ajustar" else r.center().y() - alto / 2
+        return QRectF(r.center().x() - ancho / 2, arriba, ancho, alto)
+
+    def _rect_marco(self):
+        """El recuadro redondeado que se ve: toda la vista o, al ajustarse, solo la imagen."""
+        if self.encuadre == "ajustar":
+            return self._rect_imagen()
+        return QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+
+    def _rect_visible(self):
+        """La parte de la imagen que se ve (al recortar, la imagen se sale del marco)."""
+        return self._rect_imagen().intersected(self._rect_marco())
 
     def proporcion(self):
-        """Ancho / alto de la imagen (16:9, la de la cámara por defecto, si aún no hay)."""
-        imagen = self.ultima_imagen
-        return imagen.width() / imagen.height() if imagen is not None and imagen.height() else 16 / 9
+        """Ancho / alto de la imagen (la última que llegó; 16:9 si aún no ha llegado ninguna)."""
+        return self._proporcion
+
+    def alto_para(self, ancho):
+        """Alto que ocupa la imagen entera a ese ancho (para ajustar el contenedor)."""
+        return ancho / self.proporcion()
 
     def _fuente_capsula(self):
         """Fuente de la cápsula (creada una vez: crearla en cada fotograma es caro)."""
@@ -222,13 +247,13 @@ class VistaCamara(QWidget):
         return self._fuente
 
     def _rect_capsula(self):
-        marco = self._rect_imagen()
+        marco = self._rect_visible()
         texto = self.gesto[0] if self.gesto else ""
         self._fuente_capsula()
         if texto not in self._anchos:
             self._anchos[texto] = self._medidas.horizontalAdvance(texto)
         ancho_texto = self._anchos[texto]
-        # icono con anillo (56) + márgenes (22 + 24) alrededor del texto
+        # icono con anillo (el alto de la cápsula) + márgenes (22 + 24) alrededor del texto
         ancho = min(marco.width() - 32, max(200, ancho_texto + ALTO_CAPSULA + 46))
         return QRectF(marco.center().x() - ancho / 2, marco.bottom() - ALTO_CAPSULA - 18, ancho, ALTO_CAPSULA)
 
@@ -240,11 +265,13 @@ class VistaCamara(QWidget):
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         # El marco ocupa toda la vista; la imagen va dentro con su proporción (bandas del
         # color de la cámara si sobra sitio): sin huecos fuera del marco ni imagen deformada
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        r = self._rect_marco()
         forma = QPainterPath()
         forma.addRoundedRect(r, self.radio, self.radio)
         if self.ultima_imagen is None or self.texto_grande:
             p.setClipPath(forma)
+        elif self.encuadre == "recortar":
+            p.setClipRect(r)   # el esqueleto no se sale del marco (un rectángulo recorta barato)
         if self.ultima_imagen is None and self.cargando:
             self._pintar_cargando(p, r)
         elif self.ultima_imagen is None:
@@ -278,22 +305,29 @@ class VistaCamara(QWidget):
         p.drawPath(forma)
 
     def _pintar_imagen(self, p, r, destino):
-        """La imagen ampliada para llenar la vista, recortada con las esquinas redondas. Se
-        escala una vez por fotograma (o al cambiar de tamaño); los repintados del esqueleto
-        entre fotogramas reutilizan la imagen ya escalada."""
+        """La imagen escalada a la vista, recortada con las esquinas redondas. Se escala una
+        vez por fotograma (o al cambiar de tamaño); los repintados del esqueleto entre
+        fotogramas reutilizan la imagen ya escalada. Al recortar, solo se escala la parte que
+        se ve (no la imagen entera, más grande que la vista)."""
         dpr = self.devicePixelRatioF()
-        tamano = QSize(round(destino.width() * dpr), round(destino.height() * dpr))
+        visible = destino.intersected(r)
+        tamano = QSize(round(visible.width() * dpr), round(visible.height() * dpr))
         if self._escalada is None or self._escalada.size() != tamano:
-            escalada = self.ultima_imagen.scaled(tamano, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            imagen = self.ultima_imagen
+            if visible != destino:
+                sx, sy = imagen.width() / destino.width(), imagen.height() / destino.height()
+                imagen = imagen.copy(QRectF((visible.left() - destino.left()) * sx, (visible.top() - destino.top()) * sy,
+                                            visible.width() * sx, visible.height() * sy).toRect())
+            escalada = imagen.scaled(tamano, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
             self._escalada = QPixmap.fromImage(escalada)
             self._escalada.setDevicePixelRatio(dpr)
         p.save()
         forma = QPainterPath()
         forma.addRoundedRect(r, self.radio, self.radio)
         p.setClipPath(forma)
-        if destino.width() < r.width() - 1 or destino.height() < r.height() - 1:
+        if visible.width() < r.width() - 1 or visible.height() < r.height() - 1:
             p.fillRect(r, QColor(TEMA.c["camara"]))
-        p.drawPixmap(destino.topLeft(), self._escalada)
+        p.drawPixmap(visible.topLeft(), self._escalada)
         p.restore()
 
     def _pintar_cargando(self, p, r):
@@ -367,14 +401,16 @@ class VistaCamara(QWidget):
         p.setBrush(brillo)
         p.setPen(QPen(QColor(255, 255, 255, 110), 1))
         p.drawRoundedRect(c, radio, radio)
-        # Anillo de progreso alrededor del icono
-        aro = QRectF(c.left() + 8, c.top() + 8, c.height() - 16, c.height() - 16)
-        pintar_anillo(p, aro, progreso, TEMA.acento, grosor=3.2)
+        # Anillo de retención alrededor del icono: se llena mientras se mantiene la pose
+        anillo = tokens.ANILLO_RETENCION
+        hueco = (c.height() - anillo["lado"]) / 2
+        aro = QRectF(c.left() + hueco, c.top() + hueco, anillo["lado"], anillo["lado"])
+        pintar_anillo(p, aro, progreso, TEMA.acento, grosor=anillo["grosor"])
         lado = 20
         p.drawPixmap(QPointF(aro.center().x() - lado / 2, aro.center().y() - lado / 2), pixmap(icono, "#ffffff", lado))
         p.setFont(self._fuente_capsula())
         p.setPen(QColor("white"))
-        caja = c.adjusted(aro.width() + 22, 0, -20, 0)
+        caja = c.adjusted(hueco + aro.width() + 14, 0, -20, 0)
         p.drawText(caja, Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(texto, Qt.ElideRight, int(caja.width())))
 
     def _pintar_texto_grande(self, p, r):

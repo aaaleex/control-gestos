@@ -37,10 +37,11 @@ from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.esqueleto import color_mano
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones
 from interfaz.componentes.panel import Panel, TituloTarjeta
-from interfaz.componentes.pasos import IndicadorPasos, MedidorParecido
+from interfaz.componentes.pasos import IndicadorPasos, MedidorParecido, PildorasMuestras
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.editor_accion import EditorAccion
+from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.idioma import tr
 
@@ -211,13 +212,14 @@ class AsistenteGesto(QWidget):
         capa = QHBoxLayout(contenedor)
         capa.setContentsMargins(0, 0, 0, 0)
         capa.setSpacing(16)
-        self.camara_grabar = VistaCamara(tr("Encendiendo la cámara…"))
+        # La imagen entera (sin recortar: la mano nunca queda fuera) y el marco ajustado a ella
+        self.camara_grabar = VistaCamara(tr("Encendiendo la cámara…"), radio=tokens.RADIO_VISOR, encuadre="ajustar")
         capa.addWidget(self.camara_grabar, stretch=3)
         marco, c = tarjeta()
         self.indicador_mano = QLabel(objectName="indicador_mano")
         self.instrucciones = QLabel(wordWrap=True)
         self.contador = QLabel(objectName="gesto_grande")
-        self.puntos_muestras = QLabel(objectName="puntos_muestras")
+        self.puntos_muestras = PildorasMuestras(MUESTRAS_RECOMENDADAS)
         # Miniaturas de las muestras (clic = borrar esa muestra)
         self.caja_miniaturas = QWidget()
         self.fila_miniaturas = QHBoxLayout(self.caja_miniaturas)
@@ -227,7 +229,8 @@ class AsistenteGesto(QWidget):
         self.estado_grabacion = QLabel(objectName="secundario", wordWrap=True)
         self.boton_auto = Boton(tr("Grabar las {n} seguidas", n=MUESTRAS_RECOMENDADAS), "play", "boton_principal")
         self.boton_grabar = Boton(tr("Grabar una muestra"), "hourglass")
-        self.boton_borrar = Boton(tr("Borrar todas"), "trash-2", "boton_peligro")
+        # Secundario y en rojo suave: solo se puede pulsar si hay alguna muestra
+        self.boton_borrar = Boton(tr("Borrar todas"), "trash-2", "boton_borde_peligro")
         # Si una muestra se parece poco a las demás: descartarla y grabar otra
         self.boton_descartar = Boton(tr("Descartar y regrabar"), "refresh-cw")
         self.boton_descartar.hide()
@@ -250,7 +253,7 @@ class AsistenteGesto(QWidget):
         capa = QHBoxLayout(contenedor)
         capa.setContentsMargins(0, 0, 0, 0)
         capa.setSpacing(16)
-        self.camara_probar = VistaCamara(tr("Encendiendo la cámara…"))
+        self.camara_probar = VistaCamara(tr("Encendiendo la cámara…"), radio=tokens.RADIO_VISOR, encuadre="ajustar")
         capa.addWidget(self.camara_probar, stretch=3)
         marco, c = tarjeta()
         c.addWidget(QLabel(tr("Haz el gesto para comprobar que se reconoce. La marca del anillo es "
@@ -480,11 +483,7 @@ class AsistenteGesto(QWidget):
         n = len(self.muestras)
         self.contador.setText(tr("Muestra {i} de {n}", i=min(n + 1, MUESTRAS_RECOMENDADAS), n=MUESTRAS_RECOMENDADAS)
                               if n < MUESTRAS_RECOMENDADAS else tr("{n} muestras grabadas", n=n))
-        # Mismo carácter para hechas y pendientes (solo cambia el color), así miden lo mismo
-        hechas = "●" * n
-        pendientes = "●" * max(0, MUESTRAS_RECOMENDADAS - n)
-        self.puntos_muestras.setText(f"{hechas}<span style='color:#aeaeb2'>{pendientes}</span>")
-        self.puntos_muestras.setVisible(n == 0)
+        self.puntos_muestras.poner(n)
         self._mostrar_miniaturas()
         self._actualizar_botones()
 

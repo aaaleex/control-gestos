@@ -5,6 +5,9 @@ marca con una cápsula de cristal del color principal y la línea se va llenando
 
 MedidorParecido: anillo grande con el porcentaje en el centro y una marca en el umbral a
 partir del cual se reconoce el gesto; se pone del color de éxito al superarlo.
+
+PildorasMuestras: una píldora horizontal por muestra que hay que grabar; se rellena con el
+color principal al grabar cada una.
 """
 import math
 
@@ -156,3 +159,36 @@ class MedidorParecido(QWidget):
         p.setPen(QColor(TEMA.c["exito"] if reconocido else TEMA.c["secundario"]))
         p.drawText(dentro.adjusted(0, lado * 0.22, 0, 0), Qt.AlignHCenter | Qt.AlignVCenter,
                    tr("reconocido") if reconocido else tr("parecido"))
+
+
+class PildorasMuestras(QWidget):
+    """Progreso de las muestras grabadas: `total` píldoras, las `hechas` del color principal."""
+
+    def __init__(self, total):
+        super().__init__()
+        self.total = total
+        self.hechas = 0
+        datos = tokens.PILDORA_MUESTRA
+        self.setFixedSize(total * datos["ancho"] + (total - 1) * datos["espacio"], datos["alto"] + 4)
+        TEMA.registrar(self)
+        self._describir()
+
+    def poner(self, hechas):
+        if hechas != self.hechas:
+            self.hechas = hechas
+            self._describir()
+            self.update()
+
+    def _describir(self):
+        self.setAccessibleName(tr("{hechas} de {total} muestras grabadas", hechas=min(self.hechas, self.total),
+                                  total=self.total))
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        datos = tokens.PILDORA_MUESTRA
+        for i in range(self.total):
+            p.setBrush(QColor(TEMA.acento if i < self.hechas else TEMA.c["control_apagado"]))
+            caja = QRectF(i * (datos["ancho"] + datos["espacio"]), 2, datos["ancho"], datos["alto"])
+            p.drawRoundedRect(caja, datos["radio"], datos["radio"])
