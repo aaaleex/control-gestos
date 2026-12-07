@@ -17,6 +17,7 @@ Cómo se usa:
 
 ## [Sin publicar]
 
+## [2.0.0-beta.1] - 2026-12-07
 ### Añadido
 
 - Instalador para Windows (`control-gestos-setup-<versión>.exe`): se instala para tu usuario,
