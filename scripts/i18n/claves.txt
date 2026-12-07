@@ -1,0 +1,568 @@
+control-gestos — controla tu PC con la mano
+control-gestos: programa gratuito y de código abierto para Windows que reconoce los gestos de tu mano con la webcam y ejecuta acciones en tu PC. Todo en local, sin enviar imágenes a internet.
+Gestos con la webcam para controlar Windows: volumen, ventanas, navegador, ratón y más. Gratis, de código abierto y 100% local.
+control-gestos: controla tu PC con la mano. Una mano dibujada con puntos y líneas sobre fondo oscuro.
+Gestos con la webcam para controlar Windows. Gratis, de código abierto y 100% local.
+control-gestos: controla tu PC con la mano.
+control-gestos
+Àlex Angulo
+¿Es gratis?
+Sí. control-gestos es gratuito y de código abierto: puedes ver todo el código en GitHub.
+¿Se envía mi imagen a algún sitio?
+No. La imagen de la cámara se procesa en tu PC, en memoria. No se guarda ninguna foto ni vídeo y nada viaja a internet. De tus gestos propios solo se guardan las coordenadas de los puntos de la mano.
+¿Qué necesito para usarlo?
+Un PC con Windows 10 u 11 y una webcam; la del portátil sirve. Si lo instalas desde el código, también Python 3.12.
+¿Funciona en Mac o Linux?
+Ahora mismo no: está hecho para Windows, porque usa funciones propias del sistema para controlar ventanas, sonido y ratón.
+¿Y si hago un gesto sin querer?
+Casi todos los gestos vienen apagados: tú eliges cuáles activar. Además cada gesto se dispara solo si lo mantienes un momento, y las acciones delicadas (cerrar, bloquear, ejecutar comandos) piden mantenerlo un poco más.
+¿Puedo crear mis propios gestos?
+Sí. Un asistente de cuatro pasos te hace grabar el gesto cinco veces con la cámara. Puede ser una pose, un movimiento o una secuencia de dos poses, y puedes exportarlo a un archivo para llevártelo a otro ordenador.
+¿Qué puede hacer un gesto?
+Más de 50 acciones: controlar ventanas, volumen y música, el navegador, el ratón, hacer capturas, abrir programas o webs, escribir un texto… También puedes encadenar varios pasos en una acción propia.
+¿Gasta mucha batería o procesador?
+Si no lo activas, la cámara ni se enciende y casi no consume CPU. Al activarlo, trabaja a unos 30 fotogramas por segundo; en Ajustes puedes cambiar los fps si tu equipo va justo.
+¿Qué es el Modo pantalla?
+Un modo experimental (Ctrl + Alt + M) en el que tu mano mueve el puntero. Pellizcar es hacer clic, pulgar y corazón es clic derecho, índice y corazón estirados hacen scroll y el puño pausa.
+Windows dice «Windows protegió tu PC». ¿Es seguro?
+El instalador todavía no tiene firma digital, y por eso SmartScreen avisa con cualquier programa nuevo sin firmar. Pulsa «Más información» y «Ejecutar de todas formas». Para comprobar que es el original, compara su huella SHA-256 con la que aparece en esta web.
+La cámara no se enciende o no detecta mi mano
+Cierra otros programas que usen la cámara (videollamadas, por ejemplo) y mira en Windows, en Configuración → Privacidad → Cámara, que las aplicaciones de escritorio pueden usarla. Si tienes varias cámaras, elige la buena en Ajustes con «Buscar cámaras». Con buena luz y la mano a unos 40-60 cm funciona mejor.
+¿Cómo lo actualizo o lo desinstalo?
+Para actualizar, instala la versión nueva encima: se conservan tus ajustes y tus gestos. Para desinstalarlo, hazlo desde «Aplicaciones instaladas» de Windows. Tus datos están en la carpeta control-gestos dentro de %APPDATA%.
+Modo pantalla
+Gestos
+La app
+Pruébalo
+Privacidad
+FAQ
+GitHub
+ES
+CA
+EN
+Apoyar
+Descargar
+Principal
+Idioma
+Controla tu PC
+con la mano.
+Cierra el puño y tus ventanas se esconden. Sube el volumen, cambia de canción o
+usa tu mano como ratón
+, sin tocar el teclado. Solo con la webcam que ya tienes.
+Descargar para Windows
+Ver el modo pantalla
+WINDOWS 10 / 11 · GRATIS · CÓDIGO ABIERTO ·
+¿Te gusta? Ayuda a que siga creciendo
+Navegador
+ejemplo.com/recetas
+Apuntes.txt
+Música
+Activo
+Palma
+MANO DCHA · 97%
+control-gestos · ahora
+Ventanas minimizadas
+Gesto: palma → puño
+acciones listas para asignar a un gesto
+puntos de tu mano vistos en tiempo real
+tipos de gesto: pose, secuencia y movimiento
+imágenes enviadas a internet
+Escritorio de Windows: al cerrar la mano delante de la cámara, las ventanas se minimizan
+El programa en cifras
+Modo pantalla: tu mano
+es el ratón.
+Pulsa
+Ctrl + Alt + M
+y tu imagen aparece semitransparente sobre la pantalla. Mueve la mano y el puntero te sigue, suave y sin temblores. Mira lo que puedes hacer:
+Mi lista favorita
+24 canciones · 1 h 32 min
+Reproducir
+Foto playa.jpg
+Notas.txt
+Vacaciones
+Abrir
+Abrir con…
+Copiar
+Cambiar nombre
+Eliminar
+❚❚ Pausa
+MODO PANTALLA
+También: dos pellizcos rápidos hacen doble clic. Los clics atraviesan tu imagen, así que no molesta.
+Experimental
+Demostración del modo pantalla: la mano mueve el puntero, hace clic, arrastra, hace scroll y abre el menú del clic derecho
+Gestos del modo pantalla
+Elige un gesto y mira qué hace.
+Hay tres tipos:
+poses
+(una forma de la mano),
+secuencias
+(dos poses seguidas) y
+movimientos
+(deslizar la mano).
+Cómo se hace
+Qué hace
+Los gestos vienen apagados (menos palma ↔ puño) para que nada se dispare sin querer. Tú decides cuáles activar, con qué mano, su sensibilidad y cuánto hay que mantenerlos.
+Esqueleto de la mano haciendo el gesto elegido
+Tan fácil como
+saludar.
+No hace falta saber nada de informática. Lo enciendes, haces un gesto delante de la cámara y tu ordenador obedece.
+Actívalo.
+Ctrl + Alt + G
+o el botón Activar. Solo entonces se enciende la cámara. El resto del tiempo descansa junto al reloj sin gastar nada.
+Haz un gesto.
+Una inteligencia artificial de Google (MediaPipe) localiza
+21 puntos de tu mano
+, los mismos que verás brillar más abajo, y entiende qué forma estás haciendo.
+Pasa algo.
+Cada gesto lanza la acción que tú elijas: esconder ventanas, pausar la música, hacer una captura, abrir una web… y un aviso te confirma que se ha hecho.
+Ve
+21 puntos
+de tu mano.
+Unas 30 veces por segundo, el programa sitúa cada articulación de tus dedos y compara su forma con tus gestos. Así sabe si has abierto la mano, cerrado el puño o hecho la V.
+MANO DERECHA ·
+21 PUNTOS ·
+PALMA
+FPS · TODO EN LOCAL
+Enciende tu cámara y mira tu mano
+como la ve
+el programa.
+Es el mismo reconocimiento que usa la app. Todo pasa dentro de tu navegador: la imagen no se envía a ningún sitio.
+● EN DIRECTO
+SIN MANO
+FPS
+Encender la cámara
+Enséñale la mano. Prueba a abrirla, cerrar el puño, hacer el pulgar arriba o la V de victoria.
+Gesto detectado
+Dedos levantados
+Confianza
+Solo se usan los fotogramas en memoria para dibujar el esqueleto. Al cerrar la página, la cámara se apaga.
+Apagar la cámara
+¿Inventas un gesto? Enséñaselo en
+30 segundos.
+Un asistente te guía en cuatro pasos. Lo grabas cinco veces con la cámara y el programa aprende a reconocerlo.
+Datos
+Ponle nombre y elige si es una pose, un movimiento (por ejemplo, dibujar un círculo) o una secuencia de dos poses.
+Grabar
+Haz el gesto 5 veces tras una cuenta atrás. Cada muestra aparece en miniatura; si una sale rara, se marca en rojo.
+Probar
+Hazlo en directo y mira cuánto se parece. La sensibilidad ideal se ajusta sola y te avisa si choca con otro gesto.
+Acción
+Elige qué hace: cualquier combinación de teclas, abrir un programa, escribir un texto… y guárdalo.
+La aplicación
+Una app que da gusto
+abrir.
+Ventana de cristal, claro u oscuro, con tu color. Toca el menú y pasea por las páginas: es una recreación de la interfaz real.
+Inicio
+Crear gesto
+Acciones
+Apariencia
+Ajustes
+⏻ Salir del programa
+Estado
+Inactivo
+Atajo global: Ctrl + Alt + G
+Activar
+Sin mano
+Confianza: —
+Dedos levantados: —
+CÁMARA APAGADA
+Gestos activos
+Palma → Puño, Pulgar arriba y Victoria están activados. Los demás esperan a que tú los enciendas.
+Gestionar gestos
+Importar…
+Exportar…
+Palma → Puño
+secuencia
+Puño → Palma
+Pulgar arriba
+pose
+Victoria
+OK
+Deslizar a la derecha
+movimiento
+Enseña la mano abierta y ciérrala en un puño.
+Nombre
+Minimizar todas las ventanas
+Tiempo mantenido
+Probar la acción ahora
+Regrabar
+Duplicar
+Borrar
+1 Datos
+2 Grabar
+3 Probar
+4 Acción
+Primera pose
+MANO DETECTADA · 21 PUNTOS
+Muestras grabadas: 3 de 5
+Haz el gesto tras la cuenta atrás. Si una muestra sale rara, se marca en rojo y puedes repetirla.
+Grabar las 5 seguidas
+Grabar una muestra
+Borrar todas
+Mientras estás en esta página no se ejecuta ninguna acción.
+＋ Nueva acción
+Ideas para empezar
+＋ Modo música
+＋ Copiar y pegar en otra ventana
+＋ Ordenar dos ventanas
+Crea acciones de varios pasos y asígnalas a un gesto en «Gestos».
+Modo música
+Pasos (se hacen en este orden)
+Abrir una web
+open.spotify.com
+Esperar
+Reproducir / pausar
+＋ Paso
+＋ Esperar
+▶ Probar ahora
+Qué hace cada gesto
+Pellizco
+clic / arrastrar
+Pulgar + corazón
+clic derecho
+Índice y corazón
+scroll
+Puño
+pausa
+Opciones
+Dibujar el esqueleto de la mano
+Pulgar + corazón = clic derecho
+Índice y corazón estirados = scroll
+Margen del borde
+Más margen = llegas a las esquinas moviendo menos la mano.
+Tema
+Claro
+Oscuro
+Color
+Liquid Glass deja ver, desenfocado, lo que hay detrás de la ventana. Prueba los colores: cambia la recreación en directo.
+Qué se ve
+Mostrar la imagen de la cámara en Inicio
+Dibujar el esqueleto de la mano (puntos y líneas)
+Mostrar la vista flotante
+Mostrar el aviso
+Cámara
+Webcam integrada
+Buscar cámaras
+Más fps = gestos más rápidos y más consumo de CPU.
+Sistema
+Iniciar con Windows
+Iniciar minimizado en la bandeja del sistema
+Crear accesos directos
+Recreación hecha para esta web a partir de la interfaz real. Los textos y las opciones son los de la app.
+Ejemplos
+Un gesto,
+una acción.
+Así de simple.
+Algunas ideas de lo que puedes configurar. Cada gesto lo asignas tú a lo que necesites.
+Cocinando
+Tienes las manos llenas de harina. Sin tocar nada, subes el volumen o saltas a la siguiente canción.
+Pose
+Subir volumen
+Siguiente canción
+Presentando
+Pasas de pestaña o de página con un gesto, de pie y a distancia, sin acercarte al teclado.
+Mov.
+Pestaña siguiente
+Página abajo
+En clase o en una videollamada
+Alguien entra por la puerta o aparece algo que no quieres enseñar: un solo gesto limpia el escritorio.
+Sec.
+Restaurar las ventanas
+Trabajando
+Capturas, atajos y textos que repites cien veces al día, convertidos en un gesto tuyo.
+Captura de pantalla
+Propio
+Tu gesto
+Escribir un texto
+Un «modo» con un gesto
+Encadena pasos: abrir Spotify, esperar cuatro segundos y darle al play. Todo con un solo gesto.
+Gesto
+El que elijas
+Pasos
+3 pasos
+Web → esperar → play
+Desde el sofá
+El Modo pantalla convierte tu mano en el ratón: mueves, pellizcas para hacer clic y haces scroll con dos dedos.
+Atajo
+Clic o arrastrar
+Son ejemplos de configuración: los gestos vienen apagados (salvo Palma ↔ Puño) y eres tú quien decide cuáles activar y qué hace cada uno.
+Recreación de la interfaz de control-gestos
+Páginas de la aplicación
+Palma a puño
+Puño a palma
+Deslizar
+Pensado para usarlo cada día.
+Más de 50 acciones
+Ventanas, música, volumen, navegador, ratón, capturas, Windows… agrupadas y con buscador.
+Acciones de varios pasos
+Encadena cosas: «Modo música» abre Spotify, espera 4 segundos y le da al play.
+Atajos a tu gusto
+Activar, salir o el modo pantalla con la combinación de teclas que prefieras.
+Diseño Liquid Glass
+Ventana de cristal inspirada en iOS, con tema claro y oscuro y tu color favorito.
+A prueba de sustos
+Las acciones delicadas (cerrar, bloquear, comandos) piden mantener el gesto un segundo más.
+Llévate tus gestos
+Exporta tus gestos a un archivo e impórtalos en otro ordenador en un momento.
+Más de
+50 cosas
+que tu mano puede hacer.
+¿Falta algo? Crea una
+acción propia
+de varios pasos: pulsa teclas, abre programas o webs, escribe texto, ejecuta un comando y espera entre paso y paso.
+Grupos de acciones
+Tu cámara no sale de tu ordenador. Ninguna foto se guarda y nada viaja a internet. Si no lo activas, la cámara
+ni se enciende.
+Todo en local
+La imagen se procesa en tu PC, en memoria. Nada se envía a internet.
+Ninguna foto guardada
+De tus gestos solo se guardan las coordenadas de los puntos de la mano.
+Cámara apagada
+Si no lo activas, la cámara queda libre (con la luz apagada) y casi no gasta CPU.
+Antes de empezar
+Todo lo que
+querrás saber.
+Requisitos
+Windows 10 u 11
+Cualquier webcam
+Desde el código
+Python 3.12
+Internet
+Solo para descargar el modelo la primera vez
+Disponible
+Lo que ya tienes
+Gestos de pose, secuencia y movimiento
+Gestos propios con asistente de cuatro pasos
+Acciones de varios pasos y más de 50 acciones
+Modo pantalla (experimental) y tema Liquid Glass
+En desarrollo
+Lo que viene
+Instalador de Windows con un solo clic
+Modo pantalla en varias pantallas
+Esqueleto de la mano con estilos y colores
+Pellizco calibrable a tu mano
+Empieza a usarlo
+hoy.
+Necesitas Windows 10 u 11 y una webcam (la del portátil sirve).
+Gratis
+Código abierto
+Sin registro
+Instala
+Descarga el instalador, ábrelo y sigue los pasos. También puedes instalarlo desde el código (más abajo).
+Activa
+Pulsa Activar o usa Ctrl + Alt + G. La cámara se enciende solo entonces.
+Haz tu gesto
+Elige qué gestos quieres y qué hace cada uno. En un minuto estás controlando el PC.
+Instalador para Windows
+Descargas, lo abres y listo. Se instala solo para tu usuario, sin pedir permisos de administrador, y crea un acceso en el menú Inicio.
+WINDOWS 10 / 11 · WEBCAM · GRATIS
+Todas las versiones publicadas están en
+github.com/aaaleex/control-gestos/releases
+Tamaño
+Publicado
+SHA-256
+¿Prefieres no instalar nada?
+Versión portable (ZIP)
+Novedades de esta versión
+Es una versión beta: sirve para probarla y puede tener fallos. Cuando haya una estable, aparecerá aquí.
+Otras versiones
+Para quien sabe programar.
+# 1. Descargar el proyecto
+git clone https://github.com/aaaleex/control-gestos.git cd control-gestos
+# 2. Entorno con Python 3.12 y dependencias
+py -3.12 -m venv .venv .venv\Scripts\python.exe -m pip install -r requirements.txt
+# 3. Abrir
+iniciar.bat
+Los pasos completos (incluida la descarga del modelo de gestos) están en el
+README del repositorio
+Si Windows te avisa al abrirlo
+El instalador todavía
+no tiene firma digital
+. Por eso Windows SmartScreen no lo reconoce y puede mostrar «Windows protegió tu PC». Es lo normal en un programa nuevo sin firmar:
+Más información
+Comprueba que el archivo es
+control-gestos-setup-…exe
+Ejecutar de todas formas
+Descárgalo siempre desde esta web o desde GitHub: así sabes que es el original.
+Comprueba que es el original
+Abre PowerShell en la carpeta de descargas y calcula la huella SHA-256 del archivo. Tiene que coincidir con la que ves arriba (y con
+SHA256SUMS.txt
+de la versión en GitHub):
+Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-<versión>.exe" -Algorithm SHA256
+Si no coincide, no lo abras y avísame en
+Copiar la huella SHA-256
+Copiar el comando de PowerShell
+Ayuda a que control-gestos
+siga creciendo.
+El programa es gratis y de código abierto, y lo hago yo solo en mi tiempo libre. Si te es útil, una pequeña donación me ayuda a dedicarle más horas.
+Más gestos y un reconocimiento todavía más preciso.
+Nuevas acciones y mejoras que pida la gente.
+Mantenerlo gratis y sin anuncios dentro de la app.
+Invítame a un café
+Pones tú la cantidad. Se paga de forma segura en Ko-fi con tarjeta o PayPal, sin crear cuenta.
+Donar en Ko-fi
+O dale una estrella en GitHub
+SE ABRE EN KO-FI · CUALQUIER AYUDA CUENTA · GRACIAS ♥
+Cerrar
+¡Gracias por probar control-gestos!
+¿Me echas una mano?
+La app es gratis y siempre lo será. Si te gusta, hay dos formas de apoyarla:
+Tú eliges cuánto. Tarjeta o PayPal, sin crear cuenta.
+Dejar una estrella en GitHub
+Es gratis y ayuda a que más gente lo encuentre.
+Puedes apoyarlo cuando quieras desde el botón ♥ Apoyar.
+control-
+gestos
+Controla Windows con la mano usando solo tu webcam. Gratis, de código abierto y 100% local.
+Producto
+Ayuda
+Preguntas frecuentes
+Instalar
+Proyecto
+Novedades
+Avisar de un fallo o sugerir
+Aviso legal
+Hecho por Àlex
+Apoyar el proyecto
+Repositorio en GitHub
+Privacidad y aviso legal
+Volver arriba
+Pie
+Donaciones muy pronto
+Abrir Spotify
+Nueva pestaña
+Escritorio virtual
+Bloquear el PC
+Pausar la música
+Pantalla completa
+Abrir un juego de Steam
+Secuencia
+Esconde todas las ventanas, como Windows + D.
+Empieza con el puño cerrado y abre la mano.
+Vuelve a mostrar todas las ventanas.
+Mantén el pulgar hacia arriba un momento. Puede repetirse mientras lo mantienes.
+Tú eliges. Por ejemplo: subir el volumen.
+Levanta el índice y el corazón, como una V.
+Tú eliges. Por ejemplo: siguiente canción.
+Junta la punta del pulgar y del índice formando un círculo.
+Tú eliges. Por ejemplo: hacer una captura de pantalla.
+Movimiento
+Mueve la mano abierta de izquierda a derecha.
+Tú eliges. Por ejemplo: pestaña siguiente del navegador.
+MANO DCHA · 
+Ventanas restauradas
+Luz de neón
+Ruta 66
+Mareas
+Sin cobertura
+Domingo lento
+Kilómetro cero
+Calor de agosto
+Pixel
+Volver a casa
+Ventana abierta
+Últimos metros
+Noche clara
+Ciudad dormida
+Bajo cero
+Mover la mano
+Mueve el puntero
+✋ Mano abierta → <b>mueve el puntero</b>
+Pulgar + índice
+Clic
+👌 Pulgar + índice → <b>clic</b>
+Pellizcar y mover
+Arrastrar y soltar
+👌 Mantén el pellizco → <b>arrastrar</b>
+Índice y corazón estirados
+Scroll arriba y abajo
+✌️ Dos dedos → <b>scroll</b>
+Clic derecho
+🤞 Pulgar + corazón → <b>clic derecho</b>
+✊ Puño → <b>pausa</b>
+Pausar
+Parece que estás en el móvil. control-gestos es para PC con Windows 10 u 11: ábrelo desde tu ordenador.
+Parece que usas macOS. control-gestos solo funciona en Windows 10 u 11 por ahora.
+Parece que usas Linux. control-gestos solo funciona en Windows 10 u 11 por ahora.
+Descargar 
+Novedades de la v
+Sin notas.
+Descarga el instalador, ábrelo y sigue los pasos. No pide permisos de administrador y tus ajustes se conservan al actualizar.
+Get-FileHash "$env:USERPROFILE\\Downloads\\
+Última versión: 
+Instalador
+Portable (ZIP)
+Ver en GitHub
+Notas
+Copiado
+Selecciónalo y copia
+PUÑO
+Pulgar abajo
+Índice arriba
+I love you
+Mano
+Pidiendo permiso…
+Esta vista previa no permite usar la cámara. Cuando la web esté publicada en su propio dominio funcionará. Si ya lo está, revisa el permiso de cámara del navegador.
+Cargando el modelo…
+GPU
+VIDEO
+No se ha podido cargar el reconocimiento de manos aquí. En la web publicada se descarga solo (unos 8 MB la primera vez).
+MANO 
+Left
+DERECHA
+IZQUIERDA
+Enséñame la mano
+Mantén el pulgar hacia arriba un momento.
+Junta la punta del pulgar y del índice.
+Mano derecha<br>Confianza: 
+Desactivar
+CÁMARA ACTIVA · 21 PUNTOS
+Ventanas
+Minimizar la ventana actual
+Maximizar / restaurar la ventana actual
+Cambiar de ventana
+Vista de tareas
+Ajustar ventana a la izquierda
+Ajustar ventana a la derecha
+Escritorio virtual siguiente
+Escritorio virtual anterior
+Cerrar la ventana actual
+Sonido y música
+Bajar volumen
+Silenciar / quitar silencio
+Canción anterior
+Detener la reproducción
+Navegador y documentos
+Pestaña anterior
+Reabrir la pestaña cerrada
+Cerrar la pestaña
+Atrás
+Adelante
+Recargar la página
+Ampliar (zoom +)
+Reducir (zoom −)
+Página arriba
+Pegar
+Deshacer
+Rehacer
+Guardar
+Ratón
+Doble clic
+Scroll arriba
+Scroll abajo
+Pantalla
+Recortar parte de la pantalla
+Apagar la pantalla
+Windows
+Abrir el Explorador de archivos
+Abrir la Configuración
+Buscar en Windows
+Panel de emojis
+Administrador de tareas
+Bloquear el equipo
+Suspender el equipo
+Personalizadas
+Pulsar una combinación de teclas
+Abrir un programa o juego
+Abrir una carpeta
+Ejecutar un comando
