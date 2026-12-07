@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>control-gestos — contrôlez votre PC avec la main</title>
+<meta name="description" content="control-gestos : un programme gratuit et open source pour Windows qui reconnaît les gestes de votre main grâce à la webcam et déclenche des actions sur votre PC. Tout reste en local, aucune image n&#x27;est envoyée sur Internet.">
+<meta name="theme-color" content="#071C26">
+<link rel="canonical" href="https://control-gestos.vercel.app/fr/">
+<!--HREFLANG--><link rel="alternate" hreflang="es" href="https://control-gestos.vercel.app/">
+<link rel="alternate" hreflang="ca" href="https://control-gestos.vercel.app/ca/">
+<link rel="alternate" hreflang="en" href="https://control-gestos.vercel.app/en/">
+<link rel="alternate" hreflang="fr" href="https://control-gestos.vercel.app/fr/">
+<link rel="alternate" hreflang="de" href="https://control-gestos.vercel.app/de/">
+<link rel="alternate" hreflang="pt" href="https://control-gestos.vercel.app/pt/">
+<link rel="alternate" hreflang="it" href="https://control-gestos.vercel.app/it/">
+<link rel="alternate" hreflang="x-default" href="https://control-gestos.vercel.app/"><!--/HREFLANG-->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="control-gestos">
+<meta property="og:title" content="control-gestos — contrôlez votre PC avec la main">
+<meta property="og:description" content="Des gestes devant la webcam pour contrôler Windows : volume, fenêtres, navigateur, souris et plus encore. Gratuit, open source et 100 % local.">
+<meta property="og:url" content="https://control-gestos.vercel.app/fr/">
+<meta property="og:image" content="https://control-gestos.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="control-gestos : contrôlez votre PC avec la main. Une main dessinée avec des points et des lignes sur fond sombre.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="control-gestos — contrôlez votre PC avec la main">
+<meta name="twitter:description" content="Des gestes devant la webcam pour contrôler Windows. Gratuit, open source et 100 % local.">
+<meta name="twitter:image" content="https://control-gestos.vercel.app/og.png">
+<meta name="twitter:image:alt" content="control-gestos : contrôlez votre PC avec la main.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23071C26'/%3E%3Cg fill='none' stroke='%23EAF6FA' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13'/%3E%3C/g%3E%3Cg fill='%2322D3EE'%3E%3Ccircle cx='12' cy='8' r='1.6'/%3E%3Ccircle cx='7.3' cy='5.8' r='1.6'/%3E%3Ccircle cx='16.2' cy='6.6' r='1.6'/%3E%3Ccircle cx='18.8' cy='10.6' r='1.6'/%3E%3Ccircle cx='5' cy='12.4' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "control-gestos", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "description": "control-gestos : un programme gratuit et open source pour Windows qui reconnaît les gestes de votre main grâce à la webcam et déclenche des actions sur votre PC. Tout reste en local, aucune image n'est envoyée sur Internet.", "url": "https://control-gestos.vercel.app/", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Àlex Angulo"}, "codeRepository": "https://github.com/aaaleex/control-gestos"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. control-gestos est gratuit et open source : vous pouvez lire tout le code sur GitHub."}}, {"@type": "Question", "name": "Mon image est-elle envoyée quelque part ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. L'image de la caméra est traitée sur votre PC, en mémoire. Aucune photo ni vidéo n'est enregistrée et rien ne transite par Internet. Pour vos propres gestes, seules les coordonnées des points de la main sont conservées."}}, {"@type": "Question", "name": "De quoi ai-je besoin pour l'utiliser ?", "acceptedAnswer": {"@type": "Answer", "text": "D'un PC sous Windows 10 ou 11 et d'une webcam ; celle de votre portable convient. Si vous l'installez depuis le code, il faut aussi Python 3.12."}}, {"@type": "Question", "name": "Est-ce que ça fonctionne sur Mac ou Linux ?", "acceptedAnswer": {"@type": "Answer", "text": "Pas pour le moment : il est conçu pour Windows, car il utilise des fonctions du système pour contrôler les fenêtres, le son et la souris."}}, {"@type": "Question", "name": "Et si je fais un geste sans le vouloir ?", "acceptedAnswer": {"@type": "Answer", "text": "Presque tous les gestes sont désactivés par défaut : vous choisissez ceux que vous activez. De plus, chaque geste ne se déclenche que si vous le maintenez un instant, et les actions sensibles (fermer, verrouiller, exécuter des commandes) demandent de le maintenir un peu plus longtemps."}}, {"@type": "Question", "name": "Puis-je créer mes propres gestes ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Un assistant en quatre étapes vous fait enregistrer le geste cinq fois avec la caméra. Il peut s'agir d'une pose, d'un mouvement ou d'une séquence de deux poses, et vous pouvez l'exporter dans un fichier pour l'emporter sur un autre ordinateur."}}, {"@type": "Question", "name": "Que peut faire un geste ?", "acceptedAnswer": {"@type": "Answer", "text": "Plus de 50 actions : contrôler les fenêtres, le volume et la musique, le navigateur, la souris, faire des captures d'écran, ouvrir des programmes ou des sites, taper un texte… Vous pouvez aussi enchaîner plusieurs étapes dans une action personnalisée."}}, {"@type": "Question", "name": "Est-ce que ça consomme beaucoup de batterie ou de processeur ?", "acceptedAnswer": {"@type": "Answer", "text": "Si vous ne l'activez pas, la caméra ne s'allume même pas et il n'utilise presque pas de processeur. Une fois actif, il tourne à environ 30 images par seconde ; dans les Réglages, vous pouvez changer les fps si votre ordinateur peine."}}, {"@type": "Question", "name": "Qu'est-ce que le mode Écran ?", "acceptedAnswer": {"@type": "Answer", "text": "Un mode expérimental (Ctrl + Alt + M) où votre main déplace le pointeur. Pincer, c'est cliquer ; le pouce et le majeur font un clic droit ; l'index et le majeur tendus font défiler ; et le poing met en pause."}}, {"@type": "Question", "name": "Windows affiche « Windows a protégé votre PC ». Est-ce sûr ?", "acceptedAnswer": {"@type": "Answer", "text": "L'installateur n'a pas encore de signature numérique, c'est pourquoi SmartScreen prévient pour tout nouveau programme non signé. Cliquez sur « Informations complémentaires » puis sur « Exécuter quand même ». Pour vérifier qu'il s'agit bien de l'original, comparez son empreinte SHA-256 avec celle affichée sur ce site."}}, {"@type": "Question", "name": "La caméra ne s'allume pas ou ne détecte pas ma main", "acceptedAnswer": {"@type": "Answer", "text": "Fermez les autres programmes qui utilisent la caméra (visioconférences, par exemple) et vérifiez dans Windows, sous Paramètres → Confidentialité → Caméra, que les applications de bureau peuvent l'utiliser. Si vous avez plusieurs caméras, choisissez la bonne dans les Réglages avec « Chercher des caméras ». Il fonctionne mieux avec une bonne lumière et votre main à environ 40-60 cm."}}, {"@type": "Question", "name": "Comment le mettre à jour ou le désinstaller ?", "acceptedAnswer": {"@type": "Answer", "text": "Pour mettre à jour, installez la nouvelle version par-dessus : vos réglages et vos gestes sont conservés. Pour le désinstaller, utilisez « Applications installées » de Windows. Vos données se trouvent dans le dossier control-gestos à l'intérieur de %APPDATA%."}}]}]</script>
+<link rel="preload" href="/vendor/fonts/geist-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Geist;font-weight:300;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-latin-300-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:400;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:500;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-latin-500-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:600;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Geist Mono';font-weight:400;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Geist Mono';font-weight:500;font-style:normal;font-display:swap;src:url(/vendor/fonts/geist-mono-latin-500-normal.woff2) format('woff2')}</style>
+<style>
+/* Mundo: manos de luz en una sala oscura. Tinta, hueso y un solo color: bermellón. */
+:root{--ink:#071C26;--ink2:#0C2734;--line:rgba(234,246,250,.1);--bone:#EAF6FA;--mute:#8FAAB5;--mute-l:#4A626C;--ver:#22D3EE;--ind:#6366F1;--ver-d:#0B6F86;--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);--serif:Geist,system-ui,sans-serif;--sans:Geist,system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html{background:var(--ink);color-scheme:dark}
+body{margin:0;background:var(--ink);color:var(--bone);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
+::selection{background:var(--ver);color:var(--ink)}
+:focus-visible{outline:2px solid var(--ver);outline-offset:4px;border-radius:4px}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--ink)}::-webkit-scrollbar-thumb{background:#1C3E4D;border-radius:10px;border:2px solid var(--ink)}::-webkit-scrollbar-thumb:hover{background:var(--ver)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.btn{display:inline-flex;align-items:center;gap:12px;padding:17px 28px;border-radius:999px;font:500 16px var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .16s var(--out),background-color .3s ease,color .3s ease,box-shadow .5s var(--out)}
+.btn:active{transform:scale(.97)}
+.btn-ver{background:var(--ver);color:var(--ink);font-weight:600}.btn-ver:hover{box-shadow:0 18px 50px -12px rgba(34,211,238,.65)}
+.btn-line{background:transparent;color:var(--bone);box-shadow:inset 0 0 0 1px rgba(234,246,250,.28)}.btn-line:hover{box-shadow:inset 0 0 0 1px var(--bone)}
+
+/* Fondos con vida: brillos cian e índigo que se mueven despacio */
+.aura{position:relative;overflow:hidden;isolation:isolate}
+.aura::before,.aura::after{content:"";position:absolute;z-index:-1;width:min(70vw,980px);aspect-ratio:1;border-radius:50%;pointer-events:none;animation:drift 24s ease-in-out infinite alternate}
+.aura::before{background:radial-gradient(circle,rgba(34,211,238,.22),transparent 62%);top:-28%;left:-18%}
+.aura::after{background:radial-gradient(circle,rgba(99,102,241,.3),transparent 62%);bottom:-34%;right:-20%;animation-duration:30s;animation-delay:-9s}
+.aura.flip::before{left:auto;right:-18%}.aura.flip::after{right:auto;left:-20%}
+@keyframes drift{to{transform:translate(7vw,5vh) scale(1.18)}}
+.aura>.wrap{position:relative}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ver);margin-bottom:22px}
+.light .eyebrow{color:var(--ver-d)}
+.sec-h{font:600 clamp(40px,5vw,76px)/1 var(--serif);letter-spacing:-.04em;max-width:13em}
+.sec-h i{color:var(--ver)}.light .sec-h i{color:var(--ver-d)}
+.sec-lead{margin-top:24px;max-width:46ch;color:var(--mute);font-size:19px}
+.light .sec-lead{color:var(--mute-l)}
+/* franja de cifras */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--ink2)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:clamp(28px,3.4vw,46px) clamp(14px,2vw,28px);border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:block;font:600 clamp(40px,4.6vw,68px)/1 var(--serif);letter-spacing:-.04em;color:var(--bone)}
+.stat b i{color:var(--ver)}
+.stat span{display:block;margin-top:10px;color:var(--mute);font-size:15px;max-width:22ch}
+@media (max-width:760px){.stats .wrap{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+/* ---------- app por dentro ---------- */
+.app{padding:clamp(110px,13vw,180px) 0}
+.ap-stage{position:relative;margin-top:clamp(48px,6vw,80px);padding:clamp(14px,4vw,56px);border-radius:28px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 70% at 15% 10%,#2b59d6 0,transparent 60%),radial-gradient(ellipse 55% 60% at 90% 20%,#a24bd6 0,transparent 62%),radial-gradient(ellipse 70% 60% at 60% 105%,#ff7a59 0,transparent 60%),#16245e;
+  box-shadow:0 0 0 1px var(--line),0 40px 100px -40px rgba(0,0,0,.8)}
+.ap-win{--ac:#0a84ff;--tx:#1d1d1f;--sec:rgba(60,60,67,.62);--pn:rgba(255,255,255,.72);--ln:rgba(60,60,67,.12);--fill:rgba(118,118,128,.14);--hi:#fff;--cam:rgba(20,22,30,.86);
+  max-width:1060px;margin:0 auto;border-radius:18px;color:var(--tx);background:rgba(246,248,253,.88);-webkit-backdrop-filter:blur(34px) saturate(1.5);backdrop-filter:blur(34px) saturate(1.5);
+  box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 50px 90px -30px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.18);overflow:hidden;font:400 14px/1.45 var(--sans);transition:background-color .5s ease,color .5s ease}
+.ap-win.dk{--tx:#fff;--sec:rgba(235,235,245,.62);--pn:rgba(255,255,255,.08);--ln:rgba(255,255,255,.1);--fill:rgba(118,118,128,.28);--hi:rgba(255,255,255,.22);--cam:rgba(0,0,0,.45);background:rgba(24,26,38,.78)}
+.ap-bar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;font-size:12px;color:var(--sec)}
+.ap-dots{display:flex;gap:7px}.ap-dots i{width:11px;height:11px;border-radius:50%;background:var(--fill)}
+.ap-body{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:560px}
+.ap-menu{display:flex;flex-direction:column;gap:2px;padding:6px 12px 16px}
+.ap-menu button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 14px;border:0;border-radius:12px;background:none;color:var(--tx);font:500 14px var(--sans);cursor:pointer;transition:background-color .25s ease,transform .16s var(--out)}
+.ap-menu button svg{flex:none;opacity:.7}
+.ap-menu button:hover{background:var(--fill)}
+.ap-menu button[aria-selected=true]{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi),0 4px 14px -8px rgba(0,0,0,.3)}
+.ap-menu button[aria-selected=true] svg{opacity:1;color:var(--ac)}
+.ap-menu .ap-exit{margin-top:auto;color:#ff3b30;cursor:default}.ap-menu .ap-exit:hover{background:none}
+.ap-pages{padding:8px 26px 28px 8px;min-width:0}
+.ap-page{display:none}.ap-page.on{display:block;animation:apIn .55s var(--out)}
+@keyframes apIn{from{opacity:0;transform:translateY(10px)}}
+.ap-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;font:600 26px/1.1 var(--sans);letter-spacing:-.02em}
+.ap-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ap-card{padding:16px 18px;border-radius:16px;background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-card h4{margin:0 0 8px;font:600 15px var(--sans)}
+.ap-sec{color:var(--sec);font-size:13px}
+.ap-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-radius:999px;background:var(--fill);color:var(--tx);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap;transition:transform .16s var(--out),filter .2s}
+.ap-btn:active{transform:scale(.96)}.ap-btn:hover{filter:brightness(1.06)}
+.ap-btn.pr{background:var(--ac);color:#fff;box-shadow:0 8px 20px -10px var(--ac)}
+.ap-btn.dg{color:#ff3b30}
+.ap-big{font:600 34px/1.1 var(--sans);letter-spacing:-.02em}
+.ap-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:8px;transition:background-color .3s}
+.ap-dot.on{background:#34c759;box-shadow:0 0 0 4px rgba(52,199,89,.2)}
+.ap-cam{position:relative;border-radius:14px;background:var(--cam);aspect-ratio:4/3;overflow:hidden}
+.ap-cam svg{position:absolute;inset:0;width:100%;height:100%}
+.ap-cam small{position:absolute;left:12px;bottom:10px;font:400 11px var(--mono);color:rgba(255,255,255,.6);letter-spacing:.04em}
+.ap-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ap-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:default}
+.ap-list li.sel{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-list li b{flex:1;font-weight:500}.ap-list li span.k{color:var(--sec);font-size:12px}
+.ap-sw{position:relative;flex:none;width:40px;height:24px;border:0;border-radius:999px;background:var(--fill);cursor:pointer;transition:background-color .25s}
+.ap-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .3s var(--out)}
+.ap-sw[aria-checked=true]{background:#34c759}.ap-sw[aria-checked=true]::after{transform:translateX(16px)}
+.ap-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln)}
+.ap-row:first-of-type{border-top:0}.ap-row span{flex:1}
+.ap-field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--fill);margin-top:6px;font-size:13.5px}
+.ap-range{height:6px;border-radius:9px;background:var(--fill);margin:10px 0 4px;position:relative}.ap-range i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--ac)}
+.ap-range i::after{content:"";position:absolute;right:-9px;top:-6px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.ap-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ap-steps span{padding:7px 14px;border-radius:999px;background:var(--fill);color:var(--sec);font-size:13px}
+.ap-steps span.on{background:var(--ac);color:#fff}
+.ap-samples{display:flex;gap:8px;margin:12px 0}.ap-samples i{flex:1;aspect-ratio:1;border-radius:10px;background:var(--cam);position:relative}
+.ap-samples i svg{position:absolute;inset:8%;width:84%;height:84%}
+.ap-samples i.no{background:var(--fill);box-shadow:inset 0 0 0 1px var(--ln)}
+.ap-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ap-chips button{padding:7px 14px;border:0;border-radius:999px;background:var(--fill);color:var(--tx);font:500 13px var(--sans);cursor:pointer}
+.ap-seq{display:grid;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.ap-seq li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill)}
+.ap-seq li::before{content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font:600 12px var(--sans)}
+.ap-seq li b{font-weight:500}.ap-seq li span{margin-left:auto;color:var(--sec);font-size:12.5px}
+.ap-sw-colors{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ap-sw-colors button{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);transition:transform .2s var(--out)}
+.ap-sw-colors button:hover{transform:scale(1.12)}
+.ap-sw-colors button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg-ring,#fff),0 0 0 4px currentColor}
+.ap-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill)}.ap-seg button{padding:7px 18px;border:0;border-radius:999px;background:none;color:var(--tx);font:500 13px var(--sans);cursor:pointer}
+.ap-seg button[aria-pressed=true]{background:var(--pn);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--hi)}
+.ap-camrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+.ap-note{margin-top:22px;text-align:center;color:var(--mute);font-size:14px}
+@media (max-width:820px){
+  .ap-body{grid-template-columns:1fr;min-height:0}
+  .ap-menu{flex-direction:row;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}.ap-menu::-webkit-scrollbar{display:none}
+  .ap-menu button{flex:none;padding:9px 13px}.ap-menu button svg{display:none}.ap-menu .ap-exit{display:none}
+  .ap-pages{padding:4px 14px 22px}.ap-grid,.ap-camrow{grid-template-columns:1fr!important}
+  .ap-h{font-size:22px;flex-wrap:wrap}
+}
+/* ---------- ejemplos ---------- */
+.ex{padding:clamp(110px,13vw,180px) 0}
+.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,24px);margin-top:clamp(48px,6vw,80px)}
+.ex-c{display:flex;flex-direction:column;padding:clamp(24px,2.6vw,34px);border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgba(7,28,38,.08),0 30px 60px -40px rgba(7,28,38,.35);transition:transform .5s var(--out),box-shadow .5s var(--out)}
+.ex-c:hover{transform:translateY(-6px);box-shadow:0 0 0 1px rgba(7,28,38,.12),0 40px 70px -36px rgba(7,28,38,.45)}
+.ex-n{font:500 12px var(--mono);letter-spacing:.1em;color:var(--ver-d)}
+.ex-c h3{margin:14px 0 8px;font:600 clamp(24px,2.2vw,30px)/1.1 var(--serif);letter-spacing:-.025em}
+.ex-c p{margin:0;color:var(--mute-l);font-size:16px}
+.ex-flow{display:grid;gap:8px;margin-top:auto;padding-top:24px}
+.ex-flow div{display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:10px;align-items:baseline;padding:12px 14px;border-radius:14px;background:#EEF6F9;font-size:15px}
+.ex-flow div em{grid-row:1/3;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ver-d)}
+.ex-flow div b{font-weight:500}
+.ex-flow div b+svg{display:none}
+.ex-flow div b:last-of-type{color:var(--ver-d)}
+.ex-flow div b:last-of-type::before{content:"→ ";}
+.ex-note{margin-top:34px;color:var(--mute-l);font-size:15px;max-width:60ch}
+@media (max-width:980px){.ex-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.ex-grid{grid-template-columns:1fr}}
+/* ---------- catálogo de acciones ---------- */
+.cat{padding:0 0 clamp(110px,13vw,180px)}
+.cat-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.cat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:clamp(36px,4vw,56px)}
+.cat-tabs button{display:inline-flex;gap:10px;align-items:center;padding:11px 18px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:500 15px var(--sans);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:background-color .25s,color .25s,box-shadow .25s}
+.cat-tabs button:hover{color:var(--bone);box-shadow:inset 0 0 0 1px rgba(234,246,250,.3)}
+.cat-tabs button[aria-selected=true]{background:var(--ver);color:var(--ink);box-shadow:none}
+.cat-tabs button small{font:500 11px var(--mono);opacity:.7}
+.cat-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;min-height:140px;align-content:flex-start}
+.cat-list span{padding:12px 20px;border-radius:14px;background:var(--ink2);box-shadow:0 0 0 1px var(--line);font-size:16px;animation:chipIn .5s var(--out) backwards}
+.cat-list span.dl2{box-shadow:0 0 0 1px rgba(244,114,182,.4)}.cat-list span.dl2::after{content:"· pide mantener más";margin-left:8px;font:400 11px var(--mono);color:#F472B6;letter-spacing:.04em}
+@keyframes chipIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.cat-foot{margin-top:30px;color:var(--mute);font-size:15px;max-width:62ch}
+/* ---------- requisitos / hoja de ruta / FAQ ---------- */
+.faq{padding:clamp(110px,13vw,170px) 0 clamp(60px,8vw,100px)}
+.faq-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,90px);margin-top:clamp(48px,6vw,80px);align-items:start}
+.panel{padding:clamp(24px,2.6vw,34px);border-radius:22px;background:var(--ink2);box-shadow:0 0 0 1px var(--line)}
+.panel+.panel{margin-top:16px}
+.panel h3{margin:0 0 6px;font:600 clamp(24px,2.2vw,30px)/1.1 var(--serif);letter-spacing:-.02em}
+.req{display:grid;gap:0;margin:16px 0 0;padding:0;list-style:none}
+.req li{display:flex;gap:14px;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);font-size:16px}
+.req li span:first-child{color:var(--mute)}.req li span:last-child{text-align:right}
+.road{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.road li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.road li::before{content:"";flex:none;width:8px;height:8px;margin-top:9px;border-radius:50%;background:var(--ver)}
+.road.next li::before{background:transparent;box-shadow:inset 0 0 0 1.5px #F472B6}
+.tag{display:inline-block;margin-bottom:4px;padding:3px 10px;border-radius:999px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tag.ok{color:var(--ver);box-shadow:inset 0 0 0 1px rgba(34,211,238,.5)}.tag.wip{color:#F472B6;box-shadow:inset 0 0 0 1px rgba(244,114,182,.5)}
+.faq-l details{border-top:1px solid var(--line)}.faq-l details:last-child{border-bottom:1px solid var(--line)}
+.faq-l summary{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font:500 clamp(18px,1.5vw,21px)/1.3 var(--sans);cursor:pointer;list-style:none}
+.faq-l summary::-webkit-details-marker{display:none}
+.faq-l summary::after{content:"+";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);color:var(--ver);font:400 20px/1 var(--sans);transition:transform .35s var(--out),background-color .25s}
+.faq-l details[open] summary::after{transform:rotate(45deg);background:rgba(34,211,238,.12)}
+.faq-l summary:hover{color:var(--ver)}
+.faq-l summary:focus-visible{outline:2px solid var(--ver);outline-offset:4px;border-radius:6px}
+.faq-l details p{margin:0 0 24px;max-width:56ch;color:var(--mute);font-size:17px}
+@media (max-width:900px){.faq-grid{grid-template-columns:1fr}}
+/* ---------- mejoras en la parte de instalar ---------- */
+.inst-trust{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.inst-trust span{padding:8px 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--bone);font-size:14.5px}
+.inst-trust span::before{content:"✓";color:var(--ver);margin-right:8px}
+.inst-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:clamp(44px,5vw,72px)}
+.inst-steps div{padding-top:20px;border-top:1px solid var(--line)}
+.inst-steps b{display:block;font:500 12px var(--mono);letter-spacing:.12em;color:var(--ver)}
+.inst-steps h4{margin:10px 0 6px;font:600 clamp(22px,2vw,28px)/1.1 var(--serif);letter-spacing:-.02em}
+.inst-steps p{margin:0;color:var(--mute);font-size:16px}
+@media (max-width:760px){.inst-steps{grid-template-columns:1fr}}
+.more{padding-top:clamp(70px,9vw,120px)}
+.nav #navmenu{gap:26px}
+@media (max-width:1100px){.nav #navmenu{display:none}}
+.foot-cols{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:32px;margin-top:48px;padding-top:40px;border-top:1px solid var(--line)}
+.foot-cols h5{margin:0 0 14px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.foot-cols a{display:block;padding:5px 0;color:var(--bone);text-decoration:none;font-size:15px;transition:color .2s}.foot-cols a:hover{color:var(--ver)}
+.foot-cols p{margin:0;color:var(--mute);font-size:15px;max-width:34ch}
+@media (max-width:760px){.foot-cols{grid-template-columns:1fr 1fr}.foot-cols>div:first-child{grid-column:1/-1}}
+</style>
+<!-- NAV -->
+<style>
+.nav{position:fixed;inset:0 0 auto;z-index:50;transition:background-color .5s ease,box-shadow .5s ease}
+.nav.solid{background:rgba(7,28,38,.92);box-shadow:0 1px 0 var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px;gap:16px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font:500 17px var(--sans);letter-spacing:-.01em}
+.logo svg{flex:none}
+.nav #navmenu{display:flex;gap:clamp(14px,2vw,30px);list-style:none;margin:0;padding:0}.logo,.nav #navmenu a,.nav .btn{white-space:nowrap}
+.nav #navmenu a{text-decoration:none;color:var(--mute);font-size:15px;transition:color .25s ease}
+.nav #navmenu a:hover{color:var(--bone)}
+.nav .btn{padding:11px 20px;font-size:14px}
+.nav-r{display:flex;gap:10px}.nav-don svg{color:#F472B6}
+@media (max-width:700px){.nav-don{display:none}}
+.burger{display:none;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:var(--bone);cursor:pointer}
+.burger:hover{background:rgba(255,255,255,.12)}
+@media (max-width:1080px){.burger{display:inline-flex}.nav #navmenu{display:none;position:absolute;inset:76px 0 auto;flex-direction:column;gap:0;padding:8px 20px 18px;background:rgba(7,28,38,.97);box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100dvh - 76px);overflow:auto}.nav.open #navmenu{display:flex}.nav.open{background:rgba(7,28,38,.97)}.nav #navmenu a{display:block;padding:14px 4px;font-size:17px;border-bottom:1px solid var(--line)}.nav #navmenu li:last-child a{border-bottom:0}}
+@media (max-width:1260px){html:not([lang=es]) .burger{display:inline-flex}html:not([lang=es]) .nav #navmenu{display:none;position:absolute;inset:76px 0 auto;flex-direction:column;gap:0;padding:8px 20px 18px;background:rgba(7,28,38,.97);box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100dvh - 76px);overflow:auto}html:not([lang=es]) .nav.open #navmenu{display:flex}html:not([lang=es]) .nav.open{background:rgba(7,28,38,.97)}html:not([lang=es]) .nav #navmenu a{display:block;padding:14px 4px;font-size:17px;border-bottom:1px solid var(--line)}html:not([lang=es]) .nav #navmenu li:last-child a{border-bottom:0}}
+@media (max-width:420px){.logo span{display:none}.nav .wrap{gap:8px}.nav-r{gap:6px}.nav .btn{padding:10px 14px}}
+</style>
+<nav class="nav" id="nav" aria-label="Principal">
+  <div class="wrap">
+    <a class="logo" href="#inicio"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#EAF6FA" stroke-width="1.4" stroke-linecap="round"><path d="M12 21V9M12 21 7 6M12 21l4.5-14M12 21l7-10M12 21 4 13"/></g><g fill="#22D3EE"><circle cx="12" cy="8" r="1.8"/><circle cx="6.7" cy="5.2" r="1.8"/><circle cx="16.8" cy="6" r="1.8"/><circle cx="19.5" cy="10.3" r="1.8"/><circle cx="3.6" cy="12.6" r="1.8"/></g></svg><span>control-gestos</span></a>
+    <ul id="navmenu">
+      <li><a href="#pantalla">Mode Écran</a></li>
+      <li><a href="#gestos">Gestes</a></li>
+      <li><a href="#app">L'application</a></li>
+      <li><a href="#prueba">Essayez</a></li>
+      <li><a href="#privacidad">Confidentialité</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="https://github.com/aaaleex/control-gestos">GitHub</a></li>
+    </ul>
+    <div class="nav-r"><!--LANGMENU--><details class="lang" id="lang"><summary aria-label="Langue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><b>FR</b></summary><ul><li><a href="/" hreflang="es" lang="es">Español<small>ES</small></a></li><li><a href="/ca/" hreflang="ca" lang="ca">Català<small>CA</small></a></li><li><a href="/en/" hreflang="en" lang="en">English<small>EN</small></a></li><li><a href="/fr/" hreflang="fr" lang="fr" aria-current="true">Français<small>FR</small></a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch<small>DE</small></a></li><li><a href="/pt/" hreflang="pt" lang="pt">Português<small>PT</small></a></li><li><a href="/it/" hreflang="it" lang="it">Italiano<small>IT</small></a></li></ul></details><!--/LANGMENU--><a class="btn btn-line nav-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Soutenir</a><a class="btn btn-ver" href="#instalar" data-descargar>Télécharger</a><button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navmenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  </div>
+</nav>
+
+<!-- HERO: el producto funcionando en un escritorio de Windows -->
+<style>
+.hero{position:relative;padding:150px 0 clamp(80px,10vw,140px);overflow:hidden;background:radial-gradient(ellipse 50% 40% at 50% 66%,rgba(34,211,238,.22),transparent 70%),radial-gradient(ellipse 45% 50% at 12% 8%,rgba(99,102,241,.3),transparent 70%),radial-gradient(ellipse 40% 45% at 92% 14%,rgba(34,211,238,.16),transparent 70%)}
+.hero-top{text-align:center;display:flex;flex-direction:column;align-items:center}
+.hero h1{font:600 clamp(46px,6.6vw,100px)/1 var(--sans);letter-spacing:-.045em;max-width:12em}
+.hero h1 i{color:var(--ver)}
+.hero-lead{margin-top:26px;max-width:600px;color:var(--mute);font-size:19px}
+.hero-lead b{color:var(--bone);font-weight:500}
+.hero .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:36px}
+.hero-don{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:15px;color:var(--mute);text-decoration:none;transition:color .2s ease}.hero-don svg{color:#F472B6}.hero-don:hover{color:var(--bone)}
+.meta{margin-top:22px;font:400 12px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.stage{perspective:1800px;margin-top:clamp(56px,7vw,90px)}
+.screen{width:min(1180px,100%);margin:0 auto;padding:10px;border-radius:18px;background:#0F2A36;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 80px 140px -50px rgba(34,211,238,.45),0 40px 80px -40px rgba(0,0,0,.9);transform-origin:50% 0;will-change:transform}
+.desk{position:relative;aspect-ratio:16/10;border-radius:9px;overflow:hidden;container-type:inline-size;
+  background:radial-gradient(ellipse 60% 70% at 66% 34%,#3BC6E0 0%,#2A6FB8 26%,#3A2F8F 52%,#0B1838 80%,#050B1C 100%)}
+.desk::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 40% 50% at 30% 80%,rgba(120,180,255,.25),transparent 70%)}
+/* ventanas */
+.win{position:absolute;border-radius:.8cqw;background:#132C38;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 2.4cqw 4cqw -1.6cqw rgba(0,0,0,.65);overflow:hidden;transition:transform .6s var(--io),opacity .5s ease;font-size:1cqw;color:#CFE6EC}
+.win.min{transform:translate(var(--tx),var(--ty)) scale(.05);opacity:0}
+.bar{height:2.6cqw;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 1cqw;background:#1A3946;font-size:.95cqw;color:#A7C3CC}
+.ctl{display:flex;height:100%}.ctl i{width:3.2cqw;display:grid;place-items:center}
+.ctl i::before{content:"";width:.9cqw;height:.9cqw;border:1px solid #86A6B0;border-radius:1px}
+.ctl i:first-child::before{height:0;border-width:1px 0 0}
+.ctl i:last-child::before{border:0;width:1cqw;height:1cqw;background:linear-gradient(45deg,transparent 46%,#86A6B0 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#86A6B0 46% 54%,transparent 54%)}
+.ln{height:.75cqw;border-radius:1cqw;background:#264B59;margin-top:.9cqw}
+.w1{left:5%;top:7%;width:52%;height:64%;--tx:-6cqw;--ty:30cqw;transition-delay:0s}
+.w2{left:46%;top:30%;width:30%;height:42%;--tx:-12cqw;--ty:22cqw;transition-delay:.06s}
+.w3{left:13%;top:44%;width:28%;height:40%;--tx:16cqw;--ty:16cqw;transition-delay:.12s}
+.addr{margin:1cqw;height:2cqw;border-radius:2cqw;background:#21434F;display:flex;align-items:center;padding-left:1.2cqw;font-size:.9cqw;color:#86A6B0}
+.page{margin:0 1cqw;display:grid;grid-template-columns:1.4fr 1fr;gap:1.4cqw}
+.page .big{height:12cqw;border-radius:.6cqw;background:linear-gradient(135deg,#2B5566,#173543)}
+.mus{display:flex;gap:1.4cqw;padding:1.4cqw}
+.cover{width:9cqw;aspect-ratio:1;border-radius:.6cqw;background:linear-gradient(135deg,#6366F1,#22D3EE)}
+.prog{height:.4cqw;border-radius:1cqw;background:#264B59;margin-top:1.4cqw;overflow:hidden}.prog b{display:block;width:38%;height:100%;background:#CFE6EC}
+.plays{display:flex;gap:1cqw;margin-top:1.2cqw;align-items:center}.plays i{width:1.6cqw;height:1.6cqw;border-radius:50%;background:#264B59}.plays i:nth-child(2){width:2.4cqw;height:2.4cqw;background:#CFE6EC}
+/* barra de tareas */
+.task{position:absolute;left:0;right:0;bottom:0;height:5.2cqw;background:rgba(6,24,32,.88);box-shadow:0 -1px 0 rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;gap:1.1cqw}
+.task i{position:relative;width:2.6cqw;height:2.6cqw;border-radius:.6cqw;background:#21434F}
+.task i.on::after{content:"";position:absolute;left:50%;bottom:-.75cqw;width:.8cqw;height:.25cqw;margin-left:-.4cqw;border-radius:1cqw;background:#86A6B0;transition:width .4s var(--out),margin .4s var(--out),background-color .4s}
+.desk.mini .task i.on::after{width:.4cqw;margin-left:-.2cqw;background:#5A6170}
+.task .t1{background:linear-gradient(135deg,#22D3EE,#0E7490)}.task .t2{background:linear-gradient(135deg,#6366F1,#A78BFA)}.task .t3{background:#E6C26A}.task .t4{background:#2B5566}
+.tray{position:absolute;right:1.4cqw;bottom:0;height:5.2cqw;display:flex;align-items:center;gap:1.2cqw;font-size:1cqw;color:#CFE6EC;text-align:right;line-height:1.3}
+.tray .hand{width:2.2cqw;height:2.2cqw;border-radius:.6cqw;background:var(--ver);display:grid;place-items:center;box-shadow:0 0 1.4cqw rgba(34,211,238,.7)}
+/* cámara flotante de control-gestos */
+.cam-f{position:absolute;right:3%;top:6%;width:27%;border-radius:1.2cqw;padding:.8cqw;background:rgba(10,38,50,.78);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.12),0 2cqw 4cqw -1.6cqw rgba(0,0,0,.7);font-size:1cqw;color:#E6EAF1}
+.cam-f header{display:flex;justify-content:space-between;align-items:center;padding:.2cqw .4cqw .7cqw}
+.cam-f header b{font-weight:600}
+.live{display:flex;align-items:center;gap:.5cqw;color:#9AA3B2}.live::before{content:"";width:.7cqw;height:.7cqw;border-radius:50%;background:#30D158;box-shadow:0 0 .8cqw #30D158}
+.cam-f .view{position:relative;aspect-ratio:4/3;border-radius:.8cqw;background:radial-gradient(ellipse at 50% 40%,#123445,#051820 75%);overflow:hidden}
+.cam-f canvas{position:absolute;inset:0;width:100%;height:100%}
+.cam-f footer{display:flex;justify-content:space-between;align-items:baseline;padding:.8cqw .4cqw .2cqw}
+.cam-f footer b{font-size:1.7cqw;font-weight:600;letter-spacing:-.02em}
+.cam-f footer span{font-family:var(--mono);color:#9AA3B2}
+/* aviso de Windows */
+.notif{position:absolute;right:1.4cqw;bottom:6.4cqw;width:25%;display:flex;gap:1cqw;align-items:center;padding:1.1cqw;border-radius:1cqw;background:rgba(12,40,52,.95);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 2cqw 4cqw -2cqw rgba(0,0,0,.8);font-size:1cqw;color:#E6EAF1;transform:translateX(120%);transition:transform .5s var(--out)}
+.notif.show{transform:none}
+.notif .ic{flex:none;width:2.8cqw;height:2.8cqw;border-radius:.7cqw;background:var(--ver);display:grid;place-items:center}
+.notif small{display:block;color:#9AA3B2;font-size:.85cqw}
+.notif b{display:block;font-weight:600;font-size:1.15cqw;margin-top:.1cqw}
+.ic svg,.tray .hand svg{width:60%;height:60%}
+</style>
+<header class="hero" id="inicio">
+  <div class="wrap hero-top">
+    <h1 id="heroTitle">Contrôlez votre PC <i>avec la main.</i></h1>
+    <p class="hero-lead">Fermez le poing et vos fenêtres se cachent. Montez le volume, changez de chanson ou <b>utilisez votre main comme une souris</b>, sans toucher au clavier. Avec la webcam que vous avez déjà.</p>
+    <div class="ctas">
+      <a class="btn btn-ver" href="#instalar" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Télécharger pour Windows</a>
+      <a class="btn btn-line" href="#pantalla">Voir le mode Écran</a>
+    </div>
+    <p class="meta">WINDOWS 10 / 11 · GRATUIT · OPEN SOURCE · <span id="heroVer">v2.0</span></p>
+    <a class="hero-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Ça vous plaît ? Aidez-le à grandir</a>
+  </div>
+  <div class="wrap stage">
+    <div class="screen" role="img" aria-label="Bureau Windows : quand vous fermez la main devant la caméra, les fenêtres se réduisent">
+      <div class="desk" id="desk">
+        <div class="win w1"><div class="bar"><span>Navigateur</span><span class="ctl"><i></i><i></i><i></i></span></div>
+          <div class="addr">exemple.com/recettes</div>
+          <div class="page"><div><div class="big"></div><div class="ln" style="width:80%"></div><div class="ln" style="width:62%"></div></div><div><div class="ln" style="margin-top:0"></div><div class="ln"></div><div class="ln" style="width:70%"></div><div class="ln"></div><div class="ln" style="width:55%"></div></div></div>
+        </div>
+        <div class="win w3"><div class="bar"><span>Notes.txt</span><span class="ctl"><i></i><i></i><i></i></span></div>
+          <div style="padding:.4cqw 1.2cqw"><div class="ln" style="width:90%"></div><div class="ln" style="width:75%"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:40%"></div><div class="ln" style="width:70%"></div></div>
+        </div>
+        <div class="win w2"><div class="bar"><span>Musique</span><span class="ctl"><i></i><i></i><i></i></span></div>
+          <div class="mus"><div class="cover"></div><div style="flex:1"><div class="ln" style="width:80%;margin-top:.4cqw;background:#CFE6EC"></div><div class="ln" style="width:50%"></div><div class="prog"><b></b></div><div class="plays"><i></i><i></i><i></i></div></div></div>
+        </div>
+        <div class="cam-f">
+          <header><b>control-gestos</b><span class="live">Actif</span></header>
+          <div class="view"><canvas id="deskCam"></canvas></div>
+          <footer><b id="deskPose">Paume</b><span id="deskConf">MAIN DROITE · 97 %</span></footer>
+        </div>
+        <div class="notif" id="notif"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-7.5v-1a1.5 1.5 0 0 1 3 0V12m0-6.5a1.5 1.5 0 0 1 3 0V13m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4 14.5a1.6 1.6 0 0 1 2.4-2.1L8 14"/></svg></span><div><small>control-gestos · maintenant</small><b id="notifT">Fenêtres réduites</b><small id="notifS">Geste : paume → poing</small></div></div>
+        <div class="task"><i class="t4"></i><i class="t1 on"></i><i class="t2 on"></i><i class="t3 on"></i><i class="t4"></i></div>
+        <div class="tray"><span class="hand"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-7.5v-1a1.5 1.5 0 0 1 3 0V12m0-6.5a1.5 1.5 0 0 1 3 0V13m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4 14.5a1.6 1.6 0 0 1 2.4-2.1L8 14"/></svg></span><span>18:45<br>03/12/2026</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- CIFRAS -->
+<section class="stats" aria-label="Le programme en chiffres">
+  <div class="wrap">
+    <div class="stat"><b>50<i>+</i></b><span>actions prêtes à être associées à un geste</span></div>
+    <div class="stat"><b>21</b><span>points de votre main vus en temps réel</span></div>
+    <div class="stat"><b>3</b><span>types de gestes : pose, séquence et mouvement</span></div>
+    <div class="stat"><b>0</b><span>images envoyées sur Internet</span></div>
+  </div>
+</section>
+
+<!-- MODO PANTALLA: demo animada -->
+<style>
+.sm{padding:clamp(90px,11vw,150px) 0}
+.sm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.sm h2{font:600 clamp(38px,4.6vw,68px)/1 var(--sans);letter-spacing:-.04em;max-width:11em}
+.sm h2 i{color:var(--ver)}
+.sm-lead{max-width:470px;color:var(--mute);font-size:18px}
+.sm-grid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:clamp(40px,5vw,64px);align-items:start}
+.sm-screen{padding:9px;border-radius:16px;background:#0F2A36;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 60px 120px -50px rgba(34,211,238,.4),0 30px 60px -30px rgba(0,0,0,.8)}
+.sm-desk{position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;container-type:inline-size;font-size:1cqw;
+  background:radial-gradient(ellipse 60% 70% at 66% 34%,#3BC6E0 0%,#2A6FB8 26%,#3A2F8F 52%,#0B1838 80%,#050B1C 100%)}
+.sm-w{left:4%;top:7%;width:54%;height:74%}
+.sm-top{display:flex;gap:1.2cqw;padding:1.2cqw;align-items:center}
+.sm-cover{width:7cqw;aspect-ratio:1;border-radius:.6cqw;background:linear-gradient(135deg,#6366F1,#22D3EE);flex:none}
+.sm-top b{display:block;font-size:1.4cqw;font-weight:600;color:#EAF6FA}
+.sm-top small{display:block;font-size:.95cqw;color:#86A6B0}
+.sm-play{display:inline-flex;align-items:center;gap:.6cqw;margin-top:.8cqw;padding:.6cqw 1.3cqw;border-radius:2cqw;background:#22D3EE;color:#062430;font-weight:600;font-size:1cqw;transition:background-color .3s,color .3s}
+.sm-play.on{background:#F472B6;color:#2A0718}
+.sm-play svg{width:1cqw;height:1cqw}
+.sm-box{position:absolute;left:0;right:0;top:12.4cqw;bottom:0;overflow:hidden;padding:0 1.2cqw}
+.sm-row{display:flex;gap:1cqw;align-items:center;padding:.7cqw 0;border-top:1px solid rgba(255,255,255,.06);color:#BFD6DE}
+.sm-row i{width:2.2cqw;height:2.2cqw;border-radius:.4cqw;background:#21434F;flex:none}
+.sm-row b{flex:1;font-weight:500}.sm-row span{color:#86A6B0;font-family:var(--mono);font-size:.85cqw}
+.sm-ico{position:absolute;width:8cqw;display:flex;flex-direction:column;align-items:center;gap:.5cqw;font-size:.95cqw;color:#EAF6FA;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.sm-ico i{width:4.6cqw;height:4.6cqw;border-radius:.9cqw;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.35)}
+#smFile{left:64%;top:9%}#smFile i{background:linear-gradient(160deg,#FDE68A 0 35%,#38BDF8 35% 62%,#0E7490 62%)}
+#smNotes{left:79%;top:9%}#smNotes i{background:#E6C26A;background-image:repeating-linear-gradient(#E6C26A 0 .7cqw,#C9A452 .7cqw .8cqw)}
+#smFolder{left:71%;top:50%}#smFolder i{position:relative;border-radius:.4cqw .9cqw .9cqw .9cqw;background:linear-gradient(#FFD36B,#E9A93A)}
+#smCnt{position:absolute;right:-.6cqw;top:-.6cqw;min-width:1.8cqw;height:1.8cqw;padding:0 .4cqw;border-radius:1cqw;background:#F472B6;color:#2A0718;font:600 1cqw/1.8cqw var(--sans);text-align:center;text-shadow:none}
+.sm-tint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 80% at 50% 60%,rgba(34,211,238,.06),rgba(3,12,18,.32))}
+#smCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.75}
+.sm-badge{position:absolute;left:1.4cqw;top:1.2cqw;z-index:6;display:flex;align-items:center;gap:.6cqw;padding:.5cqw 1cqw;border-radius:2cqw;background:rgba(7,28,38,.85);font:500 .85cqw var(--mono);letter-spacing:.06em;color:#EAF6FA}
+.sm-badge::before{content:"";width:.7cqw;height:.7cqw;border-radius:50%;background:#22D3EE;box-shadow:0 0 .8cqw #22D3EE}
+.sm-menu{position:absolute;left:0;top:0;z-index:5;min-width:12cqw;padding:.5cqw;border-radius:.8cqw;background:rgba(14,42,54,.97);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 1.6cqw 3cqw -1cqw rgba(0,0,0,.7);color:#EAF6FA;opacity:0;transform:scale(.92);transition:opacity .16s ease,transform .22s var(--out);pointer-events:none}
+.sm-menu.show{opacity:1;transform:none}
+.sm-menu div{padding:.55cqw .9cqw;border-radius:.4cqw}.sm-menu div:first-child{background:rgba(34,211,238,.18)}
+.sm-menu hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:.4cqw 0}
+#smCur{position:absolute;left:0;top:0;z-index:7;width:2.1cqw;height:2.1cqw;pointer-events:none;filter:drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.5))}
+#smRip{position:absolute;left:0;top:0;z-index:6;width:5cqw;height:5cqw;margin:-2.5cqw 0 0 -2.5cqw;border-radius:50%;border:.25cqw solid #22D3EE;opacity:0;pointer-events:none}
+#smPause{position:absolute;left:0;top:0;z-index:7;padding:.4cqw .9cqw;border-radius:2cqw;background:#F472B6;color:#2A0718;font:600 .9cqw var(--sans);opacity:0;transition:opacity .25s ease;white-space:nowrap}
+#smPause.show{opacity:1}
+.sm-chip{position:absolute;left:1.4cqw;bottom:6.6cqw;z-index:6;display:flex;gap:.8cqw;align-items:center;padding:.8cqw 1.3cqw;border-radius:2cqw;background:rgba(7,28,38,.88);box-shadow:0 0 0 1px rgba(255,255,255,.1);font-size:1.1cqw;color:#EAF6FA}
+.sm-chip b{color:#22D3EE;font-weight:600}
+.sm-modes{border-top:1px solid var(--line)}
+.sm-modes button{position:relative;width:100%;display:grid;gap:3px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:17px 4px;color:var(--mute);cursor:pointer;transition:color .25s ease,padding .4s var(--out)}
+.sm-modes button b{font:600 19px/1.2 var(--sans);letter-spacing:-.02em}
+.sm-modes button span{font-size:15px}
+.sm-modes button:hover{color:var(--bone)}
+.sm-modes button[aria-pressed="true"]{color:var(--bone);padding-left:14px}
+.sm-modes button[aria-pressed="true"] span{color:var(--ver)}
+.sm-modes .pg{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden}
+.sm-modes .pg i{display:block;height:100%;width:0;background:var(--ver)}
+.sm-note{margin-top:20px;color:var(--mute);font-size:15px}
+.sm-note .exp{display:inline-block;margin-left:6px;font:400 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ver);box-shadow:inset 0 0 0 1px rgba(34,211,238,.5);padding:3px 9px;border-radius:999px;vertical-align:2px}
+@media (max-width:960px){.sm-grid{grid-template-columns:1fr}}
+</style>
+<section class="sm aura" id="pantalla">
+  <div class="wrap">
+    <div class="sm-head">
+      <h2 class="mask">Mode Écran : votre main <i>devient la souris.</i></h2>
+      <p class="sm-lead fadeup">Appuyez sur <kbd>Ctrl + Alt + M</kbd> et votre image apparaît en semi-transparence sur l'écran. Bougez la main et le pointeur vous suit, en douceur et sans tremblements. Voyez ce que vous pouvez faire :</p>
+    </div>
+    <div class="sm-grid">
+      <div class="sm-screen rise">
+        <div class="sm-desk" id="smDesk" role="img" aria-label="Démonstration du mode Écran : la main déplace le pointeur, clique, glisse, fait défiler et ouvre le menu du clic droit">
+          <div class="win sm-w"><div class="bar"><span>Musique</span><span class="ctl"><i></i><i></i><i></i></span></div>
+            <div class="sm-top"><span class="sm-cover"></span><div><b>Ma liste préférée</b><small>24 titres · 1 h 32 min</small>
+              <span class="sm-play" id="smPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Lire</span></span></div></div>
+            <div class="sm-box"><div id="smList"></div></div>
+          </div>
+          <div class="sm-ico" id="smFile"><i></i>Photo plage.jpg</div>
+          <div class="sm-ico" id="smNotes"><i></i>Notes.txt</div>
+          <div class="sm-ico" id="smFolder"><i><span id="smCnt">3</span></i>Vacances</div>
+          <div class="task"><i class="t4"></i><i class="t1"></i><i class="t2 on"></i><i class="t3"></i><i class="t4"></i></div>
+          <div class="tray"><span>18:45<br>04/12/2026</span></div>
+          <div class="sm-tint"></div>
+          <canvas id="smCanvas"></canvas>
+          <div class="sm-menu" id="smMenu"><div>Ouvrir</div><div>Ouvrir avec…</div><hr><div>Copier</div><div>Renommer</div><div>Supprimer</div></div>
+          <div id="smRip"></div>
+          <div id="smPause">❚❚ Pause</div>
+          <svg id="smCur" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l17 9.5-7.4 1.6L9 20.5z" fill="#fff" stroke="#0B1A22" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="sm-badge">MODE ÉCRAN</span>
+          <div class="sm-chip" id="smChip"></div>
+        </div>
+      </div>
+      <div>
+        <div class="sm-modes" id="smModes" role="group" aria-label="Gestes du mode Écran"></div>
+        <p class="sm-note">Aussi : deux pincements rapides font un double-clic. Les clics traversent votre image, elle ne gêne donc pas.<span class="exp">Expérimental</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GESTOS -->
+<style>
+.gest{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse 70% 60% at 85% 20%,rgba(34,211,238,.28),transparent 60%),linear-gradient(160deg,#2A2A86 0%,#18306E 45%,#0C2734 100%)}
+.gest .g-list button,.gest-top p{color:#B9C6E6}.gest .g-canvas{background:radial-gradient(ellipse at 50% 42%,#1D3E66,#0A1A33 72%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 80px -30px rgba(0,0,0,.5)}.gest .g-info small{color:#9FB2DA}
+.gest-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.gest h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:9em}
+.gest-top p{max-width:430px;color:var(--mute)}
+.gest-top p b{color:var(--bone);font-weight:500}
+.g-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,72px);margin-top:clamp(48px,6vw,80px);align-items:start}
+.g-list{border-top:1px solid var(--line)}
+.g-list button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:20px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--mute);font:500 clamp(24px,2.3vw,32px)/1.1 var(--serif);text-align:left;cursor:pointer;transition:color .25s ease,padding .45s var(--out)}
+.g-list button small{font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.g-list button:hover{color:var(--bone)}
+.g-list button[aria-pressed="true"]{color:var(--bone);padding-left:18px}
+.g-list button[aria-pressed="true"] small{color:var(--ver)}
+.g-stage{position:sticky;top:110px}
+.g-canvas{position:relative;aspect-ratio:5/4;border-radius:20px;background:radial-gradient(ellipse at 50% 42%,#123040,var(--ink) 72%);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.g-canvas canvas{width:100%;height:100%;display:block}
+.g-info{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;transition:opacity .25s ease,filter .25s ease,transform .35s var(--out)}
+.g-info.out{opacity:0;filter:blur(6px);transform:translateY(6px)}
+.g-info small{display:block;font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.g-info p{color:var(--bone)}
+.g-note{margin-top:clamp(40px,5vw,64px);color:var(--mute);max-width:64ch;font-size:16px}
+@media (max-width:900px){.g-grid{grid-template-columns:1fr}.g-stage{position:static}.g-info{grid-template-columns:1fr}}
+</style>
+<section class="gest" id="gestos">
+  <div class="wrap">
+    <div class="gest-top">
+      <h2 class="mask">Choisissez un geste et voyez ce qu'il fait.</h2>
+      <p class="fadeup">Il en existe trois sortes : <b>les poses</b> (une forme de la main), <b>les séquences</b> (deux poses à la suite) et <b>les mouvements</b> (balayer la main).</p>
+    </div>
+    <div class="g-grid">
+      <div class="g-list" id="gList" role="group" aria-label="Gestes"></div>
+      <div class="g-stage">
+        <div class="g-canvas"><canvas id="gCanvas" role="img" aria-label="Squelette de la main faisant le geste choisi"></canvas></div>
+        <div class="g-info" id="gInfo"><div><small>Comment le faire</small><p id="gHow"></p></div><div><small>Ce qu'il fait</small><p id="gDoes"></p></div></div>
+      </div>
+    </div>
+    <p class="g-note fadeup">Les gestes sont désactivés par défaut (sauf paume ↔ poing) pour que rien ne se déclenche sans le vouloir. Vous décidez lesquels activer, avec quelle main, leur sensibilité et combien de temps les maintenir.</p>
+  </div>
+</section>
+
+<!-- CÓMO FUNCIONA: tres frases -->
+<style>
+.how{padding:clamp(120px,16vw,200px) 0 clamp(80px,10vw,140px)}
+.how h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:12em}
+.how h2 i{color:var(--ver)}
+.how-lead{margin-top:28px;max-width:560px;color:var(--mute);font-size:19px}
+.flow{margin-top:clamp(64px,8vw,110px);border-top:1px solid var(--line)}
+.flow-row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:baseline;padding:clamp(28px,3.4vw,44px) 0;border-bottom:1px solid var(--line)}
+.flow-row h3{font:600 clamp(28px,3vw,42px)/1.05 var(--serif);letter-spacing:-.015em}
+.flow-row p{color:var(--mute);font-size:18px;max-width:52ch}
+.flow-row p b{color:var(--bone);font-weight:500}
+kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
+@media (max-width:760px){.flow-row{grid-template-columns:1fr}}
+</style>
+<section class="how aura" id="como">
+  <div class="wrap">
+    <h2 class="mask">Aussi simple que de <i>dire bonjour.</i></h2>
+    <p class="how-lead fadeup">Nul besoin de s'y connaître en informatique. Vous l'activez, vous faites un geste devant la caméra et votre ordinateur obéit.</p>
+    <div class="flow">
+      <div class="flow-row rise"><h3>Activez-le.</h3><p>Appuyez sur <kbd>Ctrl + Alt + G</kbd> ou le bouton Activer. C'est seulement alors que la caméra s'allume. Le reste du temps, il se repose près de l'horloge sans rien consommer.</p></div>
+      <div class="flow-row rise"><h3>Faites un geste.</h3><p>Une intelligence artificielle de Google (MediaPipe) repère <b>21 points sur votre main</b>, les mêmes que vous verrez briller plus bas, et comprend quelle forme vous faites.</p></div>
+      <div class="flow-row rise"><h3>Il se passe quelque chose.</h3><p>Chaque geste lance l'action que vous choisissez : cacher les fenêtres, mettre la musique en pause, faire une capture, ouvrir un site… et une notification confirme que c'est fait.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 PUNTOS: la mano 3D -->
+<style>
+.pts{position:relative;height:100vh;min-height:680px;overflow:hidden;background:radial-gradient(ellipse 45% 60% at 70% 50%,rgba(34,211,238,.2),transparent 70%),radial-gradient(ellipse 40% 50% at 10% 90%,rgba(99,102,241,.25),transparent 70%)}
+#hand3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pts .wrap{position:relative;height:100%;display:flex;align-items:center;pointer-events:none}
+.pts-txt{max-width:460px}
+.pts h2{font:600 clamp(40px,4.8vw,72px)/1 var(--sans);letter-spacing:-.04em}
+.pts h2 i{color:var(--ver)}
+.pts p{margin-top:24px;color:var(--mute);font-size:18px}
+.readout{margin-top:32px;font:400 12px/1.9 var(--mono);color:var(--mute);letter-spacing:.04em}
+.readout b{color:var(--ver);font-weight:500}
+@media (max-width:880px){.pts .wrap{align-items:flex-end;padding-bottom:64px}}
+</style>
+<section class="pts" id="puntos">
+  <canvas id="hand3d" aria-hidden="true"></canvas>
+  <div class="wrap"><div class="pts-txt">
+    <h2 class="mask">Voyez <i>21 points</i> de votre main.</h2>
+    <p class="fadeup">Environ 30 fois par seconde, le programme situe chaque articulation de vos doigts et compare leur forme à vos gestes. C'est ainsi qu'il sait si vous avez ouvert la main, fermé le poing ou fait un V.</p>
+    <div class="readout fadeup" aria-hidden="true">MAIN DROITE · <b id="roConf">97%</b><br>21 POINTS · <span id="roPose">PAUME</span><br><span id="roFps">60</span> FPS · TOUT EN LOCAL</div>
+  </div></div>
+</section>
+
+<!-- PRUÉBALO CON TU CÁMARA -->
+<style>
+.try{padding:clamp(120px,14vw,190px) 0}
+.try h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:13em}
+.try h2 i{color:var(--ver)}
+.try-lead{margin-top:28px;max-width:560px;color:var(--mute);font-size:19px}
+.try-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:clamp(48px,6vw,80px);align-items:start}
+.cam{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:#051820;box-shadow:0 0 0 1px var(--line),0 40px 100px -40px rgba(34,211,238,.25)}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+.cam video{object-fit:cover;opacity:.45;filter:grayscale(1) contrast(1.1)}
+.cam .corner{position:absolute;width:22px;height:22px;border-color:rgba(234,246,250,.5);border-style:solid;border-width:0}
+.c1{top:18px;left:18px;border-top-width:1px!important;border-left-width:1px!important}.c2{top:18px;right:18px;border-top-width:1px!important;border-right-width:1px!important}.c3{bottom:18px;left:18px;border-bottom-width:1px!important;border-left-width:1px!important}.c4{bottom:18px;right:18px;border-bottom-width:1px!important;border-right-width:1px!important}
+.idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px;text-align:center;transition:opacity .5s var(--out),filter .5s var(--out)}
+.idle.gone{opacity:0;filter:blur(8px);pointer-events:none}
+.idle p{max-width:360px;color:var(--mute);font-size:15px}
+.hud{position:absolute;left:24px;bottom:22px;font:400 12px/1.8 var(--mono);color:var(--bone);display:none}
+.hud b{color:var(--ver);font-weight:500}
+.side{display:flex;flex-direction:column}
+.read{padding:22px 0;border-bottom:1px solid var(--line)}
+.read:first-child{border-top:1px solid var(--line)}
+.read small{display:block;font:400 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.read .v{font:600 clamp(32px,3.2vw,46px)/1.05 var(--serif);margin-top:6px;min-height:1.05em}
+.read .v.ver{color:var(--ver)}
+.bar{height:2px;background:var(--line);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ver);transition:width .3s var(--out)}
+.side .note{margin-top:22px;color:var(--mute);font-size:15px}
+.msg{display:none;margin-top:18px;padding:16px 18px;border-radius:14px;background:var(--ink2);box-shadow:0 0 0 1px var(--line);font-size:14px;color:var(--bone)}
+@media (max-width:900px){.try-grid{grid-template-columns:1fr}}
+</style>
+<section class="try aura flip" id="prueba">
+  <div class="wrap">
+    <h2 class="mask">Allumez votre caméra et voyez votre main <i>telle que la voit</i> le programme.</h2>
+    <p class="try-lead fadeup">C'est la même reconnaissance que celle de l'application. Tout se passe dans votre navigateur : l'image n'est envoyée nulle part.</p>
+    <div class="try-grid">
+      <div class="cam rise" id="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="camCanvas" aria-hidden="true"></canvas>
+        <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+        <div class="hud" id="hud"><b>● EN DIRECT</b> · <span id="hudHand">PAS DE MAIN</span> · <span id="hudFps">—</span> FPS</div>
+        <div class="idle" id="idle">
+          <button class="btn btn-ver" id="camBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>Allumer la caméra</span></button>
+          <p>Montrez-lui votre main. Essayez de l'ouvrir, de fermer le poing, de lever le pouce ou de faire le V de la victoire.</p>
+        </div>
+      </div>
+      <div class="side rise">
+        <div class="read"><small>Geste détecté</small><div class="v ver" id="gLive">—</div><div class="bar"><i id="gConf"></i></div></div>
+        <div class="read"><small>Doigts levés</small><div class="v" id="gFingers">—</div></div>
+        <div class="read"><small>Confiance</small><div class="v" id="gConfT">—</div></div>
+        <p class="note">Seules les images en mémoire servent à dessiner le squelette. Quand vous fermez la page, la caméra s'éteint.</p>
+        <button class="btn btn-line" id="camStop" type="button" style="display:none;margin-top:18px;align-self:flex-start">Éteindre la caméra</button>
+        <div class="msg" id="camMsg" role="status"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CREA TUS GESTOS (sección clara) -->
+<style>
+.light{background:var(--bone);color:var(--ink)}
+.light ::selection{background:var(--ink);color:var(--bone)}
+.make{padding:clamp(110px,13vw,180px) 0}
+.make h2{font:600 clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em;max-width:12em}
+.make h2 i{color:var(--ver-d)}
+.make-lead{margin-top:28px;max-width:560px;color:var(--mute-l);font-size:19px}
+.track{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(64px,8vw,110px);padding-top:44px}
+.track-line{position:absolute;top:0;left:0;right:0;height:1px;background:rgba(7,28,38,.14)}
+.track-line i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.stage-i{position:relative}
+.stage-i::before{content:"";position:absolute;top:-50px;left:0;width:11px;height:11px;border-radius:50%;background:var(--bone);box-shadow:0 0 0 1px var(--ink);transition:background-color .4s ease,box-shadow .4s ease}
+.stage-i.on::before{background:var(--ver);box-shadow:0 0 0 1px var(--ver),0 0 0 6px rgba(34,211,238,.18)}
+.stage-i h3{font:600 clamp(30px,2.8vw,40px)/1.05 var(--serif)}
+.stage-i p{margin-top:12px;color:var(--mute-l);font-size:16px}
+@media (max-width:900px){.track{grid-template-columns:1fr 1fr;row-gap:64px}.track-line{display:none}.stage-i::before{top:-26px}}
+</style>
+<section class="make light">
+  <div class="wrap">
+    <h2 class="mask">Vous inventez un geste ? Apprenez-le en <i>30 secondes.</i></h2>
+    <p class="make-lead fadeup">Un assistant vous guide en quatre étapes. Vous l'enregistrez cinq fois avec la caméra et le programme apprend à le reconnaître.</p>
+    <div class="track" id="track">
+      <div class="track-line"><i id="trackLine"></i></div>
+      <div class="stage-i"><h3>Détails</h3><p>Donnez-lui un nom et choisissez s'il s'agit d'une pose, d'un mouvement (par exemple, dessiner un cercle) ou d'une séquence de deux poses.</p></div>
+      <div class="stage-i"><h3>Enregistrer</h3><p>Faites le geste 5 fois après un compte à rebours. Chaque échantillon apparaît en miniature ; s'il semble bizarre, il est marqué en rouge.</p></div>
+      <div class="stage-i"><h3>Tester</h3><p>Faites-le en direct et voyez à quel point il est proche. La sensibilité idéale s'ajuste toute seule et vous prévient en cas de conflit avec un autre geste.</p></div>
+      <div class="stage-i"><h3>Action</h3><p>Choisissez ce qu'il fait : n'importe quelle combinaison de touches, ouvrir un programme, taper un texte… et enregistrez-le.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LA APP POR DENTRO -->
+<section class="app aura" id="app">
+  <div class="wrap">
+    <p class="eyebrow fadeup">L'application</p>
+    <h2 class="sec-h mask">Une application qu'on a plaisir à <i>ouvrir.</i></h2>
+    <p class="sec-lead fadeup">Fenêtre en verre, claire ou sombre, à votre couleur. Touchez le menu et parcourez les pages : c'est une reproduction de la vraie interface.</p>
+    <div class="ap-stage rise">
+      <div class="ap-win" id="apWin" role="group" aria-label="Reproduction de l&#x27;interface de control-gestos">
+        <div class="ap-bar"><span class="ap-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>control-gestos</span></div>
+        <div class="ap-body">
+          <div class="ap-menu" role="tablist" aria-label="Pages de l&#x27;application" aria-orientation="vertical">
+            <button role="tab" aria-selected="true" data-p="inicio"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+            <button role="tab" aria-selected="false" data-p="gestos"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Gestes</button>
+            <button role="tab" aria-selected="false" data-p="crear"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Créer un geste</button>
+            <button role="tab" aria-selected="false" data-p="acciones"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Actions</button>
+            <button role="tab" aria-selected="false" data-p="pantalla"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>Mode Écran</button>
+            <button role="tab" aria-selected="false" data-p="apariencia"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/></svg>Apparence</button>
+            <button role="tab" aria-selected="false" data-p="ajustes"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Réglages</button>
+            <button class="ap-exit" tabindex="-1" aria-hidden="true">⏻ Quitter le programme</button>
+          </div>
+          <div class="ap-pages">
+
+            <section class="ap-page on" id="ap-inicio" role="tabpanel">
+              <h3 class="ap-h">Accueil</h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>État</h4>
+                  <div class="ap-big"><span class="ap-dot" id="apDot"></span><span id="apEstado">Inactif</span></div>
+                  <p class="ap-sec" style="margin:8px 0 16px">Raccourci global : Ctrl + Alt + G</p>
+                  <button class="ap-btn pr" id="apAct">Activer</button>
+                </div>
+                <div class="ap-card">
+                  <h4>Geste détecté</h4>
+                  <div class="ap-big" id="apGesto">—</div>
+                  <p class="ap-sec" id="apInfo" style="margin-top:8px">Pas de main<br>Confiance : —<br>Doigts levés : —</p>
+                </div>
+                <div class="ap-card ap-camrow">
+                  <div class="ap-cam" aria-hidden="true"><svg id="apSk" viewBox="0 0 200 200"></svg><small id="apCamTxt">CAMÉRA ÉTEINTE</small></div>
+                  <div><h4>Gestes actifs</h4><p class="ap-sec" style="margin:0 0 14px">Paume → Poing, Pouce levé et Victoire sont activés. Les autres attendent que vous les activiez.</p><button class="ap-btn" data-go="gestos">Gérer les gestes</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-gestos" role="tabpanel">
+              <h3 class="ap-h">Gestes <span style="display:flex;gap:8px"><button class="ap-btn">Importer…</button><button class="ap-btn">Exporter…</button></span></h3>
+              <div class="ap-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+                <ul class="ap-list" id="apGList">
+                  <li class="sel" data-i="0"><b>Paume → Poing</b><span class="k">séquence</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Paume vers poing"></button></li>
+                  <li data-i="1"><b>Poing → Paume</b><span class="k">séquence</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Poing vers paume"></button></li>
+                  <li data-i="2"><b>Pouce levé</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Pouce levé"></button></li>
+                  <li data-i="3"><b>Victoire</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Victoire"></button></li>
+                  <li data-i="4"><b>OK</b><span class="k">pose</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="OK"></button></li>
+                  <li data-i="5"><b>Balayer vers la droite</b><span class="k">mouvement</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Balayer"></button></li>
+                </ul>
+                <div class="ap-card">
+                  <div class="ap-big" id="apGName" style="font-size:26px">Paume → Poing</div>
+                  <p class="ap-sec" id="apGHow" style="margin:6px 0 10px">Montrez la main ouverte et refermez-la en poing.</p>
+                  <div class="ap-sec">Nom</div><div class="ap-field"><span id="apGName2">Paume → Poing</span></div>
+                  <div class="ap-sec" style="margin-top:10px">Action</div><div class="ap-field"><span id="apGAct">Réduire toutes les fenêtres</span><span class="ap-sec">▾</span></div>
+                  <div class="ap-sec" style="margin-top:10px">Durée de maintien</div><div class="ap-range"><i style="width:34%"></i></div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><button class="ap-btn pr">Essayer l'action maintenant</button><button class="ap-btn">Réenregistrer</button><button class="ap-btn">Dupliquer</button><button class="ap-btn dg">Supprimer</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-crear" role="tabpanel">
+              <h3 class="ap-h">Créer un geste</h3>
+              <div class="ap-steps"><span>1 Détails</span><span class="on">2 Enregistrer</span><span>3 Tester</span><span>4 Action</span></div>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Première pose</h4>
+                  <div class="ap-cam" aria-hidden="true"><svg id="apSk2" viewBox="0 0 200 200"></svg><small>MAIN DÉTECTÉE · 21 POINTS</small></div>
+                </div>
+                <div class="ap-card">
+                  <h4>Échantillons enregistrés : 3 sur 5</h4>
+                  <div class="ap-samples" aria-hidden="true"><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i><svg viewBox="0 0 200 200" class="mini"></svg></i><i class="no"></i><i class="no"></i></div>
+                  <p class="ap-sec">Faites le geste après le compte à rebours. Si un échantillon semble bizarre, il est marqué en rouge et vous pouvez le refaire.</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="ap-btn pr">Enregistrer les 5 d'affilée</button><button class="ap-btn">Enregistrer un échantillon</button><button class="ap-btn dg">Tout supprimer</button></div>
+                  <p class="ap-sec" style="margin-top:14px">Tant que vous êtes sur cette page, aucune action n'est exécutée.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-acciones" role="tabpanel">
+              <h3 class="ap-h">Actions <button class="ap-btn pr">＋ Nouvelle action</button></h3>
+              <div class="ap-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)">
+                <div class="ap-card">
+                  <h4>Idées pour commencer</h4>
+                  <div class="ap-chips" style="margin-top:0"><button>＋ Mode musique</button><button>＋ Copier-coller dans une autre fenêtre</button><button>＋ Organiser deux fenêtres</button></div>
+                  <p class="ap-sec" style="margin-top:14px">Créez des actions en plusieurs étapes et associez-les à un geste dans « Gestes ».</p>
+                </div>
+                <div class="ap-card">
+                  <h4>Mode musique</h4>
+                  <p class="ap-sec" style="margin:0 0 10px">Étapes (exécutées dans cet ordre)</p>
+                  <ol class="ap-seq"><li><b>Ouvrir un site web</b><span>open.spotify.com</span></li><li><b>Attendre</b><span>4 s</span></li><li><b>Lecture / pause</b></li></ol>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="ap-btn">＋ Étape</button><button class="ap-btn">＋ Attente</button><button class="ap-btn pr">▶ Essayer maintenant</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-pantalla" role="tabpanel">
+              <h3 class="ap-h">Mode Écran <span class="tag wip" style="margin:0">Expérimental</span></h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Ce que fait chaque geste</h4>
+                  <ul class="ap-list">
+                    <li><b>Pincement</b><span class="k">clic / glisser</span></li>
+                    <li><b>Pouce + majeur</b><span class="k">clic droit</span></li>
+                    <li><b>Index et majeur</b><span class="k">défilement</span></li>
+                    <li><b>Poing</b><span class="k">pause</span></li>
+                  </ul>
+                </div>
+                <div class="ap-card">
+                  <h4>Options</h4>
+                  <div class="ap-row"><span>Dessiner le squelette de la main</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Dessiner le squelette de la main"></button></div><div class="ap-row"><span>Pouce + majeur = clic droit</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Pouce + majeur = clic droit"></button></div><div class="ap-row"><span>Index et majeur tendus = défilement</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Index et majeur tendus = défilement"></button></div>
+                  <div class="ap-sec" style="margin-top:12px">Marge du bord</div><div class="ap-range"><i style="width:45%"></i></div>
+                  <p class="ap-sec">Plus de marge = vous atteignez les coins en bougeant moins la main.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-apariencia" role="tabpanel">
+              <h3 class="ap-h">Apparence</h3>
+              <div class="ap-grid">
+                <div class="ap-card">
+                  <h4>Thème</h4>
+                  <div class="ap-seg" id="apTema"><button aria-pressed="true" data-t="claro">Clair</button><button aria-pressed="false" data-t="oscuro">Sombre</button></div>
+                  <h4 style="margin-top:18px">Couleur</h4>
+                  <div class="ap-sw-colors" id="apCols"></div>
+                  <p class="ap-sec" style="margin-top:14px">Liquid Glass laisse voir, en flou, ce qui se trouve derrière la fenêtre. Essayez les couleurs : la reproduction change en direct.</p>
+                </div>
+                <div class="ap-card">
+                  <h4>Ce qui s'affiche</h4>
+                  <div class="ap-row"><span>Afficher l'image de la caméra sur l'Accueil</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Afficher l&#x27;image de la caméra sur l&#x27;Accueil"></button></div><div class="ap-row"><span>Dessiner le squelette de la main (points et lignes)</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Dessiner le squelette de la main (points et lignes)"></button></div><div class="ap-row"><span>Afficher la vue flottante</span><button class="ap-sw" role="switch" aria-checked="true" aria-label="Afficher la vue flottante"></button></div><div class="ap-row"><span>Afficher la notification</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Afficher la notification"></button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ap-page" id="ap-ajustes" role="tabpanel">
+              <h3 class="ap-h">Réglages</h3>
+              <div class="ap-grid">
+                <div class="ap-card"><h4>Caméra</h4><div class="ap-field"><span>Webcam intégrée</span><span class="ap-sec">▾</span></div><div style="margin-top:12px"><button class="ap-btn">Chercher des caméras</button></div><p class="ap-sec" style="margin-top:12px">Plus de fps = gestes plus rapides et plus de processeur utilisé.</p></div>
+                <div class="ap-card"><h4>Système</h4><div class="ap-row"><span>Démarrer avec Windows</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Démarrer avec Windows"></button></div><div class="ap-row"><span>Démarrer réduit dans la zone de notification</span><button class="ap-sw" role="switch" aria-checked="false" aria-label="Démarrer réduit dans la zone de notification"></button></div><div style="margin-top:12px"><button class="ap-btn">Créer des raccourcis</button></div></div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="ap-note">Reproduction réalisée pour ce site à partir de la vraie interface. Les textes et les options sont ceux de l'application.</p>
+  </div>
+</section>
+
+<!-- EJEMPLOS DE USO (sección clara) -->
+<section class="ex light" id="ejemplos">
+  <div class="wrap">
+    <p class="eyebrow fadeup">Exemples</p>
+    <h2 class="sec-h mask">Un geste, <i>une action.</i> Aussi simple que ça.</h2>
+    <p class="sec-lead fadeup">Quelques idées de ce que vous pouvez configurer. Vous associez chaque geste à ce dont vous avez besoin.</p>
+    <div class="ex-grid">
+      <article class="ex-c rise"><span class="ex-n">01</span><h3>En cuisinant</h3><p>Vous avez les mains pleines de farine. Sans rien toucher, vous montez le volume ou passez à la chanson suivante.</p><div class="ex-flow"><div><em>Pose</em><b>Pouce levé</b><b>Monter le volume</b></div><div><em>Pose</em><b>Victoire</b><b>Chanson suivante</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">02</span><h3>En présentation</h3><p>Vous changez d'onglet ou de page d'un geste, debout et à distance, sans vous approcher du clavier.</p><div class="ex-flow"><div><em>Mouv.</em><b>Balayer vers la droite</b><b>Onglet suivant</b></div><div><em>Pose</em><b>OK</b><b>Page suivante</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">03</span><h3>En cours ou en visioconférence</h3><p>Quelqu'un entre ou quelque chose apparaît que vous ne voulez pas montrer : un seul geste dégage le bureau.</p><div class="ex-flow"><div><em>Séq.</em><b>Paume → Poing</b><b>Réduire toutes les fenêtres</b></div><div><em>Séq.</em><b>Poing → Paume</b><b>Restaurer les fenêtres</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">04</span><h3>Au travail</h3><p>Captures d'écran, raccourcis et textes que vous répétez cent fois par jour, transformés en un geste bien à vous.</p><div class="ex-flow"><div><em>Pose</em><b>OK</b><b>Capture d'écran</b></div><div><em>Perso</em><b>Votre geste</b><b>Taper un texte</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">05</span><h3>Un « mode » en un geste</h3><p>Enchaînez les étapes : ouvrir Spotify, attendre quatre secondes et appuyer sur lecture. Le tout d'un seul geste.</p><div class="ex-flow"><div><em>Geste</em><b>Celui que vous choisissez</b><b>Mode musique</b></div><div><em>Étapes</em><b>3 étapes</b><b>Site → attente → lecture</b></div></div></article>
+      <article class="ex-c rise"><span class="ex-n">06</span><h3>Depuis le canapé</h3><p>Le mode Écran transforme votre main en souris : vous bougez, pincez pour cliquer et faites défiler avec deux doigts.</p><div class="ex-flow"><div><em>Raccourci</em><b>Ctrl + Alt + M</b><b>Mode Écran</b></div><div><em>Geste</em><b>Pincement</b><b>Clic ou glisser</b></div></div></article>
+    </div>
+    <p class="ex-note fadeup">Ce sont des exemples de configuration : les gestes sont désactivés par défaut (sauf Paume ↔ Poing) et c'est vous qui décidez lesquels activer et ce que fait chacun.</p>
+  </div>
+</section>
+
+<!-- TODO LO QUE TRAE -->
+<style>
+.more{padding:0 0 clamp(110px,13vw,180px)}
+.more h2{font:600 clamp(40px,4.6vw,68px)/1 var(--serif);letter-spacing:-.035em}
+.more-cols{columns:2 420px;column-gap:clamp(32px,6vw,96px);margin-top:clamp(48px,6vw,72px)}
+.more-cols div{break-inside:avoid;padding:26px 0;border-top:1px solid var(--line)}
+.more-cols b{display:block;font-weight:500;font-size:18px}
+.more-cols b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ver);margin:0 12px 2px 0}
+.more-cols p{margin-top:6px;color:var(--mute);font-size:16px;padding-left:19px}
+.acts{margin-top:clamp(56px,7vw,90px);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.acts-in{display:flex;width:max-content;animation:acts 60s linear infinite}
+.acts-in span{font:500 clamp(32px,3.4vw,48px) var(--serif);color:var(--mute);padding-right:.9em;white-space:nowrap}
+.acts-in span::after{content:"·";color:var(--ver);padding-left:.9em}
+@keyframes acts{to{transform:translateX(-50%)}}
+</style>
+<section class="more aura flip">
+  <div class="wrap">
+    <h2 class="mask">Pensé pour un usage quotidien.</h2>
+    <div class="more-cols">
+      <div class="rise"><b>Plus de 50 actions</b><p>Fenêtres, musique, volume, navigateur, souris, captures, Windows… regroupées et avec recherche.</p></div>
+      <div class="rise"><b>Actions en plusieurs étapes</b><p>Enchaînez les choses : « Mode musique » ouvre Spotify, attend 4 secondes et appuie sur lecture.</p></div>
+      <div class="rise"><b>Des raccourcis à votre goût</b><p>Activer, quitter ou le mode Écran avec la combinaison de touches que vous préférez.</p></div>
+      <div class="rise"><b>Design Liquid Glass</b><p>Fenêtre en verre inspirée d'iOS, avec thèmes clair et sombre et votre couleur préférée.</p></div>
+      <div class="rise"><b>À l'abri des mauvaises surprises</b><p>Les actions sensibles (fermer, verrouiller, commandes) demandent de maintenir le geste une seconde de plus.</p></div>
+      <div class="rise"><b>Emportez vos gestes</b><p>Exportez vos gestes dans un fichier et importez-les sur un autre ordinateur en un instant.</p></div>
+    </div>
+  </div>
+  <div class="acts" aria-hidden="true"><div class="acts-in" id="acts"></div></div>
+</section>
+
+<!-- CATÁLOGO DE ACCIONES -->
+<section class="cat" id="acciones">
+  <div class="wrap">
+    <div class="cat-top">
+      <div>
+        <p class="eyebrow fadeup">Actions</p>
+        <h2 class="sec-h mask">Plus de <i>50 choses</i> que votre main peut faire.</h2>
+      </div>
+    </div>
+    <div class="cat-tabs fadeup" role="tablist" aria-label="Groupes d&#x27;actions" id="catTabs"></div>
+    <div class="cat-list" id="catList" role="tabpanel" aria-live="polite"></div>
+    <p class="cat-foot fadeup">Il manque quelque chose ? Créez votre propre <b>action</b> en plusieurs étapes : appuyez sur des touches, ouvrez des programmes ou des sites, tapez du texte, exécutez une commande et attendez entre deux étapes.</p>
+  </div>
+</section>
+
+<!-- PRIVACIDAD (sección clara, frase que se enciende al bajar) -->
+<style>
+.priv{padding:clamp(120px,15vw,210px) 0}
+.priv-say{font:600 clamp(34px,4.4vw,64px)/1.06 var(--serif);letter-spacing:-.035em;max-width:15em}
+.priv-say .w{transition:color .2s linear}
+.priv-say .w.dim{color:rgba(7,28,38,.16)}
+.priv-say .hl{color:var(--ver-d)}
+.priv-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px);margin-top:clamp(64px,8vw,110px);border-top:1px solid rgba(7,28,38,.14);padding-top:32px}
+.priv-facts b{display:block;font:600 28px/1.1 var(--serif)}
+.priv-facts p{margin-top:10px;color:var(--mute-l);font-size:16px}
+@media (max-width:820px){.priv-facts{grid-template-columns:1fr}}
+</style>
+<section class="priv light" id="privacidad">
+  <div class="wrap">
+    <p class="priv-say" id="privSay">Votre caméra ne quitte jamais votre ordinateur. Aucune photo n'est enregistrée et rien ne transite par Internet. Si vous ne l'activez pas, la caméra <span class="hl">ne s'allume même pas.</span></p>
+    <div class="priv-facts">
+      <div class="rise"><b>Tout en local</b><p>L'image est traitée sur votre PC, en mémoire. Rien n'est envoyé sur Internet.</p></div>
+      <div class="rise"><b>Aucune photo enregistrée</b><p>De vos gestes, seules les coordonnées des points de la main sont conservées.</p></div>
+      <div class="rise"><b>Caméra éteinte</b><p>Si vous ne l'activez pas, la caméra reste libre (voyant éteint) et n'utilise presque pas de processeur.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- REQUISITOS · HOJA DE RUTA · FAQ -->
+<section class="faq aura flip" id="faq">
+  <div class="wrap">
+    <p class="eyebrow fadeup">Avant de commencer</p>
+    <h2 class="sec-h mask">Tout ce que vous <i>voudrez savoir.</i></h2>
+    <div class="faq-grid">
+      <div>
+        <div class="panel rise">
+          <h3>Configuration requise</h3>
+          <ul class="req">
+            <li><span>Système</span><span>Windows 10 ou 11</span></li>
+            <li><span>Caméra</span><span>N'importe quelle webcam</span></li>
+            <li><span>Depuis le code</span><span>Python 3.12</span></li>
+            <li><span>Internet</span><span>Seulement pour télécharger le modèle la première fois</span></li>
+          </ul>
+        </div>
+        <div class="panel rise">
+          <span class="tag ok">Disponible</span>
+          <h3>Ce que vous avez déjà</h3>
+          <ul class="road">
+            <li>Gestes de pose, de séquence et de mouvement</li>
+            <li>Vos propres gestes avec un assistant en quatre étapes</li>
+            <li>Actions en plusieurs étapes et plus de 50 actions</li>
+            <li>Mode Écran (expérimental) et thème Liquid Glass</li>
+          </ul>
+        </div>
+        <div class="panel rise">
+          <span class="tag wip">En développement</span>
+          <h3>Ce qui arrive</h3>
+          <ul class="road next">
+            <li>Installateur Windows en un clic</li>
+            <li>Mode Écran sur plusieurs écrans</li>
+            <li>Squelette de la main avec styles et couleurs</li>
+            <li>Pincement calibré sur votre main</li>
+          </ul>
+        </div>
+      </div>
+      <div class="faq-l">
+      <details class="rise"><summary>C'est gratuit ?</summary><p>Oui. control-gestos est gratuit et open source : vous pouvez lire tout le code sur GitHub.</p></details>
+      <details class="rise"><summary>Mon image est-elle envoyée quelque part ?</summary><p>Non. L'image de la caméra est traitée sur votre PC, en mémoire. Aucune photo ni vidéo n'est enregistrée et rien ne transite par Internet. Pour vos propres gestes, seules les coordonnées des points de la main sont conservées.</p></details>
+      <details class="rise"><summary>De quoi ai-je besoin pour l'utiliser ?</summary><p>D'un PC sous Windows 10 ou 11 et d'une webcam ; celle de votre portable convient. Si vous l'installez depuis le code, il faut aussi Python 3.12.</p></details>
+      <details class="rise"><summary>Est-ce que ça fonctionne sur Mac ou Linux ?</summary><p>Pas pour le moment : il est conçu pour Windows, car il utilise des fonctions du système pour contrôler les fenêtres, le son et la souris.</p></details>
+      <details class="rise"><summary>Et si je fais un geste sans le vouloir ?</summary><p>Presque tous les gestes sont désactivés par défaut : vous choisissez ceux que vous activez. De plus, chaque geste ne se déclenche que si vous le maintenez un instant, et les actions sensibles (fermer, verrouiller, exécuter des commandes) demandent de le maintenir un peu plus longtemps.</p></details>
+      <details class="rise"><summary>Puis-je créer mes propres gestes ?</summary><p>Oui. Un assistant en quatre étapes vous fait enregistrer le geste cinq fois avec la caméra. Il peut s'agir d'une pose, d'un mouvement ou d'une séquence de deux poses, et vous pouvez l'exporter dans un fichier pour l'emporter sur un autre ordinateur.</p></details>
+      <details class="rise"><summary>Que peut faire un geste ?</summary><p>Plus de 50 actions : contrôler les fenêtres, le volume et la musique, le navigateur, la souris, faire des captures d'écran, ouvrir des programmes ou des sites, taper un texte… Vous pouvez aussi enchaîner plusieurs étapes dans une action personnalisée.</p></details>
+      <details class="rise"><summary>Est-ce que ça consomme beaucoup de batterie ou de processeur ?</summary><p>Si vous ne l'activez pas, la caméra ne s'allume même pas et il n'utilise presque pas de processeur. Une fois actif, il tourne à environ 30 images par seconde ; dans les Réglages, vous pouvez changer les fps si votre ordinateur peine.</p></details>
+      <details class="rise"><summary>Qu'est-ce que le mode Écran ?</summary><p>Un mode expérimental (Ctrl + Alt + M) où votre main déplace le pointeur. Pincer, c'est cliquer ; le pouce et le majeur font un clic droit ; l'index et le majeur tendus font défiler ; et le poing met en pause.</p></details>
+      <details class="rise"><summary>Windows affiche « Windows a protégé votre PC ». Est-ce sûr ?</summary><p>L'installateur n'a pas encore de signature numérique, c'est pourquoi SmartScreen prévient pour tout nouveau programme non signé. Cliquez sur « Informations complémentaires » puis sur « Exécuter quand même ». Pour vérifier qu'il s'agit bien de l'original, comparez son empreinte SHA-256 avec celle affichée sur ce site.</p></details>
+      <details class="rise"><summary>La caméra ne s'allume pas ou ne détecte pas ma main</summary><p>Fermez les autres programmes qui utilisent la caméra (visioconférences, par exemple) et vérifiez dans Windows, sous Paramètres → Confidentialité → Caméra, que les applications de bureau peuvent l'utiliser. Si vous avez plusieurs caméras, choisissez la bonne dans les Réglages avec « Chercher des caméras ». Il fonctionne mieux avec une bonne lumière et votre main à environ 40-60 cm.</p></details>
+      <details class="rise"><summary>Comment le mettre à jour ou le désinstaller ?</summary><p>Pour mettre à jour, installez la nouvelle version par-dessus : vos réglages et vos gestes sont conservés. Pour le désinstaller, utilisez « Applications installées » de Windows. Vos données se trouvent dans le dossier control-gestos à l'intérieur de %APPDATA%.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALAR -->
+<style>
+.inst{padding:clamp(120px,14vw,190px) 0 clamp(80px,10vw,120px)}
+.inst h2{font:600 clamp(46px,6.4vw,96px)/1 var(--serif);letter-spacing:-.04em}
+.inst h2 i{color:var(--ver)}
+.inst-lead{margin-top:24px;color:var(--mute);font-size:19px}
+.inst-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,32px);margin-top:clamp(56px,7vw,90px)}
+.dl{position:relative;overflow:hidden;padding:clamp(32px,4vw,52px);border-radius:24px;background:var(--ver);color:var(--ink);display:flex;flex-direction:column}
+.dl h3{font:600 clamp(36px,3.6vw,52px)/1 var(--serif)}
+.dl p{margin-top:16px;color:#06303B;max-width:36ch}
+.dl .btn{margin-top:auto;align-self:flex-start;background:var(--ink);color:var(--bone)}
+.dl .btn:hover{box-shadow:0 18px 40px -14px rgba(7,28,38,.7)}
+.dl .spacer{height:40px}
+.dl small{display:block;margin-top:18px;font:400 12px var(--mono);letter-spacing:.04em;color:#06303B}
+.src{padding:clamp(32px,4vw,52px);border-radius:24px;background:var(--ink2);box-shadow:0 0 0 1px var(--line)}
+.src h3{font:600 clamp(30px,2.8vw,40px)/1.05 var(--serif)}
+.src-sub{margin-top:8px;color:var(--mute);font-size:15px}
+.code{position:relative;margin:24px 0 0;padding:22px;border-radius:14px;background:#04141B;box-shadow:0 0 0 1px var(--line);overflow-x:auto;font:400 13.5px/1.85 var(--mono);color:#D4ECF2}
+.code .c{color:#5F8290}
+.copy{position:absolute;right:12px;top:12px;padding:8px 14px;border-radius:999px;border:0;background:#173746;color:var(--bone);font:500 13px var(--sans);cursor:pointer;transition:background-color .2s ease,transform .16s var(--out)}
+.copy:hover{background:#1F4555}.copy:active{transform:scale(.96)}
+.src a{color:var(--ver)}
+@media (max-width:900px){.inst-grid{grid-template-columns:minmax(0,1fr)}}
+/* versión publicada (versiones.json) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dl-info{margin-top:22px;display:grid;gap:14px;color:#06303B;font-size:15px}
+.dl-info[hidden]{display:none}
+.dl-datos{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}
+.dl-datos div{display:flex;gap:8px;align-items:baseline}
+.dl-datos dt{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dl-datos dd{margin:0;font-weight:600;color:var(--ink)}
+.dl-sha{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 10px 10px 14px;border-radius:12px;background:rgba(7,28,38,.1)}
+.dl-sha span{font:500 11px var(--mono);letter-spacing:.08em}
+.dl-sha code{font:400 12px/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.dl-copiar{padding:7px 12px;border-radius:999px;border:0;background:var(--ink);color:var(--bone);font:500 12px var(--sans);cursor:pointer;transition:transform .16s var(--out)}
+.dl-copiar:active{transform:scale(.96)}
+.dl-info a{color:var(--ink);font-weight:500}
+.dl-det{border-top:1px solid rgba(7,28,38,.18);padding-top:12px}
+.dl-det summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dl-det summary::-webkit-details-marker{display:none}
+.dl-det summary::after{content:"+";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(7,28,38,.3);font:400 18px/1 var(--sans);transition:transform .3s var(--out)}
+.dl-det[open]>summary::after{transform:rotate(45deg)}
+.dl-det summary:focus-visible,.dl-sha button:focus-visible,.dl-info a:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.dl-notas{margin-top:10px;white-space:pre-line;max-height:22em;overflow:auto}
+.dl-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.dl-lista li{padding:12px 14px;border-radius:12px;background:rgba(7,28,38,.08)}
+.dl-lista .cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.dl-lista b{color:var(--ink);font-size:16px}
+.canal{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bone)}
+.canal.beta{background:#FDE68A;color:#3A2A05}
+.dl-lista .enl{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.dl-lista details{margin-top:6px}.dl-lista details summary{cursor:pointer;font-weight:500;color:var(--ink)}
+.dl-lista details p{margin-top:6px;white-space:pre-line}
+/* aviso de SmartScreen y comprobar la huella */
+.ss{margin-top:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);padding:clamp(28px,4vw,48px);border-radius:24px;background:var(--ink2);box-shadow:0 0 0 1px var(--line)}
+.ss h3{font:600 clamp(24px,2.2vw,32px)/1.1 var(--serif);letter-spacing:-.02em}
+.ss p{margin-top:12px;color:var(--mute);font-size:15.5px}
+.ss ol{margin:14px 0 0;padding-left:22px;color:var(--bone);display:grid;gap:6px}
+.ss b{color:var(--bone)}
+.ss .code{margin-top:14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:96px}
+@media (max-width:900px){.ss{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="inst aura" id="instalar">
+  <div class="wrap">
+    <h2 class="mask">Commencez à l'utiliser <i>dès aujourd'hui.</i></h2>
+    <p class="inst-lead fadeup">Il vous faut Windows 10 ou 11 et une webcam (celle du portable convient).</p>
+    <div class="inst-trust fadeup"><span>Gratuit</span><span>Open source</span><span>Sans inscription</span><span>Tout en local</span></div>
+    <div class="inst-steps">
+      <div class="rise"><b>01</b><h4>Installez</h4><p id="pasoInstala">Téléchargez l'installateur, ouvrez-le et suivez les étapes. Vous pouvez aussi l'installer depuis le code (ci-dessous).</p></div>
+      <div class="rise"><b>02</b><h4>Activez</h4><p>Appuyez sur Activer ou utilisez Ctrl + Alt + G. La caméra ne s'allume qu'à ce moment-là.</p></div>
+      <div class="rise"><b>03</b><h4>Faites votre geste</h4><p>Choisissez les gestes que vous voulez et ce que fait chacun. En une minute, vous contrôlez votre PC.</p></div>
+    </div>
+    <div class="inst-grid">
+      <div class="dl rise">
+        <h3>Installateur pour Windows</h3>
+        <p>Vous le téléchargez, vous l'ouvrez et c'est terminé. Il s'installe uniquement pour votre utilisateur, sans demander de droits d'administrateur, et crée un raccourci dans le menu Démarrer.</p>
+        <div class="spacer"></div>
+        <a class="btn" href="https://github.com/aaaleex/control-gestos/releases" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Télécharger pour Windows</span></a>
+        <small>WINDOWS 10 / 11 · WEBCAM · GRATUIT</small>
+        <noscript><p style="margin-top:14px">Toutes les versions publiées sont sur <a href="https://github.com/aaaleex/control-gestos/releases">github.com/aaaleex/control-gestos/releases</a>.</p></noscript>
+        <div class="dl-info" id="dlInfo" hidden>
+          <div id="dlActual">
+            <dl class="dl-datos"><div><dt>Taille</dt><dd id="dlTam"></dd></div><div><dt>Publié le</dt><dd id="dlFecha"></dd></div></dl>
+            <div class="dl-sha" style="margin-top:12px"><span>SHA-256</span><code id="dlSha"></code><button class="dl-copiar" type="button" data-copiar="dlSha" aria-label="Copier l&#x27;empreinte SHA-256">Copier</button></div>
+            <p style="margin-top:12px" id="dlPortableP">Vous préférez ne rien installer ? <a id="dlPortable" href="#">Version portable (ZIP)</a></p>
+            <details class="dl-det" style="margin-top:12px"><summary id="dlNotasT">Nouveautés de cette version</summary><p class="dl-notas" id="dlNotas"></p></details>
+          </div>
+          <p id="dlSoloBeta" hidden>Ceci est une version bêta : elle sert à l'essayer et peut contenir des erreurs. Quand une version stable existera, elle apparaîtra ici.</p>
+          <details class="dl-det" id="dlOtras"><summary>Autres versions</summary><ul class="dl-lista" id="dlLista"></ul></details>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" id="dlEstado"></p>
+      </div>
+      <div class="src rise">
+        <h3>Depuis le code</h3>
+        <p class="src-sub">Pour celles et ceux qui savent programmer.</p>
+<pre class="code" id="code"><button class="copy" id="copyBtn" type="button">Copier</button><span class="c"># 1. Télécharger le projet</span>
+git clone https://github.com/aaaleex/control-gestos.git
+cd control-gestos
+<span class="c"># 2. Environnement avec Python 3.12 et dépendances</span>
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+<span class="c"># 3. Ouvrir</span>
+iniciar.bat</pre>
+        <p class="src-sub" style="margin-top:16px">Les étapes complètes (y compris le téléchargement du modèle de gestes) se trouvent dans le <a href="https://github.com/aaaleex/control-gestos#instalación-paso-a-paso">README du dépôt</a>.</p>
+      </div>
+    </div>
+    <div class="ss rise" id="smartscreen">
+      <div>
+        <h3>Si Windows vous avertit à l'ouverture</h3>
+        <p>L'installateur n'a pas encore de <b>signature numérique</b>. C'est pourquoi Windows SmartScreen ne le reconnaît pas et peut afficher « Windows a protégé votre PC ». C'est normal pour un nouveau programme non signé :</p>
+        <ol>
+          <li>Appuyez sur <b>Informations complémentaires</b>.</li>
+          <li>Vérifiez que le fichier est <b>control-gestos-setup-…exe</b>.</li>
+          <li>Appuyez sur <b>Exécuter quand même</b>.</li>
+        </ol>
+        <p>Téléchargez-le toujours depuis ce site ou depuis GitHub : vous saurez ainsi qu'il s'agit de l'original.</p>
+      </div>
+      <div>
+        <h3>Vérifiez qu'il s'agit de l'original</h3>
+        <p>Ouvrez PowerShell dans le dossier des téléchargements et calculez l'empreinte SHA-256 du fichier. Elle doit correspondre à celle que vous voyez ci-dessus (et à celle de <b>SHA256SUMS.txt</b> de la version sur GitHub) :</p>
+<pre class="code" id="ssCmd"><button class="copy" type="button" data-copiar="ssCmdTxt" aria-label="Copier la commande PowerShell">Copier</button><span id="ssCmdTxt">Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-&lt;versión&gt;.exe" -Algorithm SHA256</span></pre>
+        <p>Si elle ne correspond pas, ne l'ouvrez pas et prévenez-moi à <a href="https://github.com/aaaleex/control-gestos/issues" style="color:var(--ver)">GitHub</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- APOYAR EL PROYECTO -->
+<style>
+.don-dlg{padding:0;border:0;background:none;color:var(--bone);width:min(940px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border-radius:28px}
+.don-dlg::backdrop{background:rgba(3,14,20,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.don-dlg[open]{animation:dlgIn .38s var(--out)}
+.don-dlg[open]::backdrop{animation:fadeIn .3s ease}
+.don-dlg.cerrando{animation:dlgOut .18s ease forwards}
+.don-dlg.cerrando::backdrop{animation:fadeOut .18s ease forwards}
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes dlgOut{to{opacity:0;transform:scale(.97)}}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+.don-x{position:absolute;top:16px;right:16px;z-index:2;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(7,28,38,.5);color:var(--bone);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:background-color .2s ease,transform .16s var(--out)}
+.don-x:hover{background:rgba(7,28,38,.8)}.don-x:active{transform:scale(.94)}
+.don-x:focus-visible{outline:2px solid var(--ver);outline-offset:2px}
+html.dlg-abierto{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.don-dlg[open],.don-dlg.cerrando,.don-dlg[open]::backdrop,.don-dlg.cerrando::backdrop{animation-duration:.01s}}
+.don-card{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(36px,5vw,72px);border-radius:28px;
+  background:radial-gradient(ellipse 60% 90% at 100% 0%,rgba(244,114,182,.35),transparent 60%),radial-gradient(ellipse 70% 90% at 0% 100%,rgba(34,211,238,.28),transparent 60%),linear-gradient(135deg,#2A2A86,#14305F 55%,#0C2734);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 50px 100px -40px rgba(99,102,241,.6)}
+.don-dlg h2{font:600 clamp(32px,3.8vw,52px)/1.02 var(--sans);letter-spacing:-.04em}
+.don-dlg h2 i{color:#F9A8D4}
+.don-lead{margin-top:22px;color:#C9D4EC;font-size:18px;max-width:48ch}
+.don-goes{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:#E3E9F7}
+.don-goes li{display:flex;gap:12px;align-items:baseline}.don-goes li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#F472B6;transform:translateY(-2px)}
+.don-act{display:flex;flex-direction:column;gap:14px;align-items:stretch;padding:clamp(24px,3vw,36px);border-radius:20px;background:rgba(7,28,38,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.don-heart{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:#F472B6;color:#3B0A24;margin-bottom:6px}
+.don-heart svg{width:26px;height:26px}
+.don-act b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.don-act p{color:#B9C6E6;font-size:15px}
+.btn-don{justify-content:center;background:#F472B6;color:#2A0718;font-weight:600}.btn-don:hover{box-shadow:0 18px 50px -12px rgba(244,114,182,.7)}
+.don-act .btn-line{justify-content:center}
+.don-act small{font:400 12px var(--mono);letter-spacing:.04em;color:#9FB2DA;text-align:center}
+@media (max-width:900px){.don-card{grid-template-columns:1fr}}
+</style>
+<dialog class="don-dlg" id="apoyar" aria-labelledby="donT" data-lenis-prevent>
+    <div class="don-card">
+      <button class="don-x" type="button" aria-label="Fermer" data-cerrar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div>
+        <h2 id="donT">Aidez control-gestos <i>à continuer de grandir.</i></h2>
+        <p class="don-lead">Le programme est gratuit et open source, et je le fais seul sur mon temps libre. S'il vous est utile, un petit don m'aide à y consacrer plus d'heures.</p>
+        <ul class="don-goes">
+          <li>Plus de gestes et une reconnaissance encore plus précise.</li>
+          <li>De nouvelles actions et les améliorations que les gens demandent.</li>
+          <li>Le garder gratuit et sans publicité dans l'application.</li>
+        </ul>
+      </div>
+      <div class="don-act">
+        <span class="don-heart"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+        <b>Offrez-moi un café</b>
+        <p>Vous choisissez le montant. Le paiement se fait en toute sécurité sur Ko-fi par carte ou PayPal, sans compte.</p>
+        <a class="btn btn-don" data-donar href="#apoyar" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Faire un don sur Ko-fi</a>
+        <a class="btn btn-line" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Ou laissez-lui une étoile sur GitHub</a>
+        <small>S'OUVRE SUR KO-FI · CHAQUE GESTE COMPTE · MERCI ♥</small>
+      </div>
+    </div>
+</dialog>
+
+<!-- VENTANA AL DESCARGAR -->
+<style>
+.dl-dlg{width:min(480px,calc(100vw - 32px))}
+.dl-card{position:relative;padding:clamp(28px,4vw,40px);border-radius:24px;color:var(--bone);
+  background:radial-gradient(ellipse 70% 60% at 100% 0%,rgba(244,114,182,.28),transparent 65%),radial-gradient(ellipse 70% 70% at 0% 100%,rgba(34,211,238,.22),transparent 65%),linear-gradient(150deg,#232A7A,#123058 60%,#0C2734);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 90px -30px rgba(99,102,241,.6)}
+.dl-card h2{font:600 clamp(26px,3vw,32px)/1.08 var(--sans);letter-spacing:-.035em;padding-right:36px}
+.dl-card h2 i{font-style:normal;color:#F9A8D4}
+.dl-card>p{margin-top:12px;color:#C9D4EC;font-size:16px}
+.dl-ops{display:grid;gap:10px;margin-top:22px}
+.dl-op{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:rgba(7,28,38,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--bone);text-decoration:none;transition:background-color .2s ease,transform .16s var(--out)}
+a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
+.dl-op .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.dl-op .ic svg{width:20px;height:20px}
+.dl-op b{display:block;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.dl-op small{display:block;color:#B9C6E6;font-size:14px;margin-top:2px}
+.dl-op .tag{margin-left:auto;flex:none;font:500 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#F9A8D4;box-shadow:inset 0 0 0 1px rgba(249,168,212,.5);padding:4px 9px;border-radius:999px}
+.dl-op .go{margin-left:auto;flex:none;color:#9FB2DA}
+.dl-next{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.dl-next .btn{justify-content:center}
+.dl-next small{text-align:center;color:#9FB2DA;font-size:13px}
+</style>
+<dialog class="don-dlg dl-dlg" id="descargaDlg" aria-labelledby="dlT" data-lenis-prevent>
+  <div class="dl-card">
+    <button class="don-x" type="button" aria-label="Fermer" data-cerrar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 id="dlT">Merci d'essayer control-gestos ! <i>Un petit coup de main ?</i></h2>
+    <p>L'application est gratuite et le restera toujours. Si elle vous plaît, il y a deux façons de la soutenir :</p>
+    <div class="dl-ops">
+      <a class="dl-op" data-donar href="https://ko-fi.com/alexav14" target="_blank" rel="noopener"><span class="ic" style="background:#F472B6;color:#3B0A24"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span><span><b>Offrez-moi un café</b><small>Vous choisissez le montant. Carte ou PayPal, sans compte.</small></span><svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      <a class="dl-op" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><span class="ic" style="background:#FDE68A;color:#3A2A05"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><span><b>Laissez une étoile sur GitHub</b><small>C'est gratuit et ça aide plus de monde à le découvrir.</small></span><svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    </div>
+    <div class="dl-next">
+      <a class="btn btn-ver" href="https://github.com/aaaleex/control-gestos/releases" data-seguir><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span>Télécharger pour Windows</span></a>
+      <small>Vous pouvez le soutenir quand vous voulez avec le bouton ♥ Soutenir.</small>
+    </div>
+  </div>
+</dialog>
+
+<style>
+.lang{position:relative;font:500 13px var(--sans)}
+.lang summary{list-style:none;display:flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:999px;color:var(--mute);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:color .2s ease,background-color .2s ease;user-select:none}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover,.lang[open] summary{color:var(--bone);background:rgba(255,255,255,.06)}
+.lang summary b{font:500 12px var(--mono);letter-spacing:.04em}
+.lang ul{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:168px;margin:0;padding:6px;list-style:none;border-radius:16px;background:rgba(7,28,38,.98);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+.lang li a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--bone);text-decoration:none;font-size:15px}
+.lang li a:hover{background:rgba(255,255,255,.08)}
+.lang li a[aria-current]{color:var(--ink);background:var(--ver)}
+.lang li a small{font:500 11px var(--mono);opacity:.65}
+@media (max-width:420px){.lang summary{padding:0 10px}}
+.idioma-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 12px 10px 18px;border-radius:999px;background:rgba(7,28,38,.97);color:var(--bone);font-size:14px;box-shadow:0 12px 36px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+.idioma-aviso a{flex:none;padding:8px 14px;border-radius:999px;background:var(--ver);color:var(--ink);font-weight:600;text-decoration:none}
+.idioma-aviso button{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--bone);font-size:18px;line-height:1;cursor:pointer}
+@media (max-width:560px){.idioma-aviso{flex-wrap:wrap;border-radius:20px;justify-content:space-between;width:calc(100vw - 24px)}.idioma-aviso span{flex:1 1 100%}}
+.os-aviso{margin-top:16px;padding:12px 16px;border-radius:14px;background:rgba(244,114,182,.12);box-shadow:inset 0 0 0 1px rgba(249,168,212,.4);color:#FBD5E8;font-size:15px;line-height:1.5;max-width:520px;text-align:left}
+.dl-next .os-aviso{margin-top:0;max-width:none}
+</style>
+<!-- PIE -->
+<style>
+.foot{padding:40px 0 48px;border-top:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse 60% 80% at 20% 100%,rgba(99,102,241,.28),transparent 70%),radial-gradient(ellipse 50% 70% at 85% 100%,rgba(34,211,238,.18),transparent 70%)}
+.foot-big{font:600 clamp(52px,11vw,180px)/1 var(--serif);letter-spacing:-.035em;white-space:nowrap;color:var(--bone)}
+.foot-big i{color:var(--ver)}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-top:40px;color:var(--mute);font-size:14px}
+.foot-row nav{display:flex;gap:24px}
+.foot-row a{text-decoration:none;color:var(--bone);transition:color .2s ease}.foot-row a:hover{color:var(--ver)}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-big" aria-hidden="true">control-<i>gestos</i></div>
+    <div class="foot-cols">
+      <div><p>Contrôlez Windows avec la main en utilisant seulement votre webcam. Gratuit, open source et 100 % local.</p></div>
+      <div><h5>Produit</h5><a href="#pantalla">Mode Écran</a><a href="#gestos">Gestes</a><a href="#app">L'application</a><a href="#acciones">Actions</a></div>
+      <div><h5>Aide</h5><a href="#prueba">Essayez</a><a href="#privacidad">Confidentialité</a><a href="#faq">Questions fréquentes</a><a href="#instalar">Installer</a></div>
+      <div><h5>Projet</h5><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="/cambios.html">Nouveautés</a><a href="https://github.com/aaaleex/control-gestos/issues/new/choose">Signaler un bug ou suggérer</a><a href="#apoyar" data-apoyar>Soutenir</a><a href="/privacidad.html">Mentions légales</a></div>
+    </div>
+    <div class="foot-row"><span>Fait par Àlex</span><nav aria-label="Pied de page"><a href="#apoyar" data-apoyar>Soutenir le projet</a><a href="https://github.com/aaaleex/control-gestos">Dépôt sur GitHub</a><a href="/privacidad.html">Confidentialité et mentions légales</a><a href="#inicio">Retour en haut</a></nav></div>
+  </div>
+</footer>
+
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<script src="/vendor/lenis.min.js"></script>
+<script src="/idioma.js" defer></script>
+<script>
+// ---------- Mano: 21 puntos, como MediaPipe ----------
+const W=[100,220],PI_=[78,140],PM=[100,135],PR=[120,140],PP=[138,150];
+const openF=[[72,105],[68,80],[65,58],[100,95],[100,68],[100,42],[126,105],[130,80],[133,60],[150,125],[158,108],[164,92]];
+const fistF=[[74,118],[84,128],[86,145],[100,112],[104,124],[104,142],[124,118],[124,130],[120,146],[144,132],[140,142],[134,154]];
+const build=(th,f)=>[W,...th,PI_,f[0],f[1],f[2],PM,f[3],f[4],f[5],PR,f[6],f[7],f[8],PP,f[9],f[10],f[11]];
+const thOpen=[[70,200],[50,175],[38,150],[28,128]],thFist=[[70,200],[60,175],[72,158],[90,152]];
+const POSES={
+  palm:build(thOpen,openF),
+  fist:build(thFist,fistF),
+  victory:build([[70,200],[62,178],[84,165],[104,158]],[[66,105],[58,80],[52,58],[106,98],[110,72],[114,48],...fistF.slice(6)]),
+  thumb:build([[70,200],[56,170],[50,140],[46,112]],fistF),
+  ok:build([[70,200],[52,178],[48,158],[58,142]],[[66,120],[58,130],[58,142],...openF.slice(3)]),
+  pinchM:build([[70,200],[56,175],[66,150],[86,128]],[...openF.slice(0,3),[100,95],[96,110],[90,124],...openF.slice(6)])
+};
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const TIPS=[4,8,12,16,20];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const I18N={};function L(s){return I18N[s]||s;}
+
+// ---------- Enlace de donación: cámbialo solo aquí ----------
+const DONAR_URL='https://ko-fi.com/alexav14';
+document.querySelectorAll('[data-donar]').forEach(a=>{
+  if(DONAR_URL){a.href=DONAR_URL;return;}
+  // Sin enlace todavía: el botón avisa en lugar de no hacer nada
+  a.removeAttribute('target');a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.style.opacity='.6';a.style.cursor='default';
+  a.lastChild.textContent='Dons bientôt';
+});
+
+// ---------- Nav sólida al bajar ----------
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>40),{passive:true});
+
+// ---------- Acciones en movimiento ----------
+const acts=['Monter le volume','Chanson suivante','Capture d\'écran','Ouvrir Spotify','Nouvel onglet','Bureau virtuel','Verrouiller le PC','Ouvrir un site web','Mettre la musique en pause','Plein écran','Ouvrir un jeu Steam','Taper un texte'];
+document.getElementById('acts').innerHTML=[...acts,...acts].map(a=>`<span>${a}</span>`).join('');
+
+// ---------- Gestos: esqueleto 2D que se transforma ----------
+const G=[
+  {id:'palma',name:'Paume → Poing',type:'Séquence',seq:['palm','fist'],how:'Montrez la main ouverte et refermez-la en poing.',does:'Cache toutes les fenêtres, comme Windows + D.'},
+  {id:'puno',name:'Poing → Paume',type:'Séquence',seq:['fist','palm'],how:'Commencez le poing fermé et ouvrez la main.',does:'Réaffiche toutes les fenêtres.'},
+  {id:'pulgar',name:'Pouce levé',type:'Pose',seq:['fist','thumb'],hold:true,how:'Maintenez le pouce levé un instant. Il peut se répéter tant que vous le maintenez.',does:'À vous de choisir. Par exemple : monter le volume.'},
+  {id:'victoria',name:'Victoire',type:'Pose',seq:['fist','victory'],hold:true,how:'Levez l\'index et le majeur, comme un V.',does:'À vous de choisir. Par exemple : chanson suivante.'},
+  {id:'ok',name:'OK',type:'Pose',seq:['palm','ok'],hold:true,how:'Rapprochez le bout du pouce et de l\'index pour former un cercle.',does:'À vous de choisir. Par exemple : faire une capture d\'écran.'},
+  {id:'deslizar',name:'Balayer vers la droite',type:'Mouvement',seq:['palm'],swipe:true,how:'Déplacez la main ouverte de gauche à droite.',does:'À vous de choisir. Par exemple : onglet suivant du navigateur.'}
+];
+let gCur=G[0],gT0=performance.now();
+const gList=document.getElementById('gList'),gInfo=document.getElementById('gInfo'),gHow=document.getElementById('gHow'),gDoes=document.getElementById('gDoes');
+G.forEach(g=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<span>${g.name}</span><small>${g.type}</small>`;b.setAttribute('aria-pressed',g===gCur);b.onclick=()=>pickG(g,b);gList.appendChild(b);});
+const fillInfo=()=>{gHow.textContent=gCur.how;gDoes.textContent=gCur.does;};
+function pickG(g,b){if(g===gCur)return;gList.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');gCur=g;gT0=performance.now();gInfo.classList.add('out');setTimeout(()=>{fillInfo();gInfo.classList.remove('out');},220);}
+fillInfo();
+function drawSkeleton(ctx,pts,s,ox,oy){
+  const X=p=>ox+p[0]*s,Y=p=>oy+p[1]*s;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(234,246,250,.85)';ctx.lineWidth=Math.max(1.6,s*1.4);
+  ctx.beginPath();BONES.forEach(([a,b])=>{ctx.moveTo(X(pts[a]),Y(pts[a]));ctx.lineTo(X(pts[b]),Y(pts[b]));});ctx.stroke();
+  pts.forEach((p,i)=>{const tip=TIPS.includes(i);ctx.beginPath();ctx.arc(X(p),Y(p),(tip?4.6:3.2)*Math.max(1,s*.9),0,7);
+    if(tip){ctx.shadowColor='rgba(34,211,238,.9)';ctx.shadowBlur=18;ctx.fillStyle='#22D3EE';}else{ctx.shadowBlur=0;ctx.fillStyle='#EAF6FA';}
+    ctx.fill();});
+  ctx.shadowBlur=0;
+}
+const gc=document.getElementById('gCanvas'),gx=gc.getContext('2d');
+let gPose=POSES.palm.map(p=>[...p]),gVel=POSES.palm.map(()=>[0,0]);
+function gLoop(now){
+  const r=gc.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,2);
+  if(gc.width!==Math.round(r.width*dpr)){gc.width=Math.round(r.width*dpr);gc.height=Math.round(r.height*dpr);}
+  gx.setTransform(dpr,0,0,dpr,0,0);gx.clearRect(0,0,r.width,r.height);
+  const t=(now-gT0)/1000;let key=gCur.seq[0];
+  if(gCur.seq.length>1)key=gCur.hold?(t%3.2<1?gCur.seq[0]:gCur.seq[1]):((t%2.8)<1.4?gCur.seq[0]:gCur.seq[1]);
+  const target=POSES[key];
+  // muelle: cada punto se mueve con inercia hacia la pose
+  gPose.forEach((p,i)=>{for(let k=0;k<2;k++){const f=(target[i][k]-p[k])*.09;gVel[i][k]=(gVel[i][k]+f)*.72;p[k]+=gVel[i][k];}});
+  const s=Math.min(r.width/200,r.height/250)*.82,ox=(r.width-200*s)/2+(gCur.swipe?Math.sin(t*2.2)*r.width*.17:0),oy=(r.height-235*s)/2;
+  if(gCur.swipe){gx.strokeStyle='rgba(34,211,238,.35)';gx.setLineDash([2,10]);gx.lineWidth=1.5;gx.beginPath();gx.moveTo(r.width*.12,r.height*.88);gx.lineTo(r.width*.88,r.height*.88);gx.stroke();gx.setLineDash([]);}
+  drawSkeleton(gx,gPose,s,ox,oy);
+  requestAnimationFrame(gLoop);
+}
+requestAnimationFrame(gLoop);
+
+
+// ---------- Portada: escritorio que obedece a la mano ----------
+(function(){
+  const desk=document.getElementById('desk'),c=document.getElementById('deskCam'),x=c.getContext('2d'),wins=desk.querySelectorAll('.win');
+  const poseEl=document.getElementById('deskPose'),confEl=document.getElementById('deskConf'),notif=document.getElementById('notif'),nT=document.getElementById('notifT'),nS=document.getElementById('notifS');
+  let pose=POSES.palm.map(p=>[...p]),vel=POSES.palm.map(()=>[0,0]),fist=false,T0=performance.now(),hideT;
+  function setState(f){fist=f;poseEl.textContent=f?'Poing':'Paume';confEl.textContent='MAIN DROITE · '+(94+Math.floor(Math.random()*5))+'%';
+    setTimeout(()=>{wins.forEach(w=>w.classList.toggle('min',f));desk.classList.toggle('mini',f);
+      nT.textContent=f?'Fenêtres réduites':'Fenêtres restaurées';nS.textContent=f?'Gesto: palma → puño':'Gesto: puño → palma';
+      notif.classList.add('show');clearTimeout(hideT);hideT=setTimeout(()=>notif.classList.remove('show'),1900);},380);}
+  function loop(now){
+    const t=((now-T0)/1000)%6.4,want=t>1.6&&t<4.4;
+    if(!RM&&want!==fist)setState(want);
+    const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,2);
+    if(r.width&&c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);}
+    x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,r.height);
+    const target=POSES[fist?'fist':'palm'];
+    pose.forEach((p,i)=>{for(let k=0;k<2;k++){const f=(target[i][k]-p[k])*.1;vel[i][k]=(vel[i][k]+f)*.7;p[k]+=vel[i][k];}});
+    const s=Math.min(r.width/200,r.height/250)*.86;
+    drawSkeleton(x,pose,s,(r.width-200*s)/2+Math.sin(now/900)*2,(r.height-235*s)/2+Math.cos(now/1100)*2);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+
+// ---------- Modo pantalla: la mano mueve el ratón ----------
+(function(){
+  const $=id=>document.getElementById(id);
+  const desk=$('smDesk'),cv=$('smCanvas'),cx=cv.getContext('2d'),cur=$('smCur'),rip=$('smRip'),menu=$('smMenu'),play=$('smPlay'),list=$('smList'),
+        file=$('smFile'),notes=$('smNotes'),folder=$('smFolder'),cnt=$('smCnt'),chip=$('smChip'),pauseEl=$('smPause'),modesEl=$('smModes');
+  const songs=['Luz de neón','Ruta 66','Mareas','Sin cobertura','Domingo lento','Kilómetro cero','Calor de agosto','Pixel','Volver a casa','Ventana abierta','Últimos metros','Noche clara','Ciudad dormida','Bajo cero'];
+  list.innerHTML=songs.map((n,i)=>`<div class="sm-row"><i></i><b>${n}</b><span>${2+i%3}:${String(10+i*7%50).padStart(2,'0')}</span></div>`).join('');
+  const MODES=[
+    {id:'move',b:'Bouger la main',s:'Déplace le pointeur',chip:'✋ Main ouverte → <b>déplace le pointeur</b>'},
+    {id:'click',b:'Pouce + index',s:'Clic',chip:'👌 Pouce + index → <b>clic</b>'},
+    {id:'drag',b:'Pincer et bouger',s:'Glisser-déposer',chip:'👌 Maintenez le pincement → <b>glisser</b>'},
+    {id:'scroll',b:'Index et majeur tendus',s:'Défiler vers le haut et le bas',chip:'✌️ Deux doigts → <b>défilement</b>'},
+    {id:'right',b:'Pouce + majeur',s:'Clic droit',chip:'🤞 Pouce + majeur → <b>clic droit</b>'},
+    {id:'pause',b:'Poing',s:'Pausa: el puntero se queda quieto',chip:'✊ Poing → <b>pause</b>'}
+  ];
+  const D=5;
+  let mi=0,t0=performance.now(),visible=false,pausedAt=null,fired={},fileC=[0,0];
+  MODES.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${m.b}</b><span>${m.s}</span><span class="pg"><i></i></span>`;b.onclick=()=>{mi=i;t0=performance.now();reset();};modesEl.appendChild(b);});
+  const btns=[...modesEl.querySelectorAll('button')];
+  const pose=POSES.palm.map(p=>[...p]),vel=POSES.palm.map(()=>[0,0]);
+  const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  function center(el){const r=el.getBoundingClientRect(),d=desk.getBoundingClientRect();return [(r.left+r.width/2-d.left)/d.width*100,(r.top+r.height/2-d.top)/d.height*100];}
+  function path(t,k){if(t<=k[0][0])return [k[0][1],k[0][2]];for(let i=0;i<k.length-1;i++){if(t<=k[i+1][0]){const e=ease((t-k[i][0])/(k[i+1][0]-k[i][0]));return [k[i][1]+(k[i+1][1]-k[i][1])*e,k[i][2]+(k[i+1][2]-k[i][2])*e];}}const l=k[k.length-1];return [l[1],l[2]];}
+  function reset(){
+    fired={};play.classList.remove('on');play.lastChild.textContent='Lire';list.style.transform='';
+    file.style.transition='none';file.style.transform='';file.style.opacity='1';cnt.textContent='3';
+    menu.classList.remove('show');pauseEl.classList.remove('show');
+    fileC=center(file.querySelector('i'));chip.innerHTML=MODES[mi].chip;
+    btns.forEach((b,i)=>{b.setAttribute('aria-pressed',i===mi);b.querySelector('.pg i').style.width='0';});
+  }
+  function ripple(x,y){rip.style.left=x+'px';rip.style.top=y+'px';rip.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.3)',opacity:0}],{duration:520,easing:'cubic-bezier(.23,1,.32,1)'});}
+  new IntersectionObserver(e=>{visible=e[0].isIntersecting;},{threshold:.2}).observe(desk);
+  reset();
+  function loop(now){
+    requestAnimationFrame(loop);
+    if(!visible){if(pausedAt===null)pausedAt=now;return;}
+    if(pausedAt!==null){t0+=now-pausedAt;pausedAt=null;}
+    let t=(now-t0)/1000;
+    if(t>=D){mi=(mi+1)%MODES.length;t0=now;t=0;reset();}
+    const r=desk.getBoundingClientRect(),W=r.width,H=r.height,m=MODES[mi].id;
+    let hand=[40,40],key='palm',curP=null;
+    if(m==='move'){hand=path(t,[[0,28,30],[1.1,50,20],[2.3,46,58],[3.5,18,52],[5,28,30]]);}
+    else if(m==='click'){const P=center(play);hand=path(t,[[0,30,78],[1.3,...P],[5,...P]]);key=(t>1.7&&t<2.25)?'ok':'palm';
+      if(t>=1.9&&!fired.c){fired.c=1;ripple(hand[0]/100*W,hand[1]/100*H);play.classList.add('on');play.lastChild.textContent='Pause';}}
+    else if(m==='drag'){const F=fileC,FD=center(folder.querySelector('i'));hand=path(t,[[0,40,46],[1.1,...F],[1.6,...F],[3.2,...FD],[5,...FD]]);key=(t>1.45&&t<3.5)?'ok':'palm';
+      if(t>1.6&&t<3.45){file.style.transition='none';file.style.transform=`translate(${(hand[0]-F[0])/100*W}px,${(hand[1]-F[1])/100*H}px) scale(1.06)`;}
+      if(t>=3.45&&!fired.d){fired.d=1;file.style.transition='transform .35s cubic-bezier(.23,1,.32,1),opacity .3s ease';file.style.transform+=' scale(.2)';file.style.opacity='0';cnt.textContent='4';
+        folder.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:420,delay:180,easing:'cubic-bezier(.23,1,.32,1)'});}}
+    else if(m==='scroll'){key='victory';hand=path(t,[[0,30,34],[0.7,30,34],[2.2,30,66],[2.8,30,66],[4.3,30,36],[5,30,36]]);
+      const box=list.parentElement,max=Math.max(0,list.scrollHeight-box.clientHeight),o=Math.max(0,Math.min(1,(hand[1]-34)/32));list.style.transform=`translateY(${-o*max}px)`;}
+    else if(m==='right'){const N=center(notes.querySelector('i'));hand=path(t,[[0,40,52],[1.2,...N],[5,...N]]);key=(t>1.6&&t<2.2)?'pinchM':'palm';
+      if(t>=1.85&&!fired.r){fired.r=1;const x=hand[0]/100*W,y=hand[1]/100*H,mw=menu.offsetWidth;const left=x+mw+10>W?x-mw-6:x+6;menu.style.left=left+'px';menu.style.top=(y+6)+'px';menu.style.transformOrigin=(left<x?'top right':'top left');menu.classList.add('show');ripple(x,y);}}
+    else if(m==='pause'){hand=path(t,[[0,40,42],[0.9,46,36],[2.4,64,56],[3.8,30,62],[5,40,42]]);key=t>0.9?'fist':'palm';
+      curP=t<0.9?hand:path(0.9,[[0,40,42],[0.9,46,36]]);if(t>=0.9&&!fired.p){fired.p=1;pauseEl.classList.add('show');}}
+    if(!curP)curP=hand;
+    const cxp=curP[0]/100*W,cyp=curP[1]/100*H;
+    cur.style.transform=`translate(${cxp}px,${cyp}px)`;
+    pauseEl.style.transform=`translate(${cxp+18}px,${cyp+20}px)`;
+    // la mano: los dedos cambian de forma con inercia
+    const target=POSES[key];
+    pose.forEach((p,i)=>{for(let k=0;k<2;k++){const f=(target[i][k]-p[k])*.16;vel[i][k]=(vel[i][k]+f)*.66;p[k]+=vel[i][k];}});
+    const dpr=Math.min(devicePixelRatio,2);
+    if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+    cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+    const s=H*.0024,ax=hand[0]/100*W+W*.07,ay=hand[1]/100*H+H*.1; // la mano queda abajo a la derecha del puntero, como si lo empujara
+    drawSkeleton(cx,pose,s,ax-pose[5][0]*s+6*s,ay+48*s-pose[5][1]*s);
+    btns[mi].querySelector('.pg i').style.width=(t/D*100)+'%';
+  }
+  requestAnimationFrame(loop);
+})();
+
+
+// ---------- Ventanas (apoyar y descargar) ----------
+function ventana(dlg){
+  function abrir(){if(dlg.open)return;dlg.classList.remove('cerrando');dlg.showModal();document.documentElement.classList.add('dlg-abierto');window.__lenis&&window.__lenis.stop();}
+  function cerrar(despues){if(!dlg.open||dlg.classList.contains('cerrando'))return;dlg.classList.add('cerrando');setTimeout(()=>{dlg.classList.remove('cerrando');dlg.close();despues&&despues();},RM?0:180);}
+  dlg.addEventListener('close',()=>{document.documentElement.classList.remove('dlg-abierto');window.__lenis&&window.__lenis.start();});
+  dlg.addEventListener('cancel',e=>{e.preventDefault();cerrar();});
+  dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-cerrar]'))cerrar();});
+  return {abrir,cerrar};
+}
+(function(){
+  const apoyo=ventana(document.getElementById('apoyar'));
+  document.querySelectorAll('[data-apoyar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();apoyo.abrir();});});
+  if(location.hash==='#apoyar')addEventListener('load',()=>apoyo.abrir());
+
+  const dl=ventana(document.getElementById('descargaDlg'));
+  document.querySelectorAll('[data-descargar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();dl.abrir();});});
+  const seguir=document.querySelector('[data-seguir]');
+  // Botón de descarga de la ventana: con una versión publicada baja el instalador; sin ella, no hace nada
+  seguir.addEventListener('click',()=>{setTimeout(()=>dl.cerrar(),400);});
+  cargarVersiones(seguir);
+})();
+
+// ---------- Aviso si el visitante no usa Windows ----------
+(function(){
+  const ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  if(/Win/i.test(pl)||/Windows/i.test(ua))return;
+  let t;
+  if(/Android|iPhone|iPad|iPod/i.test(ua))t='On dirait que vous êtes sur mobile. control-gestos est pour les PC sous Windows 10 ou 11 : ouvrez-le depuis votre ordinateur.';
+  else if(/Mac/i.test(pl+ua))t='On dirait que vous êtes sur macOS. control-gestos ne fonctionne pour l\'instant que sous Windows 10 ou 11.';
+  else if(/Linux|X11|CrOS/i.test(pl+ua))t='On dirait que vous êtes sur Linux. control-gestos ne fonctionne pour l\'instant que sous Windows 10 ou 11.';
+  else t='control-gestos solo funciona en Windows 10 u 11 por ahora.';
+  const aviso=()=>{const e=document.createElement('p');e.className='os-aviso';e.setAttribute('role','note');e.textContent=L(t);return e;};
+  const meta=document.querySelector('.hero .meta,.meta');if(meta)meta.before(aviso());
+  const dlc=document.querySelector('.dl > small');if(dlc)dlc.after(aviso());
+  const nx=document.querySelector('.dl-next');if(nx)nx.prepend(aviso());
+})();
+
+// ---------- Versiones publicadas (versiones.json, del mismo dominio: sin llamar a terceros) ----------
+// Lo genera GitHub Actions al publicar cada versión (scripts/generar_versiones.py). Si falta,
+// está vacío o falla, la sección se queda como estaba («Próximamente» e instalar desde el código).
+const DESCARGAS='https://github.com/aaaleex/control-gestos/releases/download/';
+const RELEASES='https://github.com/aaaleex/control-gestos/releases';
+const SEMVER=/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/;
+function enlaceSeguro(u,base){return typeof u==='string'&&u.startsWith(base)?u:null;}
+function tamano(b){return b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';}
+function fechaLarga(f){const d=new Date(f+'T12:00:00');return isNaN(d)?(f||''):d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});}
+function nodo(tag,props,...hijos){const e=document.createElement(tag);Object.assign(e,props||{});hijos.forEach(h=>h!=null&&e.append(h));return e;}
+function archivo(v,tipo){const a=v.archivos.find(x=>x&&x.tipo===tipo);return a&&enlaceSeguro(a.url,DESCARGAS)?a:null;}
+async function cargarVersiones(seguir){
+  let datos;
+  try{const r=await fetch('/versiones.json',{cache:'no-cache'});if(!r.ok)return;datos=await r.json();}catch(e){return;}
+  const vs=(datos&&Array.isArray(datos.versiones)?datos.versiones:[])
+    .filter(v=>v&&SEMVER.test(v.version)&&Array.isArray(v.archivos)&&(archivo(v,'instalador')||archivo(v,'portable')));
+  if(!vs.length)return;
+  const $=id=>document.getElementById(id);
+  const estable=vs.find(v=>v.canal==='estable'&&archivo(v,'instalador'));
+  const actual=estable||vs.find(v=>archivo(v,'instalador'))||vs[0];
+  const esBeta=actual.canal!=='estable';
+  const setup=archivo(actual,'instalador')||archivo(actual,'portable'),zip=setup&&setup.tipo==='instalador'?archivo(actual,'portable'):null;
+  const etiqueta='v'+actual.version+(esBeta?' (beta)':'');
+  document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Télécharger '+etiqueta);
+  seguir.href=seguir.dataset.url=setup.url;
+  seguir.querySelector('span').textContent='Télécharger '+etiqueta+' · '+tamano(setup.tamano);
+  document.querySelectorAll('a[data-descargar][href^="https://github.com"]').forEach(a=>{a.href=setup.url;});
+  $('heroVer').textContent='v'+actual.version;
+  $('dlTam').textContent=tamano(setup.tamano);
+  $('dlFecha').textContent=fechaLarga(actual.fecha);
+  $('dlSha').textContent=setup.sha256||'—';
+  if(zip)$('dlPortable').href=zip.url;else $('dlPortableP').hidden=true;
+  $('dlNotasT').textContent='Nouveautés de la v'+actual.version;
+  $('dlNotas').textContent=actual.notas||'Pas de notes.';
+  $('dlSoloBeta').hidden=!esBeta;
+  $('pasoInstala').textContent='Téléchargez l\'installateur, ouvrez-le et suivez les étapes. Il ne demande pas de droits d\'administrateur et vos réglages sont conservés lors des mises à jour.';
+  $('ssCmdTxt').textContent='Get-FileHash "$env:USERPROFILE\\Downloads\\'+setup.nombre+'" -Algorithm SHA256';
+  $('dlEstado').textContent='Dernière version : '+actual.version+(esBeta?' (beta)':'')+', '+tamano(setup.tamano);
+  const otras=vs.filter(v=>v!==actual);
+  if(!otras.length)$('dlOtras').hidden=true;
+  otras.forEach(v=>{
+    const enl=nodo('div',{className:'enl'});
+    [['instalador','Installateur'],['portable','Portable (ZIP)']].forEach(([t,texto])=>{const a=archivo(v,t);if(a)enl.append(nodo('a',{href:a.url},texto+' · '+tamano(a.tamano)));});
+    const pagina=enlaceSeguro(v.url,RELEASES);if(pagina)enl.append(nodo('a',{href:pagina},'Voir sur GitHub'));
+    const beta=v.canal!=='estable';
+    const li=nodo('li',{},nodo('div',{className:'cab'},nodo('b',{},'v'+v.version),nodo('span',{className:'canal'+(beta?' beta':'')},beta?'Beta':'Estable'),nodo('span',{},fechaLarga(v.fecha))),enl);
+    if(v.notas)li.append(nodo('details',{},nodo('summary',{},'Notes'),nodo('p',{},v.notas)));
+    $('dlLista').append(li);
+  });
+  $('dlInfo').hidden=false;
+}
+// ---------- Copiar comandos ----------
+async function copiar(boton,txt){try{await navigator.clipboard.writeText(txt);boton.textContent='Copié';}catch(e){boton.textContent='Sélectionnez et copiez';}setTimeout(()=>boton.textContent='Copier',1800);}
+const copyBtn=document.getElementById('copyBtn'),code=document.getElementById('code');
+copyBtn.onclick=()=>copiar(copyBtn,[...code.childNodes].filter(n=>n!==copyBtn).map(n=>n.textContent).join('').trim());
+document.querySelectorAll('[data-copiar]').forEach(b=>b.addEventListener('click',()=>copiar(b,document.getElementById(b.dataset.copiar).textContent.trim())));
+
+// ---------- Frase de privacidad palabra a palabra ----------
+const say=document.getElementById('privSay');
+(function wrapWords(n){[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(w));return;}const s=document.createElement('span');s.className='w';s.textContent=w;f.appendChild(s);});c.replaceWith(f);}else wrapWords(c);});})(say);
+const words=[...say.querySelectorAll('.w')];
+
+// ---------- Movimiento: Lenis + GSAP ----------
+if(!RM&&window.gsap&&window.ScrollTrigger){
+  gsap.registerPlugin(ScrollTrigger);
+  if(window.Lenis){const lenis=window.__lenis=new Lenis({duration:1.15,easing:t=>1-Math.pow(1-t,4)});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]:not([data-apoyar]):not([data-descargar]):not([data-seguir])').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');const el=id.length>1&&document.querySelector(id);if(el){e.preventDefault();lenis.scrollTo(el,{offset:-20});}}));}
+  const EO='expo.out';
+  // títulos: se descubren de abajo arriba con una máscara
+  gsap.utils.toArray('.mask').forEach(h=>gsap.fromTo(h,{clipPath:'inset(0 0 100% 0)',y:40},{clipPath:'inset(0 0 -20% 0)',y:0,duration:1.3,ease:EO,scrollTrigger:{trigger:h,start:'top 86%'}}));
+  gsap.utils.toArray('.fadeup').forEach(el=>gsap.from(el,{y:24,opacity:0,filter:'blur(6px)',duration:1.1,ease:EO,scrollTrigger:{trigger:el,start:'top 90%'}}));
+  ScrollTrigger.batch('.rise',{start:'top 90%',onEnter:b=>gsap.from(b,{y:50,opacity:0,duration:1.2,ease:EO,stagger:.09})});
+  // asistente: la línea se dibuja con el scroll
+  gsap.to('#trackLine',{scaleX:1,ease:'none',scrollTrigger:{trigger:'#track',start:'top 78%',end:'bottom 55%',scrub:.6,onUpdate:s=>document.querySelectorAll('.stage-i').forEach((el,i)=>el.classList.toggle('on',s.progress>=i/3-.02))}});
+  // privacidad: las palabras se encienden al bajar
+  words.forEach(w=>w.classList.add('dim'));
+  ScrollTrigger.create({trigger:say,start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:s=>{const n=Math.round(s.progress*words.length);words.forEach((w,i)=>w.classList.toggle('dim',i>=n));}});
+  // pie: el nombre entra deslizando
+  gsap.from('.foot-big',{xPercent:-8,opacity:0,duration:1.6,ease:EO,scrollTrigger:{trigger:'.foot',start:'top 95%'}});
+  // portada: el texto entra y la pantalla se endereza al bajar
+  gsap.from('.hero-top>*',{y:34,opacity:0,filter:'blur(8px)',duration:1.3,ease:EO,stagger:.08,delay:.15});
+  gsap.from('.stage',{y:90,opacity:0,duration:1.6,ease:EO,delay:.45});
+  gsap.fromTo('.screen',{rotateX:22,scale:.93},{rotateX:0,scale:1,ease:'none',scrollTrigger:{trigger:'.stage',start:'top 90%',end:'top 15%',scrub:.5}});
+  gsap.from('.nav',{y:-30,opacity:0,duration:1.2,ease:EO,delay:.4});
+}else{document.querySelectorAll('.stage-i').forEach(el=>el.classList.add('on'));document.getElementById('trackLine').style.transform='scaleX(1)';}
+</script>
+
+<!-- 3D: una mano hecha de luz (Three.js) -->
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.getElementById('hand3d');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(30,1,.1,100);cam.position.set(0,0,22);
+const root=new THREE.Group();scene.add(root);
+
+// Profundidad de cada punto: en el puño los dedos se doblan hacia la cámara
+const Z={palm:i=>i>=1&&i<=4?.9:0,fist:i=>[7,8,11,12,15,16,19,20].includes(i)?1.7:[6,10,14,18].includes(i)?1.1:[3,4].includes(i)?1.3:0};
+const to3=(pose,zf)=>pose.map((p,i)=>new THREE.Vector3((p[0]-100)/15,-(p[1]-138)/15,zf(i)));
+const P={palm:to3(POSES.palm,Z.palm),fist:to3(POSES.fist,Z.fist)};
+const J=P.palm.map(v=>v.clone()),JV=P.palm.map(()=>new THREE.Vector3());
+
+// Partículas repartidas por el volumen de la mano: dedos como cápsulas y palma como losa
+const RAD=i=>[0,.62,.55,.48,.42,.58,.5,.44,.38,.6,.52,.46,.4,.58,.5,.44,.38,.52,.44,.4,.34][i];
+const parts=[];
+BONES.forEach(([a,b])=>{const n=a===0&&b===17?0:Math.round(260+RAD(b)*300);for(let k=0;k<n;k++){const t=Math.random();const r=Math.pow(Math.random(),.6)*((RAD(a)*(1-t)+RAD(b)*t));const d=new THREE.Vector3().randomDirection().multiplyScalar(r);parts.push({k:0,a,b,t,d});}});
+const TRI=[[0,1,5],[0,5,9],[0,9,13],[0,13,17],[1,2,5]];
+TRI.forEach(([a,b,c])=>{for(let k=0;k<1100;k++){let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v;}parts.push({k:1,a,b,c,u,v,dz:(Math.random()-.5)*.9,d:new THREE.Vector3((Math.random()-.5)*.25,(Math.random()-.5)*.25,0)});}});
+const N=parts.length;
+const pos=new Float32Array(N*3),start=new Float32Array(N*3),scat=new Float32Array(N*3),seed=new Float32Array(N),tint=new Float32Array(N);
+for(let i=0;i<N;i++){const s=new THREE.Vector3().randomDirection().multiplyScalar(14+Math.random()*12);start.set([s.x,s.y,s.z],i*3);const q=new THREE.Vector3().randomDirection();scat.set([q.x,q.y,q.z],i*3);seed[i]=Math.random();tint[i]=Math.random()<.14?1:0;}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('aSeed',new THREE.BufferAttribute(seed,1));
+geo.setAttribute('aTint',new THREE.BufferAttribute(tint,1));
+const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  uniforms:{uTime:{value:0},uPR:{value:renderer.getPixelRatio()},uFade:{value:1}},
+  vertexShader:`attribute float aSeed;attribute float aTint;uniform float uTime;uniform float uPR;varying float vT;varying float vA;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+  float tw=.6+.4*sin(uTime*2.2+aSeed*40.);gl_PointSize=(1.3+aSeed*1.8+aTint*1.4)*uPR*(26./-mv.z)*tw;vT=aTint;vA=tw;}`,
+  fragmentShader:`uniform float uFade;varying float vT;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);
+  vec3 bone=vec3(.92,.97,.98);vec3 ver=vec3(.13,.83,.93);vec3 c=mix(bone,ver,vT);gl_FragColor=vec4(c,a*(.5+.45*vT)*vA*uFade);}`});
+const cloud=new THREE.Points(geo,mat);root.add(cloud);
+
+// Los 21 puntos de MediaPipe, en bermellón, y los huesos como hilos
+const jGeo=new THREE.BufferGeometry();const jPos=new Float32Array(21*3);jGeo.setAttribute('position',new THREE.BufferAttribute(jPos,3));
+const jMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uPR:{value:renderer.getPixelRatio()},uFade:{value:0}},
+  vertexShader:`uniform float uPR;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=11.*uPR*(22./-mv.z);}`,
+  fragmentShader:`uniform float uFade;void main(){float d=length(gl_PointCoord-.5);float core=smoothstep(.2,.12,d);float glow=smoothstep(.5,0.,d)*.55;gl_FragColor=vec4(mix(vec3(.13,.83,.93),vec3(.8,.97,1.),core*.6),(core+glow)*uFade);}`});
+const jPts=new THREE.Points(jGeo,jMat);root.add(jPts);
+const lGeo=new THREE.BufferGeometry();const lPos=new Float32Array(BONES.length*6);lGeo.setAttribute('position',new THREE.BufferAttribute(lPos,3));
+const lMat=new THREE.LineBasicMaterial({color:0xEAF6FA,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+const lines=new THREE.LineSegments(lGeo,lMat);root.add(lines);
+
+// Polvo de fondo
+const dN=500,dPos=new Float32Array(dN*3);for(let i=0;i<dN;i++)dPos.set([(Math.random()-.5)*40,(Math.random()-.5)*26,(Math.random()-.5)*20-6],i*3);
+const dGeo=new THREE.BufferGeometry();dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3));
+const dust=new THREE.Points(dGeo,new THREE.PointsMaterial({color:0xEAF6FA,size:.04,transparent:true,opacity:.35,depthWrite:false}));scene.add(dust);
+
+// Ratón con muelle: el movimiento ligado al puntero necesita inercia
+let mx=0,my=0,rx=-.35,ry=0,vx=0,vy=0;
+addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();mx=e.clientX/innerWidth-.5;my=(e.clientY-r.top)/r.height-.5;},{passive:true});
+const heroOut=0;let visible=false,t0=null;new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible&&t0===null)t0=performance.now();},{threshold:.25}).observe(canvas);
+
+let baseY=0;
+function layout(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();
+  const wide=r.width>880;baseY=wide?.2:2.2;root.position.set(wide?4.2:0,baseY,0);root.scale.setScalar(wide?.8:.55);}
+addEventListener('resize',layout);layout();
+
+const roPose=document.getElementById('roPose'),roConf=document.getElementById('roConf'),roFps=document.getElementById('roFps');
+const easeOut=t=>1-Math.pow(1-t,4);
+let fist=false,lastSwitch=0,frames=0,fpsT=0;
+const tmp=new THREE.Vector3(),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
+function tick(){
+  requestAnimationFrame(tick);if(!visible)return;
+  const t=(performance.now()-t0)/1000;
+  const asm=RM?1:Math.min(1,Math.max(0,(t-.15)/2.2));
+  // ciclo palma ↔ puño, con el aviso sincronizado
+  if(asm>=1&&t-lastSwitch>2.8){lastSwitch=t;fist=!fist;roPose.textContent=fist?'POING':'PAUME';roConf.textContent=(94+Math.floor(Math.random()*5))+'%';}
+  const target=fist?P.fist:P.palm;
+  J.forEach((j,i)=>{tmp.subVectors(target[i],j).multiplyScalar(.045);JV[i].add(tmp).multiplyScalar(.82);j.add(JV[i]);});
+  // colocar partículas sobre los huesos actuales
+  for(let i=0;i<N;i++){const p=parts[i];let x,y,z;
+    if(p.k===0){A.copy(J[p.a]).lerp(J[p.b],p.t);x=A.x+p.d.x;y=A.y+p.d.y;z=A.z+p.d.z;}
+    else{A.copy(J[p.a]);B.copy(J[p.b]);C.copy(J[p.c]);const w=1-p.u-p.v;x=A.x*w+B.x*p.u+C.x*p.v+p.d.x;y=A.y*w+B.y*p.u+C.y*p.v+p.d.y;z=A.z*w+B.z*p.u+C.z*p.v+p.dz;}
+    const e=easeOut(Math.min(1,Math.max(0,asm*1.6-seed[i]*.6)));
+    const s3=i*3,sp=heroOut*heroOut*9*(0.4+seed[i]);
+    pos[s3]=start[s3]+(x-start[s3])*e+scat[s3]*sp;pos[s3+1]=start[s3+1]+(y-start[s3+1])*e+scat[s3+1]*sp;pos[s3+2]=start[s3+2]+(z-start[s3+2])*e+scat[s3+2]*sp;}
+  geo.attributes.position.needsUpdate=true;
+  J.forEach((j,i)=>jPos.set([j.x,j.y,j.z+.05],i*3));jGeo.attributes.position.needsUpdate=true;
+  BONES.forEach(([a,b],k)=>{lPos.set([J[a].x,J[a].y,J[a].z,J[b].x,J[b].y,J[b].z],k*6);});lGeo.attributes.position.needsUpdate=true;
+  const show=Math.min(1,Math.max(0,(asm-.75)/.25))*(1-heroOut);
+  jMat.uniforms.uFade.value=show;lMat.opacity=.22*show;mat.uniforms.uFade.value=1-heroOut*.85;mat.uniforms.uTime.value=t;
+  // muelle hacia el ratón
+  const tx=-.35+mx*.7+Math.sin(t*.35)*.12,ty=my*.35;
+  vx=(vx+(tx-rx)*.04)*.86;vy=(vy+(ty-ry)*.04)*.86;rx+=vx;ry+=vy;root.rotation.y=rx;root.rotation.x=ry;
+  root.position.y=baseY+Math.sin(t*.9)*.15;
+  dust.rotation.y=t*.012;
+  renderer.render(scene,cam);
+  frames++;if(t-fpsT>1){roFps.textContent=frames;frames=0;fpsT=t;}
+}
+tick();
+</script>
+
+<!-- Demo con la cámara (MediaPipe en el navegador) -->
+<script type="module">
+const $=id=>document.getElementById(id);
+const NAMES={Open_Palm:'Paume',Closed_Fist:'Poing',Thumb_Up:'Pouce levé',Thumb_Down:'Pouce vers le bas',Victory:'Victoire',Pointing_Up:'Index levé',ILoveYou:'I love you',None:'Main'};
+const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+let stream=null,rec=null,running=false,last=-1,frames=0,fpsT=performance.now();
+const btnLabel=()=>$('camBtn').querySelector('span');
+const say=t=>{$('camMsg').style.display='block';$('camMsg').textContent=t;};
+function countFingers(l){let n=0;[[8,6],[12,10],[16,14],[20,18]].forEach(([a,b])=>{if(l[a].y<l[b].y)n++;});const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y);if(d(4,9)>d(3,9)*1.15&&d(4,5)>d(2,5))n++;return n;}
+async function start(){
+  const btn=$('camBtn');btn.disabled=true;btnLabel().textContent='Demande d\'autorisation…';
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});}
+  catch(e){btn.disabled=false;btnLabel().textContent='Allumer la caméra';say('Cet aperçu ne permet pas d\'utiliser la caméra. Cela fonctionnera une fois le site publié sur son propre domaine. S\'il l\'est déjà, vérifiez l\'autorisation de la caméra dans votre navigateur.');return;}
+  try{btnLabel().textContent='Chargement du modèle…';
+    const v=await import('/vendor/mediapipe/vision_bundle.mjs');
+    const files=await v.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
+    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+  }catch(e){stop();say('Impossible de charger la reconnaissance des mains ici. Sur le site publié, elle se télécharge toute seule (environ 8 Mo la première fois).');return;}
+  const video=$('video');video.srcObject=stream;await video.play();
+  $('idle').classList.add('gone');$('hud').style.display='block';$('camStop').style.display='inline-flex';running=true;loop();
+}
+function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('idle').classList.remove('gone');$('hud').style.display='none';$('camStop').style.display='none';const b=$('camBtn');b.disabled=false;btnLabel().textContent='Allumer la caméra';['gLive','gFingers','gConfT'].forEach(id=>$(id).textContent='—');$('gConf').style.width='0';const c=$('camCanvas');c.getContext('2d').clearRect(0,0,c.width,c.height);}
+function loop(){
+  if(!running)return;const video=$('video'),c=$('camCanvas'),ctx=c.getContext('2d');
+  if(c.width!==video.videoWidth){c.width=video.videoWidth;c.height=video.videoHeight;}
+  if(video.currentTime!==last){last=video.currentTime;const res=rec.recognizeForVideo(video,performance.now());ctx.clearRect(0,0,c.width,c.height);
+    const hands=res.landmarks||[];
+    hands.forEach(l=>{ctx.lineCap='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(234,246,250,.9)';ctx.beginPath();CONN.forEach(([a,b])=>{ctx.moveTo(l[a].x*c.width,l[a].y*c.height);ctx.lineTo(l[b].x*c.width,l[b].y*c.height);});ctx.stroke();
+      l.forEach((p,i)=>{const tip=[4,8,12,16,20].includes(i);ctx.beginPath();ctx.arc(p.x*c.width,p.y*c.height,tip?7:4.5,0,7);ctx.shadowColor='rgba(34,211,238,.9)';ctx.shadowBlur=tip?18:0;ctx.fillStyle=tip?'#22D3EE':'#EAF6FA';ctx.fill();});ctx.shadowBlur=0;});
+    if(hands.length){const g=res.gestures[0][0],h=res.handedness[0][0].categoryName,pct=Math.round(g.score*100);
+      $('gLive').textContent=NAMES[g.categoryName]||g.categoryName;$('gConf').style.width=pct+'%';$('gConfT').textContent=pct+'%';$('gFingers').textContent=countFingers(hands[0]);
+      $('hudHand').textContent='MAIN '+(h==='Left'?'DROITE':'GAUCHE')+(hands.length>1?' + OTRA':'');}
+    else{$('gLive').textContent='Montrez-moi votre main';$('gConf').style.width='0';$('gConfT').textContent='—';$('gFingers').textContent='—';$('hudHand').textContent='PAS DE MAIN';}
+    frames++;const now=performance.now();if(now-fpsT>1000){$('hudFps').textContent=frames;frames=0;fpsT=now;}}
+  requestAnimationFrame(loop);
+}
+$('camBtn').onclick=start;$('camStop').onclick=stop;
+</script>
+<script>
+// ---------- Recreación de la interfaz + catálogo de acciones ----------
+(function(){
+  const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  const P=[[100,182],[72,162],[52,138],[40,114],[32,94],[76,116],[69,86],[65,62],[62,42],[99,108],[99,76],[99,52],[99,30],[121,112],[128,84],[131,62],[134,44],[141,126],[153,103],[160,86],[166,70]];
+  const win=document.getElementById('apWin'); if(!win) return;
+  const ns='http://www.w3.org/2000/svg';
+  function skel(svg,col,live){
+    svg.innerHTML='';
+    BONES.forEach(([a,b])=>{const l=document.createElementNS(ns,'line');l.setAttribute('x1',P[a][0]);l.setAttribute('y1',P[a][1]);l.setAttribute('x2',P[b][0]);l.setAttribute('y2',P[b][1]);l.setAttribute('stroke','rgba(255,255,255,.55)');l.setAttribute('stroke-width','2');l.setAttribute('stroke-linecap','round');svg.appendChild(l);});
+    P.forEach((p,i)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',[4,8,12,16,20].includes(i)?4.2:3);c.setAttribute('fill',[4,8,12,16,20].includes(i)?col:'#fff');svg.appendChild(c);});
+  }
+  const css=getComputedStyle(win);
+  const sk1=document.getElementById('apSk'),sk2=document.getElementById('apSk2');
+  let ac=getComputedStyle(win).getPropertyValue('--ac').trim()||'#0a84ff';
+  function paint(){skel(sk2,ac);document.querySelectorAll('.ap-samples .mini').forEach(s=>skel(s,ac));if(sk1&&win.dataset.on==='1')skel(sk1,ac);}
+  paint();
+
+  // pestañas
+  const tabs=[...win.querySelectorAll('.ap-menu [role=tab]')],pages=[...win.querySelectorAll('.ap-page')];
+  function go(id){tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.p===id)));pages.forEach(p=>p.classList.toggle('on',p.id==='ap-'+id));}
+  tabs.forEach((t,i)=>{t.addEventListener('click',()=>go(t.dataset.p));
+    t.addEventListener('keydown',e=>{const k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();const n=tabs[(i+k+tabs.length)%tabs.length];n.focus();go(n.dataset.p);});});
+  win.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+  // interruptores
+  win.querySelectorAll('.ap-sw').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();s.setAttribute('aria-checked',String(s.getAttribute('aria-checked')!=='true'));}));
+
+  // lista de gestos
+  const G=[['Paume → Poing','Montrez la main ouverte et refermez-la en poing.','Réduire toutes les fenêtres'],['Poing → Paume','Commencez le poing fermé et ouvrez la main.','Restaurer les fenêtres'],['Pouce levé','Maintenez le pouce levé un instant.','Monter le volume'],['Victoire','Levez l\'index et le majeur, comme un V.','Chanson suivante'],['OK','Rapprochez le bout du pouce et de l\'index.','Capture d\'écran'],['Balayer vers la droite','Déplacez la main ouverte de gauche à droite.','Onglet suivant']];
+  const lis=[...win.querySelectorAll('#apGList li')];
+  lis.forEach(li=>li.addEventListener('click',()=>{const g=G[+li.dataset.i];lis.forEach(x=>x.classList.toggle('sel',x===li));
+    document.getElementById('apGName').textContent=g[0];document.getElementById('apGName2').textContent=g[0];document.getElementById('apGHow').textContent=g[1];document.getElementById('apGAct').textContent=g[2];}));
+
+  // inicio: activar / reconocimiento simulado
+  const btn=document.getElementById('apAct'),dot=document.getElementById('apDot'),est=document.getElementById('apEstado'),gs=document.getElementById('apGesto'),inf=document.getElementById('apInfo'),camT=document.getElementById('apCamTxt');
+  const seq=[['Paume',5,97],['Poing',0,95],['Pouce levé',1,93],['Victoire',2,96]];let timer=null,k=0;
+  function tick(){const s=seq[k++%seq.length];gs.textContent=s[0];inf.innerHTML='Main droite<br>Confiance : '+s[2]+'%<br>Dedos levantados: '+s[1];}
+  btn.addEventListener('click',()=>{const on=win.dataset.on!=='1';win.dataset.on=on?'1':'0';
+    btn.textContent=on?'Désactiver':'Activer';dot.classList.toggle('on',on);est.textContent=on?'Actif':'Inactif';camT.textContent=on?'CAMÉRA ACTIVE · 21 POINTS':'CAMÉRA ÉTEINTE';
+    if(on){skel(sk1,ac);tick();timer=setInterval(tick,1800);}else{clearInterval(timer);sk1.innerHTML='';gs.textContent='—';inf.innerHTML='Sin mano<br>Confianza: —<br>Dedos levantados: —';}});
+
+  // apariencia: tema y color en directo
+  const COL={Azul:'#0a84ff',Verde:'#34c759',Índigo:'#5e5ce6',Morado:'#bf5af2',Rosa:'#ff375f',Naranja:'#ff9f0a',Cian:'#32ade6'};
+  const cols=document.getElementById('apCols');
+  Object.entries(COL).forEach(([n,c],i)=>{const b=document.createElement('button');b.style.background=c;b.style.color=c;b.setAttribute('aria-label',n);b.title=n;b.setAttribute('aria-pressed',String(i===0));
+    b.addEventListener('click',()=>{cols.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');win.style.setProperty('--ac',c);ac=c;paint();});cols.appendChild(b);});
+  document.querySelectorAll('#apTema button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#apTema button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));win.classList.toggle('dk',b.dataset.t==='oscuro');}));
+
+  // catálogo
+  const CAT=[
+   ['Fenêtres',['Réduire toutes les fenêtres','Restaurer les fenêtres','Réduire la fenêtre actuelle','Agrandir / restaurer la fenêtre actuelle','Changer de fenêtre','Vue des tâches','Ancrer la fenêtre à gauche','Ancrer la fenêtre à droite','Bureau virtuel suivant','Bureau virtuel précédent','Plein écran',['Fermer la fenêtre actuelle',1]]],
+   ['Son et musique',['Monter le volume','Baisser le volume','Couper / rétablir le son','Lecture / pause','Chanson suivante','Chanson précédente','Arrêter la lecture']],
+   ['Navigateur et documents',['Onglet suivant','Onglet précédent','Nouvel onglet','Rouvrir l\'onglet fermé','Fermer l\'onglet','Retour','Avancer','Recharger la page','Zoom avant (zoom +)','Zoom arrière (zoom −)','Page précédente','Page suivante','Copier','Coller','Annuler','Rétablir','Enregistrer']],
+   ['Souris',['Clic','Double-clic','Clic droit','Défiler vers le haut','Défiler vers le bas']],
+   ['Écran',['Capture d\'écran','Découper une partie de l\'écran','Éteindre l\'écran']],
+   ['Windows',['Ouvrir l\'Explorateur de fichiers','Ouvrir les Paramètres','Rechercher dans Windows','Panneau des emojis','Gestionnaire des tâches',['Verrouiller l\'ordinateur',1],['Mettre l\'ordinateur en veille',1]]],
+   ['Personnalisées',['Appuyer sur une combinaison de touches','Taper un texte','Ouvrir un programme ou un jeu','Ouvrir un site web','Ouvrir un dossier',['Exécuter une commande',1]]]
+  ];
+  const tabsEl=document.getElementById('catTabs'),listEl=document.getElementById('catList');
+  function show(i){[...tabsEl.children].forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));listEl.innerHTML='';
+    CAT[i][1].forEach((a,j)=>{const s=document.createElement('span');const d=Array.isArray(a);s.textContent=d?a[0]:a;if(d)s.className='dl2';s.style.animationDelay=(j*28)+'ms';listEl.appendChild(s);});}
+  CAT.forEach((c,i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.innerHTML=c[0]+' <small>'+c[1].length+'</small>';b.addEventListener('click',()=>show(i));tabsEl.appendChild(b);});
+  show(0);
+})();
+</script>
+</body>
+</html>

@@ -7,10 +7,14 @@
 <meta name="description" content="control-gestos: programa gratuït i de codi obert per a Windows que reconeix els gestos de la teva mà amb la càmera web i executa accions al teu PC. Tot en local, sense enviar imatges a internet.">
 <meta name="theme-color" content="#071C26">
 <link rel="canonical" href="https://control-gestos.vercel.app/ca/">
-<link rel="alternate" hreflang="es" href="https://control-gestos.vercel.app/">
+<!--HREFLANG--><link rel="alternate" hreflang="es" href="https://control-gestos.vercel.app/">
 <link rel="alternate" hreflang="ca" href="https://control-gestos.vercel.app/ca/">
 <link rel="alternate" hreflang="en" href="https://control-gestos.vercel.app/en/">
-<link rel="alternate" hreflang="x-default" href="https://control-gestos.vercel.app/">
+<link rel="alternate" hreflang="fr" href="https://control-gestos.vercel.app/fr/">
+<link rel="alternate" hreflang="de" href="https://control-gestos.vercel.app/de/">
+<link rel="alternate" hreflang="pt" href="https://control-gestos.vercel.app/pt/">
+<link rel="alternate" hreflang="it" href="https://control-gestos.vercel.app/it/">
+<link rel="alternate" hreflang="x-default" href="https://control-gestos.vercel.app/"><!--/HREFLANG-->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ca_ES">
 <meta property="og:site_name" content="control-gestos">
@@ -218,8 +222,8 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 .inst-steps p{margin:0;color:var(--mute);font-size:16px}
 @media (max-width:760px){.inst-steps{grid-template-columns:1fr}}
 .more{padding-top:clamp(70px,9vw,120px)}
-.nav ul{gap:26px}
-@media (max-width:1100px){.nav ul{display:none}}
+.nav #navmenu{gap:26px}
+@media (max-width:1100px){.nav #navmenu{display:none}}
 .foot-cols{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:32px;margin-top:48px;padding-top:40px;border-top:1px solid var(--line)}
 .foot-cols h5{margin:0 0 14px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .foot-cols a{display:block;padding:5px 0;color:var(--bone);text-decoration:none;font-size:15px;transition:color .2s}.foot-cols a:hover{color:var(--ver)}
@@ -233,19 +237,22 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px;gap:16px}
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;font:500 17px var(--sans);letter-spacing:-.01em}
 .logo svg{flex:none}
-.nav ul{display:flex;gap:clamp(14px,2vw,30px);list-style:none;margin:0;padding:0}.logo,.nav ul a,.nav .btn{white-space:nowrap}
-.nav ul a{text-decoration:none;color:var(--mute);font-size:15px;transition:color .25s ease}
-.nav ul a:hover{color:var(--bone)}
+.nav #navmenu{display:flex;gap:clamp(14px,2vw,30px);list-style:none;margin:0;padding:0}.logo,.nav #navmenu a,.nav .btn{white-space:nowrap}
+.nav #navmenu a{text-decoration:none;color:var(--mute);font-size:15px;transition:color .25s ease}
+.nav #navmenu a:hover{color:var(--bone)}
 .nav .btn{padding:11px 20px;font-size:14px}
 .nav-r{display:flex;gap:10px}.nav-don svg{color:#F472B6}
-@media (max-width:520px){.nav-don{display:none}}
-@media (max-width:880px){.nav ul{display:none}}
-@media (max-width:1280px){html:not([lang=es]) .nav ul{display:none}}
+@media (max-width:700px){.nav-don{display:none}}
+.burger{display:none;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:var(--bone);cursor:pointer}
+.burger:hover{background:rgba(255,255,255,.12)}
+@media (max-width:1080px){.burger{display:inline-flex}.nav #navmenu{display:none;position:absolute;inset:76px 0 auto;flex-direction:column;gap:0;padding:8px 20px 18px;background:rgba(7,28,38,.97);box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100dvh - 76px);overflow:auto}.nav.open #navmenu{display:flex}.nav.open{background:rgba(7,28,38,.97)}.nav #navmenu a{display:block;padding:14px 4px;font-size:17px;border-bottom:1px solid var(--line)}.nav #navmenu li:last-child a{border-bottom:0}}
+@media (max-width:1260px){html:not([lang=es]) .burger{display:inline-flex}html:not([lang=es]) .nav #navmenu{display:none;position:absolute;inset:76px 0 auto;flex-direction:column;gap:0;padding:8px 20px 18px;background:rgba(7,28,38,.97);box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100dvh - 76px);overflow:auto}html:not([lang=es]) .nav.open #navmenu{display:flex}html:not([lang=es]) .nav.open{background:rgba(7,28,38,.97)}html:not([lang=es]) .nav #navmenu a{display:block;padding:14px 4px;font-size:17px;border-bottom:1px solid var(--line)}html:not([lang=es]) .nav #navmenu li:last-child a{border-bottom:0}}
+@media (max-width:420px){.logo span{display:none}.nav .wrap{gap:8px}.nav-r{gap:6px}.nav .btn{padding:10px 14px}}
 </style>
 <nav class="nav" id="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="logo" href="#inicio"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#EAF6FA" stroke-width="1.4" stroke-linecap="round"><path d="M12 21V9M12 21 7 6M12 21l4.5-14M12 21l7-10M12 21 4 13"/></g><g fill="#22D3EE"><circle cx="12" cy="8" r="1.8"/><circle cx="6.7" cy="5.2" r="1.8"/><circle cx="16.8" cy="6" r="1.8"/><circle cx="19.5" cy="10.3" r="1.8"/><circle cx="3.6" cy="12.6" r="1.8"/></g></svg>control-gestos</a>
-    <ul>
+    <a class="logo" href="#inicio"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#EAF6FA" stroke-width="1.4" stroke-linecap="round"><path d="M12 21V9M12 21 7 6M12 21l4.5-14M12 21l7-10M12 21 4 13"/></g><g fill="#22D3EE"><circle cx="12" cy="8" r="1.8"/><circle cx="6.7" cy="5.2" r="1.8"/><circle cx="16.8" cy="6" r="1.8"/><circle cx="19.5" cy="10.3" r="1.8"/><circle cx="3.6" cy="12.6" r="1.8"/></g></svg><span>control-gestos</span></a>
+    <ul id="navmenu">
       <li><a href="#pantalla">Mode pantalla</a></li>
       <li><a href="#gestos">Gestos</a></li>
       <li><a href="#app">L'aplicació</a></li>
@@ -254,7 +261,7 @@ h1 i,h2 i,h3 i,.foot-big i{font-style:normal}a{color:inherit}
       <li><a href="#faq">Preguntes</a></li>
       <li><a href="https://github.com/aaaleex/control-gestos">GitHub</a></li>
     </ul>
-    <div class="nav-r"><nav class="lang" aria-label="Idioma"><a href="/" hreflang="es" lang="es">ES</a><a href="/ca/" hreflang="ca" lang="ca" aria-current="true">CA</a><a href="/en/" hreflang="en" lang="en">EN</a></nav><a class="btn btn-line nav-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Dona suport</a><a class="btn btn-ver" href="#instalar" data-descargar>Descarrega</a></div>
+    <div class="nav-r"><!--LANGMENU--><details class="lang" id="lang"><summary aria-label="Idioma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><b>CA</b></summary><ul><li><a href="/" hreflang="es" lang="es">Español<small>ES</small></a></li><li><a href="/ca/" hreflang="ca" lang="ca" aria-current="true">Català<small>CA</small></a></li><li><a href="/en/" hreflang="en" lang="en">English<small>EN</small></a></li><li><a href="/fr/" hreflang="fr" lang="fr">Français<small>FR</small></a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch<small>DE</small></a></li><li><a href="/pt/" hreflang="pt" lang="pt">Português<small>PT</small></a></li><li><a href="/it/" hreflang="it" lang="it">Italiano<small>IT</small></a></li></ul></details><!--/LANGMENU--><a class="btn btn-line nav-don" href="#apoyar" data-apoyar><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Dona suport</a><a class="btn btn-ver" href="#instalar" data-descargar>Descarrega</a><button class="burger" id="burger" type="button" aria-label="Menú" aria-expanded="false" aria-controls="navmenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   </div>
 </nav>
 
@@ -518,7 +525,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
 <section class="how aura" id="como">
   <div class="wrap">
     <h2 class="mask">Tan fàcil com <i>saludar.</i></h2>
-    <p class="how-lead fadeup">No cal saber res d'informàtica. L'enceneu, feu un gest davant de la càmera i el teu ordinador obeeix.</p>
+    <p class="how-lead fadeup">No cal saber res d'informàtica. L'actives, fas un gest davant de la càmera i el teu ordinador obeeix.</p>
     <div class="flow">
       <div class="flow-row rise"><h3>Activa'l.</h3><p>Prem <kbd>Ctrl + Alt + G</kbd> o el botó Activar. Només llavors s'encén la càmera. La resta del temps descansa al costat del rellotge sense gastar res.</p></div>
       <div class="flow-row rise"><h3>Fes un gest.</h3><p>Una intel·ligència artificial de Google (MediaPipe) localitza <b>21 punts de la teva mà</b>, els mateixos que veuràs brillar més avall, i entén quina forma estàs fent.</p></div>
@@ -1152,8 +1159,21 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
 </dialog>
 
 <style>
-.lang{display:flex;gap:2px;margin-right:6px;font:500 12px var(--mono);letter-spacing:.04em}.lang a{padding:6px 8px;border-radius:8px;color:var(--mute);text-decoration:none;transition:color .2s ease,background-color .2s ease}.lang a:hover{color:var(--bone)}.lang a[aria-current]{color:var(--ink);background:var(--ver)}
-@media (max-width:640px){.lang{margin-right:0}.lang a{padding:5px 6px}}
+.lang{position:relative;font:500 13px var(--sans)}
+.lang summary{list-style:none;display:flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:999px;color:var(--mute);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:color .2s ease,background-color .2s ease;user-select:none}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover,.lang[open] summary{color:var(--bone);background:rgba(255,255,255,.06)}
+.lang summary b{font:500 12px var(--mono);letter-spacing:.04em}
+.lang ul{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:168px;margin:0;padding:6px;list-style:none;border-radius:16px;background:rgba(7,28,38,.98);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+.lang li a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--bone);text-decoration:none;font-size:15px}
+.lang li a:hover{background:rgba(255,255,255,.08)}
+.lang li a[aria-current]{color:var(--ink);background:var(--ver)}
+.lang li a small{font:500 11px var(--mono);opacity:.65}
+@media (max-width:420px){.lang summary{padding:0 10px}}
+.idioma-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 12px 10px 18px;border-radius:999px;background:rgba(7,28,38,.97);color:var(--bone);font-size:14px;box-shadow:0 12px 36px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+.idioma-aviso a{flex:none;padding:8px 14px;border-radius:999px;background:var(--ver);color:var(--ink);font-weight:600;text-decoration:none}
+.idioma-aviso button{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--bone);font-size:18px;line-height:1;cursor:pointer}
+@media (max-width:560px){.idioma-aviso{flex-wrap:wrap;border-radius:20px;justify-content:space-between;width:calc(100vw - 24px)}.idioma-aviso span{flex:1 1 100%}}
 .os-aviso{margin-top:16px;padding:12px 16px;border-radius:14px;background:rgba(244,114,182,.12);box-shadow:inset 0 0 0 1px rgba(249,168,212,.4);color:#FBD5E8;font-size:15px;line-height:1.5;max-width:520px;text-align:left}
 .dl-next .os-aviso{margin-top:0;max-width:none}
 </style>
@@ -1182,6 +1202,7 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
 <script src="/vendor/gsap.min.js"></script>
 <script src="/vendor/ScrollTrigger.min.js"></script>
 <script src="/vendor/lenis.min.js"></script>
+<script src="/idioma.js" defer></script>
 <script>
 // ---------- Mano: 21 puntos, como MediaPipe ----------
 const W=[100,220],PI_=[78,140],PM=[100,135],PR=[120,140],PP=[138,150];

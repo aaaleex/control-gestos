@@ -1,12 +1,12 @@
-"""Genera la web en catalán e inglés a partir de web/index.html (el original, en castellano).
+"""Genera la web en catalán, inglés, francés, alemán, portugués e italiano a partir de web/index.html (el original, en castellano).
 
-    .venv\\Scripts\\python scripts\\generar_idiomas.py            (escribe web/en/ y web/ca/)
+    .venv\\Scripts\\python scripts\\generar_idiomas.py            (escribe web/ca/, en/, fr/, de/, pt/ e it/)
     .venv\\Scripts\\python scripts\\generar_idiomas.py --faltan    (lista los textos sin traducir)
     .venv\\Scripts\\python scripts\\generar_idiomas.py --claves    (escribe scripts/i18n/claves.txt)
 
-Los textos traducidos están en scripts/i18n/en.json y ca.json: «texto en castellano» -> «traducción».
+Los textos traducidos están en scripts/i18n/<idioma>.json: «texto en castellano» -> «traducción».
 Un texto que no esté en el diccionario se queda en castellano. Hay que volver a ejecutar este script
-cada vez que cambies web/index.html, y subir también web/en/ y web/ca/.
+cada vez que cambies web/index.html, y subir también las carpetas generadas. Para añadir un idioma: una entrada en TODOS, su <idioma>.json y su nombre en web/idioma.js.
 """
 import html
 import json
@@ -18,10 +18,43 @@ RAIZ = Path(__file__).resolve().parent.parent
 WEB = RAIZ / "web"
 DICC = Path(__file__).resolve().parent / "i18n"
 SITIO = "https://control-gestos.vercel.app"
-IDIOMAS = {
-    "en": {"nombre": "English", "locale": "en_US", "fecha": "en-GB"},
+# Todos los idiomas de la web, en el orden del selector. El castellano es el original (web/index.html).
+TODOS = {
+    "es": {"nombre": "Español", "locale": "es_ES", "fecha": "es-ES"},
     "ca": {"nombre": "Català", "locale": "ca_ES", "fecha": "ca-ES"},
+    "en": {"nombre": "English", "locale": "en_US", "fecha": "en-GB"},
+    "fr": {"nombre": "Français", "locale": "fr_FR", "fecha": "fr-FR"},
+    "de": {"nombre": "Deutsch", "locale": "de_DE", "fecha": "de-DE"},
+    "pt": {"nombre": "Português", "locale": "pt_PT", "fecha": "pt-PT"},
+    "it": {"nombre": "Italiano", "locale": "it_IT", "fecha": "it-IT"},
 }
+IDIOMAS = {k: v for k, v in TODOS.items() if k != "es"}
+NO_TRADUCIR = {v["nombre"] for v in TODOS.values()} | {"ES", "CA", "EN", "FR", "DE", "PT", "IT"}
+
+
+def ruta_idioma(lang):
+    return "/" if lang == "es" else "/%s/" % lang
+
+
+def bloque_hreflang():
+    l = ['<link rel="alternate" hreflang="%s" href="%s%s">' % (k, SITIO, ruta_idioma(k)) for k in TODOS]
+    l.append('<link rel="alternate" hreflang="x-default" href="%s/">' % SITIO)
+    return "<!--HREFLANG-->" + "\n".join(l) + "<!--/HREFLANG-->"
+
+
+def bloque_menu(actual, etiqueta="Idioma"):
+    items = []
+    for k, v in TODOS.items():
+        cur = ' aria-current="true"' if k == actual else ""
+        items.append('<li><a href="%s" hreflang="%s" lang="%s"%s>%s<small>%s</small></a></li>' % (ruta_idioma(k), k, k, cur, v["nombre"], k.upper()))
+    globo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>'
+    return '<!--LANGMENU--><details class="lang" id="lang"><summary aria-label="%s">%s<b>%s</b></summary><ul>%s</ul></details><!--/LANGMENU-->' % (etiqueta, globo, actual.upper(), "".join(items))
+
+
+def poner_bloques(h, actual, etiqueta="Idioma"):
+    h = re.sub(r"<!--HREFLANG-->.*?<!--/HREFLANG-->", lambda m: bloque_hreflang(), h, flags=re.S)
+    h = re.sub(r"<!--LANGMENU-->.*?<!--/LANGMENU-->", lambda m: bloque_menu(actual, etiqueta), h, flags=re.S)
+    return h
 BLOQUES = re.compile(r"(<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>)", re.S)
 LITERAL = re.compile(r"'((?:[^'\\\n]|\\.)+)'|\"((?:[^\"\\\n]|\\.)+)\"|`((?:[^`\\]|\\.)+)`")
 ATRIBUTOS = ("aria-label", "alt", "title", "placeholder")
@@ -50,6 +83,7 @@ def partir(texto):
 def claves(origen):
     """Todos los textos traducibles del html, en orden y sin repetir."""
     vistas = {}
+    origen = re.sub(r"<!--LANGMENU-->.*?<!--/LANGMENU-->", "", origen, flags=re.S)
 
     def anotar(t):
         if t and re.search(r"[A-Za-zÁ-ú]{2,}", t):
@@ -159,19 +193,21 @@ def generar(lang, origen, d):
         salida.append(trozo)
     h = rutas_absolutas("".join(salida))
     h = h.replace('<html lang="es">', '<html lang="%s">' % lang)
+    h = poner_bloques(h, lang, html.escape(d.get("Idioma", "Idioma"), quote=True))
     h = h.replace('<link rel="canonical" href="%s/">' % SITIO, '<link rel="canonical" href="%s/%s/">' % (SITIO, lang))
     h = h.replace('<meta property="og:url" content="%s/">' % SITIO, '<meta property="og:url" content="%s/%s/">' % (SITIO, lang))
     h = h.replace('<meta property="og:locale" content="es_ES">', '<meta property="og:locale" content="%s">' % info["locale"])
     if (WEB / ("og-%s.png" % lang)).exists():
         h = h.replace("%s/og.png" % SITIO, "%s/og-%s.png" % (SITIO, lang))
-    # El selector de idioma señala la página actual
-    h = h.replace('<a href="/" hreflang="es" lang="es" aria-current="true">', '<a href="/" hreflang="es" lang="es">')
-    h = h.replace('<a href="/%s/" hreflang="%s" lang="%s">' % (lang, lang, lang), '<a href="/%s/" hreflang="%s" lang="%s" aria-current="true">' % (lang, lang, lang))
     return h
 
 
 def main():
     origen = (WEB / "index.html").read_text(encoding="utf-8").replace("\r\n", "\n")
+    nuevo = poner_bloques(origen, "es")
+    if nuevo != origen:
+        (WEB / "index.html").write_text(nuevo, encoding="utf-8", newline="\n")
+        origen = nuevo
     todas = claves(origen)
     if "--claves" in sys.argv:
         (DICC / "claves.txt").write_text("\n".join(todas), encoding="utf-8")
@@ -184,7 +220,8 @@ def main():
         if "--faltan" in sys.argv:
             print("== %s: faltan %d de %d" % (lang, len(faltan), len(todas)))
             for k in faltan:
-                print("  ", k[:110])
+                if k not in NO_TRADUCIR:
+                    print("  ", k[:110])
             continue
         carpeta = WEB / lang
         carpeta.mkdir(exist_ok=True)
