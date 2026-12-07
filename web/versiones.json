@@ -1,5 +1,30 @@
 {
   "proyecto": "control-gestos",
   "releases": "https://github.com/aaaleex/control-gestos/releases",
-  "versiones": []
+  "versiones": [
+    {
+      "version": "2.0.0-beta.1",
+      "fecha": "2026-12-07",
+      "canal": "beta",
+      "notas": "Añadido:\n\n- Instalador para Windows (control-gestos-setup-<versión>.exe): se instala para tu usuario,\n  sin pedir permisos de administrador, con accesos directos en el menú Inicio y, si quieres,\n  en el escritorio y al iniciar Windows. Instalar una versión nueva actualiza la anterior.\n- Versión portable en ZIP (control-gestos-<versión>-portable.zip), sin instalar nada.\n- Ajustes muestra la versión instalada.\n- Ajustes → «Buscar actualizaciones»: comprueba si hay una versión nueva en la web del\n  proyecto. Opcional y apagado por defecto: el programa no se conecta a internet si no lo\n  pides tú.\n- Gestos de la mano para controlar Windows: más de 50 acciones, gestos propios con un\n  asistente, gestos de las dos manos, modo pantalla (la mano mueve el puntero), práctica,\n  estadísticas, chuleta, paleta de comandos, idiomas (castellano, català, English) y copias de\n  seguridad de la configuración.\n\nCambiado:\n\n- Con el instalador o la versión portable, tu configuración, tus gestos y el registro se guardan\n  en %APPDATA%\\control-gestos. Desde el código se siguen guardando en la carpeta datos\\\n  del proyecto, como siempre.\n- La numeración de versiones pasa a ser 2.0.0 en todas partes (la barra lateral decía «3.0»).",
+      "url": "https://github.com/aaaleex/control-gestos/releases/tag/v2.0.0-beta.1",
+      "archivos": [
+        {
+          "nombre": "control-gestos-setup-2.0.0-beta.1.exe",
+          "tipo": "instalador",
+          "url": "https://github.com/aaaleex/control-gestos/releases/download/v2.0.0-beta.1/control-gestos-setup-2.0.0-beta.1.exe",
+          "tamano": 209617939,
+          "sha256": "d511f841e92fb65867db8478d8c7e200805b46d692761ef6a0efa5a069fa153b"
+        },
+        {
+          "nombre": "control-gestos-2.0.0-beta.1-portable.zip",
+          "tipo": "portable",
+          "url": "https://github.com/aaaleex/control-gestos/releases/download/v2.0.0-beta.1/control-gestos-2.0.0-beta.1-portable.zip",
+          "tamano": 308599459,
+          "sha256": "c5c5b7587dce39af969a33107aa1b9aae300735cb0ba7f9dd82026b9ad9b7733"
+        }
+      ],
+      "sumas": "https://github.com/aaaleex/control-gestos/releases/download/v2.0.0-beta.1/SHA256SUMS.txt"
+    }
+  ]
 }
