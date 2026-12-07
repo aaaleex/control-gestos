@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novedades — control-gestos</title>
+<meta name="description" content="Todas las versiones de control-gestos y lo que cambia en cada una.">
+<link rel="canonical" href="https://control-gestos.vercel.app/cambios.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23071C26'/%3E%3Cg fill='none' stroke='%23EAF6FA' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13'/%3E%3C/g%3E%3Cg fill='%2322D3EE'%3E%3Ccircle cx='12' cy='8' r='1.6'/%3E%3Ccircle cx='7.3' cy='5.8' r='1.6'/%3E%3Ccircle cx='16.2' cy='6.6' r='1.6'/%3E%3Ccircle cx='18.8' cy='10.6' r='1.6'/%3E%3Ccircle cx='5' cy='12.4' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#071C26">
+<style>@font-face{font-family:Geist;font-weight:300;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-300-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:500;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-500-normal.woff2) format('woff2')}@font-face{font-family:Geist;font-weight:600;font-style:normal;font-display:swap;src:url(vendor/fonts/geist-latin-600-normal.woff2) format('woff2')}
+:root{--ink:#071C26;--line:rgba(234,246,250,.12);--bone:#EAF6FA;--mute:#8FAAB5;--ver:#22D3EE}
+*{box-sizing:border-box}html{background:var(--ink);color-scheme:dark}
+body{margin:0;color:var(--bone);font:400 17px/1.7 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:clamp(40px,8vw,96px) 22px 96px}
+a{color:var(--ver)}
+.back{display:inline-block;margin-bottom:40px;color:var(--mute);text-decoration:none}.back:hover{color:var(--ver)}
+h1{font:600 clamp(38px,6vw,60px)/1.05 Geist;letter-spacing:-.04em;margin:0 0 10px}
+h2{font:600 26px/1.2 Geist;letter-spacing:-.02em;margin:54px 0 10px;padding-top:30px;border-top:1px solid var(--line)}
+p,li{color:#C6D9E0}li{margin:6px 0}
+.upd{color:var(--mute);font-size:15px}
+.box{padding:18px 22px;border-radius:16px;background:#0C2734;box-shadow:0 0 0 1px var(--line);margin:22px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
+.v{margin:28px 0;padding:22px 24px;border-radius:18px;background:#0C2734;box-shadow:0 0 0 1px var(--line)}
+.v h2{margin:0 0 4px;padding:0;border:0;font-size:24px}
+.v .cab{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.tag{font:500 11px/1 monospace;letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(34,211,238,.5);color:var(--ver)}
+.tag.beta{color:#F9A8D4;box-shadow:inset 0 0 0 1px rgba(249,168,212,.5)}
+.notas{white-space:pre-wrap;color:#C6D9E0;margin:14px 0 0}
+.enl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.enl a{padding:8px 14px;border-radius:999px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
+.enl a:hover{box-shadow:inset 0 0 0 1px var(--ver)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Volver a control-gestos</a>
+<h1>Novedades</h1>
+<p class="upd">Las versiones publicadas y lo que trae cada una.</p>
+<div id="lista"><p>Cargando…</p></div>
+<p class="upd" style="margin-top:40px">Todas las versiones también están en <a href="https://github.com/aaaleex/control-gestos/releases">GitHub</a>.</p>
+</main>
+<script>
+(function(){
+  const DESCARGAS='https://github.com/aaaleex/control-gestos/releases/download/',RELEASES='https://github.com/aaaleex/control-gestos/releases';
+  const SEMVER=/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/;
+  const lista=document.getElementById('lista');
+  const seguro=(u,b)=>typeof u==='string'&&u.startsWith(b)?u:null;
+  const tam=b=>b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+  const fecha=f=>{const d=new Date(f+'T12:00:00');return isNaN(d)?(f||''):d.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});};
+  const el=(t,p,...h)=>{const e=document.createElement(t);Object.assign(e,p||{});h.forEach(x=>x!=null&&e.append(x));return e;};
+  fetch('versiones.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+    const vs=(Array.isArray(d.versiones)?d.versiones:[]).filter(v=>v&&SEMVER.test(v.version));
+    lista.replaceChildren();
+    if(!vs.length){lista.append(el('p',{},'Todavía no hay versiones publicadas.'));return;}
+    vs.forEach(v=>{
+      const beta=v.canal!=='estable';
+      const enl=el('div',{className:'enl'});
+      (v.archivos||[]).forEach(a=>{const u=a&&seguro(a.url,DESCARGAS);if(u)enl.append(el('a',{href:u},(a.tipo==='instalador'?'Instalador':'Portable (ZIP)')+' · '+tam(a.tamano)));});
+      const pg=seguro(v.url,RELEASES);if(pg)enl.append(el('a',{href:pg},'Ver en GitHub'));
+      lista.append(el('section',{className:'v'},
+        el('h2',{},'Versión '+v.version),
+        el('div',{className:'cab'},el('span',{className:'tag'+(beta?' beta':'')},beta?'Beta':'Estable'),el('span',{},fecha(v.fecha))),
+        el('p',{className:'notas'},v.notas||'Sin notas.'),enl));
+    });
+  }).catch(()=>{lista.replaceChildren(el('p',{},'No se han podido cargar las versiones. Míralas en GitHub: '),el('a',{href:RELEASES},RELEASES));});
+})();
+</script>
+</body>
+</html>
