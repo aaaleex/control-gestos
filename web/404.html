@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#071C26">
+<title>404 — control-gestos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(60% 50% at 70% 10%,#0f3a4a 0,#071C26 70%);color:#EAF6FA;font:400 17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:520px}
+.n{font:700 clamp(72px,18vw,128px)/1 ui-monospace,Menlo,Consolas,monospace;color:#22D3EE;letter-spacing:-.04em;margin:0}
+h1{font-size:clamp(24px,5vw,32px);margin:8px 0 12px}
+p{color:#9FB7C2;margin:0 0 28px}
+a{display:inline-block;padding:14px 26px;border-radius:999px;background:#22D3EE;color:#071C26;font-weight:600;text-decoration:none}
+a:focus-visible{outline:3px solid #EAF6FA;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<p class="n" aria-hidden="true">404</p>
+<h1 id="t">Esta página no existe</h1>
+<p id="d">Puede que el enlace esté mal escrito o que la página se haya movido.</p>
+<a id="b" href="/">Volver al inicio</a>
+</main>
+<script>
+(function(){
+var T={
+es:['Esta página no existe','Puede que el enlace esté mal escrito o que la página se haya movido.','Volver al inicio','/'],
+ca:['Aquesta pàgina no existeix','Pot ser que l\'enllaç estigui mal escrit o que la pàgina s\'hagi mogut.','Tornar a l\'inici','/ca/'],
+en:['This page doesn\'t exist','The link may be mistyped, or the page may have moved.','Back to home','/en/'],
+fr:['Cette page n\'existe pas','Le lien est peut-être mal saisi ou la page a été déplacée.','Retour à l\'accueil','/fr/'],
+de:['Diese Seite gibt es nicht','Vielleicht ist der Link falsch geschrieben oder die Seite wurde verschoben.','Zur Startseite','/de/'],
+pt:['Esta página não existe','O link pode estar mal escrito ou a página foi movida.','Voltar ao início','/pt/'],
+it:['Questa pagina non esiste','Il link potrebbe essere sbagliato o la pagina è stata spostata.','Torna alla home','/it/']
+};
+var l='es',m=location.pathname.match(/^\/(ca|en|fr|de|pt|it)(\/|$)/);
+if(m){l=m[1];}else{
+  try{var g=localStorage.getItem('cg-idioma');if(g&&T[g])l=g;}catch(e){}
+  if(l==='es'){var ls=navigator.languages||[navigator.language||''];for(var i=0;i<ls.length;i++){var c=String(ls[i]).slice(0,2).toLowerCase();if(T[c]){l=c;break;}}}
+}
+var x=T[l];document.documentElement.lang=l;
+document.getElementById('t').textContent=x[0];
+document.getElementById('d').textContent=x[1];
+var b=document.getElementById('b');b.textContent=x[2];b.href=x[3];
+})();
+</script>
+</body>
+</html>

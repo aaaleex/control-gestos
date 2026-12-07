@@ -1,0 +1,14 @@
+{
+  "name": "control-gestos",
+  "short_name": "control-gestos",
+  "description": "Controla Windows con la mano usando solo tu webcam. Gratis, de código abierto y 100 % local.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#071C26",
+  "theme_color": "#071C26",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

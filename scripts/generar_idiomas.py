@@ -48,7 +48,7 @@ def bloque_menu(actual, etiqueta="Idioma"):
         cur = ' aria-current="true"' if k == actual else ""
         items.append('<li><a href="%s" hreflang="%s" lang="%s"%s>%s<small>%s</small></a></li>' % (ruta_idioma(k), k, k, cur, v["nombre"], k.upper()))
     globo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>'
-    return '<!--LANGMENU--><details class="lang" id="lang"><summary aria-label="%s">%s<b>%s</b></summary><ul>%s</ul></details><!--/LANGMENU-->' % (etiqueta, globo, actual.upper(), "".join(items))
+    return '<!--LANGMENU--><details class="lang" id="lang"><summary aria-label="%s">%s<b>%s</b></summary><ul>%s</ul></details><!--/LANGMENU-->' % (actual.upper() + " · " + etiqueta, globo, actual.upper(), "".join(items))
 
 
 def poner_bloques(h, actual, etiqueta="Idioma"):
