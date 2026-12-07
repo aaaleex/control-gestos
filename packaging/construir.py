@@ -176,11 +176,18 @@ def instalador(v):
     return destino
 
 
+def escribir_sumas(destino, archivos):
+    """SHA256SUMS.txt en el formato de `sha256sum`: una línea «<sha256>  <nombre>» por archivo,
+    con finales de línea LF aunque se construya en Windows (con CRLF, `sha256sum -c` de Linux
+    no encuentra los archivos)."""
+    lineas = [f"{sha256(a)}  {a.name}" for a in archivos]
+    destino.write_text("\n".join(lineas) + "\n", encoding="utf-8", newline="\n")
+    return lineas
+
+
 def sumas(archivos):
     paso("SHA256SUMS.txt")
-    lineas = [f"{sha256(a)}  {a.name}" for a in archivos]
-    (DIST / "SHA256SUMS.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    print("\n".join(lineas))
+    print("\n".join(escribir_sumas(DIST / "SHA256SUMS.txt", archivos)))
 
 
 def main(argumentos=None):

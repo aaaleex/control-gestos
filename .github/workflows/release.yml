@@ -76,6 +76,20 @@ jobs:
       - name: Construir (PyInstaller, autocomprobación, instalador, ZIP y SHA256SUMS)
         run: python packaging/construir.py
 
+      - name: Comprobar SHA256SUMS.txt (LF y sha256sum -c)
+        # El mismo archivo que se publica: sin CR, una línea «<sha256>  <nombre>» por cada
+        # archivo publicado, y que `sha256sum -c` (Linux, macOS, Git Bash) lo acepte.
+        shell: bash
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          v="${{ steps.version.outputs.version }}"
+          if grep -q $'\r' SHA256SUMS.txt; then echo "::error::SHA256SUMS.txt tiene finales CRLF"; exit 1; fi
+          test "$(wc -l < SHA256SUMS.txt)" -eq 2 || { echo "::error::SHA256SUMS.txt no tiene 2 líneas"; cat SHA256SUMS.txt; exit 1; }
+          grep -qE "^[0-9a-f]{64}  control-gestos-setup-${v}\.exe$" SHA256SUMS.txt || { echo "::error::falta la línea del instalador"; exit 1; }
+          grep -qE "^[0-9a-f]{64}  control-gestos-${v}-portable\.zip$" SHA256SUMS.txt || { echo "::error::falta la línea del ZIP"; exit 1; }
+          sha256sum -c SHA256SUMS.txt
+
       - name: Crear la release
         env:
           GH_TOKEN: ${{ github.token }}
