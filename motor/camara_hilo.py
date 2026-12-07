@@ -193,6 +193,7 @@ class HiloCamara(QThread):
                     "mano": lectura["mano"] if lectura else None,
                     "dedos": num_dedos(poses) if lectura else None,
                     "fps": fps,
+                    "progreso": procesador.progreso(ahora),   # (id, 0-1): el anillo de Inicio
                 })
 
                 if interfaz["mostrar_camara"]:

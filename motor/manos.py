@@ -149,6 +149,10 @@ class Procesador:
                 seguidor.vaciar()
         return {"disparados": disparados, "poses": poses, "principal": self._elegir_principal(lecturas)}
 
+    def progreso(self, ahora):
+        """(id, fracción) del gesto mantenido más avanzado de todas las manos, o (None, 0.0)."""
+        return max((d.progreso(ahora) for d in self.detectores.values()), key=lambda p: (p[0] is not None, p[1]))
+
     def _detectar(self, lecturas, poses, ahora):
         por_id = {g["id"]: g for g in list(self.gestos)}
         # Gestos que la mano que los hizo ya no mantiene: se pueden volver a hacer con otra

@@ -1,55 +1,49 @@
-"""Anillo de progreso de Inicio: cuánto falta para que se dispare un gesto mantenido."""
-from servicios.progreso import SeguidorProgreso
+"""Anillo de retención de Inicio: el detector dice cuánto falta para disparar un gesto
+mantenido (la misma cuenta con la que decide el disparo)."""
+import pytest
+
+from utilidades import DETECCION, Simulador, gesto
+
+from motor.manos import Procesador
+
+PULGAR, PUNO = {"Thumb_Up": 0.9}, {"Closed_Fist": 0.9}
 
 
-def config(*gestos, extra=1.0):
-    return {"gestos": list(gestos), "deteccion": {"extra_delicadas": extra}}
+def pulgar(tiempo=1.0, **campos):
+    return gesto("pulgar", "pose", pose="Thumb_Up", tiempo_mantenido=tiempo, **campos)
 
 
-def pose(id, pose, tiempo=1.0, activo=True, mano="cualquiera", accion="silenciar"):
-    return {"id": id, "tipo": "pose", "pose": pose, "activo": activo, "mano": mano,
-            "tiempo_mantenido": tiempo, "accion": {"tipo": accion}}
+def test_el_progreso_crece_mientras_se_mantiene():
+    s = Simulador([pulgar(1.0)]).ver(PULGAR, 0.5)
+    gesto_id, fraccion = s.detector.progreso(s.t)
+    assert gesto_id == "pulgar" and 0.4 <= fraccion <= 0.55
 
 
-def test_progreso_crece_con_el_tiempo():
-    s = SeguidorProgreso(config(pose("pulgar", "Thumb_Up", 2.0)))
-    assert s.actualizar("Thumb_Up", "derecha", 10.0)[1] == 0
-    gesto, progreso = s.actualizar("Thumb_Up", "derecha", 11.0)
-    assert gesto["id"] == "pulgar" and progreso == 0.5
-    assert s.actualizar("Thumb_Up", "derecha", 13.0)[1] == 1.0
+def test_sin_pose_no_hay_progreso():
+    s = Simulador([pulgar()]).ver(PUNO, 0.5)
+    assert s.detector.progreso(s.t) == (None, 0.0)
 
 
-def test_cambiar_de_pose_reinicia():
-    s = SeguidorProgreso(config(pose("pulgar", "Thumb_Up"), pose("puno", "Closed_Fist")))
-    s.actualizar("Thumb_Up", "derecha", 0.0)
-    s.actualizar("Thumb_Up", "derecha", 0.5)
-    gesto, progreso = s.actualizar("Closed_Fist", "derecha", 0.6)
-    assert gesto["id"] == "puno" and progreso == 0
+def test_tras_disparar_vuelve_a_cero():
+    s = Simulador([pulgar(0.3, pausa=1.0)]).ver(PULGAR, 0.5)
+    assert s.disparados == ["pulgar"]
+    assert s.detector.progreso(s.t) == (None, 0.0)   # pausa y pose ya gastada
 
 
 def test_gestos_inactivos_o_de_otra_mano_no_cuentan():
-    s = SeguidorProgreso(config(pose("a", "Victory", activo=False), pose("b", "OK", mano="izquierda")))
-    assert s.actualizar("Victory", "derecha", 0.0) == (None, 0.0)
-    assert s.actualizar("OK", "derecha", 1.0) == (None, 0.0)
-    assert s.actualizar("OK", "izquierda", 2.0)[0]["id"] == "b"
+    s = Simulador([pulgar(activo=False)]).ver(PULGAR, 0.5)
+    assert s.detector.progreso(s.t) == (None, 0.0)
+    s = Simulador([pulgar(mano="izquierda")]).ver(PULGAR, 0.5, mano="derecha")
+    assert s.detector.progreso(s.t) == (None, 0.0)
 
 
 def test_acciones_delicadas_piden_mas_tiempo():
-    s = SeguidorProgreso(config(pose("bloq", "ILoveYou", 1.0, accion="bloquear_equipo"), extra=1.0),
-                         es_delicada=lambda a: a["tipo"] == "bloquear_equipo")
-    s.actualizar("ILoveYou", None, 0.0)
-    assert s.actualizar("ILoveYou", None, 1.0)[1] == 0.5
+    delicado = pulgar(1.0, accion={"tipo": "bloquear_equipo"})
+    s = Simulador([delicado], delicadas=lambda a: a["tipo"] == "bloquear_equipo").ver(PULGAR, 1.0)
+    assert s.disparados == []
+    assert s.detector.progreso(s.t)[1] == pytest.approx(0.5, abs=0.06)   # 1 s de 2 s
 
 
-def test_un_parpadeo_sin_mano_no_reinicia():
-    s = SeguidorProgreso(config(pose("p", "Thumb_Up", 1.0)))
-    s.actualizar("Thumb_Up", None, 0.0)
-    s.actualizar(None, None, 0.1)           # el reconocimiento duda un instante
-    assert s.actualizar("Thumb_Up", None, 0.5)[1] == 0.5
-
-
-def test_tras_dispararse_vuelve_a_empezar():
-    s = SeguidorProgreso(config(pose("p", "Thumb_Up", 1.0)))
-    s.actualizar("Thumb_Up", None, 0.0)
-    s.disparado(1.0)
-    assert s.actualizar("Thumb_Up", None, 1.5)[1] == 0.5
+def test_el_procesador_sin_manos_no_da_progreso():
+    procesador = Procesador([pulgar(1.0)], dict(DETECCION))
+    assert procesador.progreso(0.0) == (None, 0.0)

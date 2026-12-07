@@ -114,6 +114,7 @@ class VentanaPrincipal(VentanaCristal):
                         "apariencia": self.apariencia, "ajustes": self.ajustes}
         if self.estadisticas is not None:
             self.paginas["estadisticas"] = self.estadisticas
+            self.estadisticas.pedir_practica.connect(lambda: self.ir_a("practica"))
         if carpeta_datos is not None:
             self.acerca = PantallaAcerca(VERSION, carpeta_datos, ruta_log, info_fondo=lambda: self.modo_fondo)
             self.paginas["acerca"] = self.acerca

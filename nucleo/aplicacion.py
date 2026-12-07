@@ -24,7 +24,8 @@ from nucleo import config as configuracion
 from sistema import inicio_windows
 from sistema import instancia
 from sistema.atajos import Atajos, legible
-from interfaz.bandeja import Bandeja, crear_icono
+from interfaz.bandeja import Bandeja
+from interfaz.tema.logo import icono_logo
 from interfaz.flotantes import AvisoFlotante, VistaFlotante
 from interfaz.modo_pantalla import ModoPantalla
 from interfaz.tema.estado import TEMA
@@ -142,7 +143,6 @@ class Aplicacion(QObject):
             h.esqueletos.connect(lambda e, v=vista: v.poner_esqueletos(e) if v.isVisible() else None)
         h.esqueletos.connect(self.vista.poner_esqueletos)
         h.gesto_disparado.connect(self.ejecutar_gesto)
-        h.gesto_disparado.connect(self.inicio.gesto_ejecutado)
         h.camara_encendida.connect(self.al_cambiar_estado)
         h.camara_encendida.connect(asistente.al_cambiar_camara)
         h.camara_encendida.connect(self.vista.al_cambiar_camara)
@@ -150,10 +150,10 @@ class Aplicacion(QObject):
         # Panel de diagnóstico (Ajustes): cifras cada segundo; con la cámara apagada, vacío
         ajustes = self.ventana.ajustes
         h.diagnostico.connect(lambda datos: ajustes.mostrar_diagnostico(datos, self.hilo.resolucion_real))
-        # Barra de estado de la ventana: cámara y fps, modo pantalla y captura del escritorio
+        # Barra de estado de la ventana: el estado real del motor (ver actualizar_bandeja) y
+        # los fps al ritmo de los textos de Inicio; modo pantalla y captura del escritorio
         estado = self.ventana.estado
-        h.diagnostico.connect(lambda datos: estado.poner_fps(datos["fps"]) if datos else None)
-        h.camara_encendida.connect(lambda encendida: estado.poner_camara("activa" if encendida else "apagada"))
+        self.inicio.fps_cambiado.connect(estado.poner_fps)
         h.error.connect(lambda _texto: estado.poner_camara("error"))
         h.camara_encendida.connect(lambda encendida: encendida or ajustes.mostrar_diagnostico(None))
         # Práctica y tutorial
@@ -376,30 +376,35 @@ class Aplicacion(QObject):
         encender = not self.hilo.esta_activo()
         if encender:
             self.ventana.estado.poner_camara("iniciando")
-            self.inicio.camara.empezar_carga()
+            self.inicio.empezar_carga()
         self.hilo.activar(encender)
 
     def al_cambiar_estado(self, activo):
         if activo:
             self.ventana.notificacion.ocultar("camara")   # ya funciona: fuera el aviso
         self.inicio.mostrar_activo(activo)
-        self.actualizar_bandeja()
+        self.actualizar_bandeja(motor_cambiado=True)
         log.info("Reconocimiento %s", "ACTIVADO" if activo else "DESACTIVADO (cámara liberada)")
 
     def acciones_en_pausa(self):
         """¿Se reconocen gestos pero sin ejecutar acciones? (creando un gesto, practicando...)"""
         return self.ventana.sin_acciones() or self.modo.activo
 
-    def actualizar_bandeja(self):
-        # El icono de la ventana lleva el color principal (como el de la bandeja)
-        from interfaz.bandeja import icono_aplicacion
-        if getattr(self, "_color_icono", None) != TEMA.acento:
-            self._color_icono = TEMA.acento
-            self.app.setWindowIcon(icono_aplicacion(TEMA.acento))
+    def estado_motor(self):
+        """"apagado" (cámara apagada), "pausado" (reconoce sin ejecutar acciones) o "activo"."""
         if not self.hilo.esta_activo():
-            self.bandeja.poner_estado("apagado")
-        else:
-            self.bandeja.poner_estado("pausado" if self.acciones_en_pausa() else "activo")
+            return "apagado"
+        return "pausado" if self.acciones_en_pausa() else "activo"
+
+    def actualizar_bandeja(self, motor_cambiado=False):
+        """El estado del motor en la bandeja y en la píldora de la barra de título (los dos a
+        la vez: así nunca dicen cosas distintas)."""
+        estado = self.estado_motor()
+        self.bandeja.poner_estado(estado)
+        pildora = {"apagado": "apagada", "pausado": "pausada", "activo": "activa"}[estado]
+        transitorio = self.ventana.estado.camara in ("iniciando", "error")
+        if pildora != "apagada" or motor_cambiado or not transitorio:
+            self.ventana.estado.poner_camara(pildora)
 
     def al_error(self, mensaje):
         """Un problema: aviso dentro de la ventana con botones para arreglarlo (o en la bandeja)."""
@@ -726,7 +731,7 @@ class Aplicacion(QObject):
 
 def arrancar(app, huella):
     """Crea la aplicación y la deja funcionando (main.py ya ha comprobado que no hay otra copia)."""
-    app.setWindowIcon(crear_icono("#0a84ff"))
+    app.setWindowIcon(icono_logo())
     try:
         configurar_log()
         aplicacion = Aplicacion(app, huella)

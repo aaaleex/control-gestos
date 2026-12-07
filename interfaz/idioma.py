@@ -4,7 +4,8 @@ Los textos se escriben en castellano en el código, envueltos en tr("..."). Las
 traducciones están en interfaz/idiomas/<código>.json, un archivo por idioma, con el texto
 en castellano como clave. Si falta una traducción, se ve el texto en castellano.
 
-Los valores que cambian van con nombre: tr("{n} gestos activos", n=3).
+Los valores que cambian van con nombre: tr("{n} gestos activos", n=3). Los que dependen
+de un número van con trn("1 gesto activo", "{n} gestos activos", n).
 "auto" elige el idioma de Windows (catalán, inglés o, si no, castellano).
 El idioma se aplica al arrancar: al cambiarlo, la ventana se vuelve a abrir.
 """
@@ -60,6 +61,12 @@ def tr(texto, **valores):
         except (KeyError, IndexError, ValueError):
             return texto.format(**valores)
     return traducido
+
+
+def trn(singular, plural, n, **valores):
+    """Texto en singular o plural según `n`: trn("1 dedo", "{n} dedos", n). El castellano,
+    el catalán y el inglés solo distinguen «uno» de «varios» (el 0 va en plural)."""
+    return tr(singular if n == 1 else plural, n=n, **valores)
 
 
 def nombre_accion(accion):

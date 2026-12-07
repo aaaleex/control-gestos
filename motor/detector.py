@@ -256,12 +256,36 @@ class Detector:
         dx, dy = self.trayectoria.desplazamiento()
         return clasificar(dx, dy, umbral_movimiento(gesto["sensibilidad"])) == gesto["movimiento"]
 
-    def _pose_mantenida(self, gesto, ahora, poses_en_secuencias):
-        (req,) = self._requisitos_de(gesto)
+    def _tiempo_pose(self, gesto, poses_en_secuencias):
         tiempo = self._tiempo(gesto)
         if gesto["pose"] in poses_en_secuencias:
             tiempo = max(tiempo, PRIORIDAD_SECUENCIA)
-        return self._vez_nueva(req, ahora) and req.duracion(ahora) >= tiempo
+        return tiempo
+
+    def _pose_mantenida(self, gesto, ahora, poses_en_secuencias):
+        (req,) = self._requisitos_de(gesto)
+        return self._vez_nueva(req, ahora) and req.duracion(ahora) >= self._tiempo_pose(gesto, poses_en_secuencias)
+
+    def progreso(self, ahora):
+        """(id, fracción de 0 a 1) del gesto de pose que se está manteniendo y más cerca está
+        de dispararse, o (None, 0.0). Es la misma cuenta que decide el disparo: la usa el
+        anillo de Inicio para enseñar cuánto falta."""
+        if ahora < self.pausa_hasta:
+            return None, 0.0
+        activos = [g for g in list(self.gestos) if g["activo"] and self.filtro(g)]
+        poses_en_secuencias = {p for g in activos if g["tipo"] == "secuencia" for p in (g["desde"], g["hasta"])}
+        mejor = (None, 0.0)
+        for gesto in activos:
+            if gesto["tipo"] != "pose":
+                continue
+            (req,) = self._requisitos_de(gesto)
+            if not self._vez_nueva(req, ahora):
+                continue
+            tiempo = self._tiempo_pose(gesto, poses_en_secuencias)
+            fraccion = 1.0 if tiempo <= 0 else min(1.0, req.duracion(ahora) / tiempo)
+            if mejor[0] is None or fraccion > mejor[1]:
+                mejor = (gesto["id"], fraccion)
+        return mejor
 
     def _repeticiones(self, activos, ahora):
         """Un gesto de pose con "repetir" se vuelve a disparar cada `pausa` mientras se mantiene."""
