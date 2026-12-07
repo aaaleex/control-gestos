@@ -17,6 +17,48 @@ Cómo se usa:
 
 ## [Sin publicar]
 
+### Añadido
+
+- Inicio: con la cámara apagada, un aviso claro con el botón «Encender cámara» en lugar de un
+  recuadro negro.
+- Un anillo alrededor del icono del gesto se llena mientras mantienes una pose, con el mismo
+  tiempo con el que se dispara.
+- Estadísticas: al pasar el ratón por las barras de «A qué horas» y «Últimas dos semanas» se ve la
+  hora o el día y el total exacto. La tarjeta «Práctica» tiene un botón «Practicar ahora».
+- Ajustes: los parámetros técnicos del seguimiento están en «Ajustes expertos de seguimiento»,
+  cerrado por defecto (recuerda si lo dejas abierto). Los valores buenos del diagnóstico salen en
+  verde.
+- Apariencia: miniaturas de cada estilo de mano, un monitor con sus cuatro esquinas para elegir
+  dónde sale el aviso (también con las flechas) y un cuentagotas en el círculo del color propio.
+
+### Cambiado
+
+- La barra de arriba dice el estado real: «En vivo · 30 fps», «Pausado» o «Cámara apagada».
+- Icono nuevo, nítido también a 16 px. En la bandeja es verde cuando detecta, gris en pausa y del
+  color de la marca cuando está apagado.
+- Inicio: sin el botón «Pausar» (el interruptor de «Reconocimiento» hace lo mismo y ahora se
+  resalta cuando está activo). «Gestos activos» en una sola columna con la acción a la derecha, y
+  la misma acción repetida en «Reciente» se agrupa en una fila con contador (×2, ×3…).
+- Las cámaras de Inicio, Crear gesto y Práctica ya no dejan franjas negras: Inicio llena el
+  recuadro y en Crear gesto y Práctica se ve la imagen entera.
+- Gestos: las tarjetas solo llevan icono, nombre, acción e interruptor (la sensibilidad está en el
+  panel de la derecha, con una ayuda bajo cada tiempo).
+- Crear gesto: «Borrar todas» solo se puede pulsar si hay muestras, y el progreso se ve en cinco
+  barritas.
+- Modo pantalla: el botón principal lleva su atajo y «Cómo se usa» son cuatro tarjetas cortas.
+- Paleta de comandos: lo que se ve (nombre y acción) cuenta más que las palabras ocultas; con «vol»
+  salen primero los gestos de volumen.
+- Barras de desplazamiento finas, cursor de mano en todo lo que se pulsa y foco visible con el
+  teclado. En Grafito claro, el fondo es un poco más gris y las tarjetas tienen una sombra suave.
+
+### Corregido
+
+- «1 dedo» (y no «1 dedos»), también en catalán e inglés.
+- La chuleta ya no repite el nombre del gesto («Pulgar arriba · Pose mantenida»).
+- Práctica: el «¡Bien!» salía dos veces.
+- Apariencia: en la vista previa, el título se cortaba contra el interruptor.
+- Ajustes: un bloque que se abría dentro de una tarjeta no la hacía crecer.
+
 ## [2.0.0-beta.1] - 2026-12-07
 ### Añadido
 

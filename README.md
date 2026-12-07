@@ -156,13 +156,20 @@ Acerca de o `Ctrl+K`.
 
 ### Inicio
 
-El interruptor grande (o `Ctrl+Alt+G`) enciende la cámara: la ves **entera**, con esquinas
-redondas y el **esqueleto de la mano en cristal**. El gesto aparece en una **cápsula** flotante con
-su acción, y un **anillo** se va llenando mientras mantienes una pose hasta que se dispara. A la
-derecha: el estado, lo que se ve ahora (mano, confianza, dedos, fps) y el **historial reciente**,
-con el botón **Deshacer**. Debajo, tus gestos activos. El icono de la bandeja es de color cuando
-está activo, ámbar cuando reconoce sin ejecutar acciones (creando un gesto, practicando, modo
-pantalla) y gris cuando está apagado.
+El interruptor de la tarjeta **Reconocimiento** (o `Ctrl+Alt+G`) enciende la cámara; con ella
+apagada, en su sitio verás un aviso con el botón **Encender cámara**. La imagen llena el recuadro,
+con esquinas redondas y el **esqueleto de la mano en cristal**. El gesto aparece en una **cápsula**
+flotante con su acción, y un **anillo** alrededor del icono se va llenando mientras mantienes una
+pose hasta que se dispara. A la derecha: el reconocimiento, lo que se ve ahora (mano, confianza,
+dedos, fps) y el **historial reciente** (la misma acción seguida se agrupa con un contador, ×2,
+×3…), con el botón **Deshacer**. Debajo, tus gestos activos con lo que hace cada uno.
+
+La barra de arriba dice siempre el estado real: **En vivo · 30 fps**, **Pausado** (la cámara está
+encendida pero no se ejecutan acciones: creando un gesto, practicando, modo pantalla) o **Cámara
+apagada**. El icono de la bandeja va a juego: verde cuando detecta, gris en pausa y del color de la
+marca cuando está apagado.
+
+![Inicio con la cámara apagada](docs/capturas/inicio_apagado.png)
 
 ### Gestos
 
@@ -175,7 +182,7 @@ Viene con palma ↔ puño activado; el resto de gestos están **desactivados** h
 | **Pose mantenida** | Pulgar arriba/abajo, victoria, índice arriba, *I love you*, pellizco, OK, 1–5 dedos |
 | **Movimiento** | Deslizar a la izquierda, derecha, arriba o abajo |
 
-Cada gesto es una **tarjeta** con su icono, su acción, un interruptor y la sensibilidad. Arriba hay
+Cada gesto es una **tarjeta** con su icono, su nombre, su acción y un interruptor. Arriba hay
 un **buscador** y **filtros** (activos, poses, movimientos, secuencias, tuyos, por revisar), y con
 el asa ⠿ se **arrastran** para cambiar el orden (dentro de un mismo tipo, si dos gestos pudieran
 dispararse a la vez, gana el que va antes). Al pinchar una tarjeta, a la derecha se ajusta todo:

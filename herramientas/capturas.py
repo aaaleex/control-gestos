@@ -54,6 +54,8 @@ def main():
     c = a.config
     c["interfaz"].update(tutorial_visto=True, idioma="es", color_propio="", paleta="Grafito", direccion="grafito")
     a.hilo.activar = lambda activo: None
+    encendida = {"si": False}
+    a.hilo.esta_activo = lambda: encendida["si"]   # la cámara simulada no enciende el hilo
     for gesto_id in ("pulgar_arriba", "pulgar_abajo", "victoria", "deslizar_derecha", "deslizar_izquierda"):
         configuracion.buscar_gesto(c, gesto_id)["activo"] = True
     # Estadísticas de ejemplo
@@ -87,20 +89,27 @@ def main():
         a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha"}, "poses": {}})
         a.hilo.esqueletos.emit([{"mano": "derecha", "puntos": [(x, y, 0.0) for x, y in puntos],
                                  "opacidad": 1.0, "confianza": 0.95, "retenida": False}])
-        a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30})
+        a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30,
+                               "progreso": ("pulgar_arriba", 0.62)})
     camara = QTimer(interval=33)
     camara.timeout.connect(fotograma)
+
+    def encender(si):
+        """Lo mismo que hace la aplicación cuando el hilo de la cámara se enciende o se apaga."""
+        encendida["si"] = si
+        a.al_cambiar_estado(si)
 
     def modo(nombre):
         c["interfaz"]["modo"] = nombre
         a.aplicar_apariencia()
-        a.inicio.mostrar_activo(True)   # la cámara simulada no "enciende" el hilo
 
     def foto(nombre):
         capturar(v, str(SALIDA / f"{nombre}.png"))
 
     pasos = [
-        (lambda: (v.show(), v.aplicar_tema(), modo("claro"), a.inicio.mostrar_activo(True), camara.start()), 400),
+        (lambda: (v.show(), v.aplicar_tema(), modo("claro")), 600),
+        (lambda: foto("inicio_apagado"), 100),
+        (lambda: (encender(True), camara.start()), 400),
         (lambda: [a.hilo.gesto_disparado.emit("pulgar_arriba") for _ in range(2)] + [a.hilo.gesto_disparado.emit("victoria")], 1200),
         (lambda: foto("inicio_claro"), 100),
         (lambda: modo("oscuro"), 900),
@@ -117,6 +126,8 @@ def main():
         (lambda: foto("estadisticas"), 100),
         (lambda: (modo("oscuro"), v.ir_a("apariencia")), 1100),
         (lambda: foto("apariencia_oscuro"), 100),
+        (lambda: (modo("claro"), v.ir_a("pantalla")), 1100),
+        (lambda: foto("modo_pantalla"), 100),
         (lambda: (modo("claro"), v.ir_a("inicio"), v.paleta.abrir()), 600),
         (lambda: v.paleta.campo.setText("vol"), 500),
         (lambda: foto("paleta_comandos"), 100),
