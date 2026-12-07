@@ -989,7 +989,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
     <p class="inst-lead fadeup">Necesitas Windows 10 u 11 y una webcam (la del portátil sirve).</p>
     <div class="inst-trust fadeup"><span>Gratis</span><span>Código abierto</span><span>Sin registro</span><span>Todo en local</span></div>
     <div class="inst-steps">
-      <div class="rise"><b>01</b><h4>Instala</h4><p id="pasoInstala">Clona el proyecto y abre iniciar.bat (los pasos están más abajo). El instalador de un clic llegará pronto.</p></div>
+      <div class="rise"><b>01</b><h4>Instala</h4><p id="pasoInstala">Descarga el instalador, ábrelo y sigue los pasos. También puedes instalarlo desde el código (más abajo).</p></div>
       <div class="rise"><b>02</b><h4>Activa</h4><p>Pulsa Activar o usa Ctrl + Alt + G. La cámara se enciende solo entonces.</p></div>
       <div class="rise"><b>03</b><h4>Haz tu gesto</h4><p>Elige qué gestos quieres y qué hace cada uno. En un minuto estás controlando el PC.</p></div>
     </div>
@@ -998,7 +998,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
         <h3>Instalador para Windows</h3>
         <p>Descargas, lo abres y listo. Se instala solo para tu usuario, sin pedir permisos de administrador, y crea un acceso en el menú Inicio.</p>
         <div class="spacer"></div>
-        <a class="btn" href="https://github.com/aaaleex/control-gestos/releases" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Descargar [PRÓXIMAMENTE]</span></a>
+        <a class="btn" href="https://github.com/aaaleex/control-gestos/releases" data-descargar><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span data-dl-txt>Descargar para Windows</span></a>
         <small>WINDOWS 10 / 11 · WEBCAM · GRATIS</small>
         <noscript><p style="margin-top:14px">Todas las versiones publicadas están en <a href="https://github.com/aaaleex/control-gestos/releases">github.com/aaaleex/control-gestos/releases</a>.</p></noscript>
         <div class="dl-info" id="dlInfo" hidden>
@@ -1008,7 +1008,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
             <p style="margin-top:12px" id="dlPortableP">¿Prefieres no instalar nada? <a id="dlPortable" href="#">Versión portable (ZIP)</a></p>
             <details class="dl-det" style="margin-top:12px"><summary id="dlNotasT">Novedades de esta versión</summary><p class="dl-notas" id="dlNotas"></p></details>
           </div>
-          <p id="dlSoloBeta" hidden>Todavía no hay una versión estable. Puedes probar una versión beta: es para probar y puede tener fallos.</p>
+          <p id="dlSoloBeta" hidden>Es una versión beta: sirve para probarla y puede tener fallos. Cuando haya una estable, aparecerá aquí.</p>
           <details class="dl-det" id="dlOtras"><summary>Otras versiones</summary><ul class="dl-lista" id="dlLista"></ul></details>
         </div>
         <p class="sr-only" role="status" aria-live="polite" id="dlEstado"></p>
@@ -1096,10 +1096,10 @@ html.dlg-abierto{overflow:hidden}
       <div class="don-act">
         <span class="don-heart"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
         <b>Invítame a un café</b>
-        <p>Pones tú la cantidad. Se paga de forma segura con tarjeta o PayPal, sin crear cuenta.</p>
-        <a class="btn btn-don" data-donar href="#apoyar" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Donar</a>
+        <p>Pones tú la cantidad. Se paga de forma segura en Ko-fi con tarjeta o PayPal, sin crear cuenta.</p>
+        <a class="btn btn-don" data-donar href="#apoyar" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Donar en Ko-fi</a>
         <a class="btn btn-line" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>O dale una estrella en GitHub</a>
-        <small>CUALQUIER AYUDA CUENTA · GRACIAS ♥</small>
+        <small>SE ABRE EN KO-FI · CUALQUIER AYUDA CUENTA · GRACIAS ♥</small>
       </div>
     </div>
 </dialog>
@@ -1131,11 +1131,11 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
     <h2 id="dlT">¡Gracias por probar control-gestos! <i>¿Me echas una mano?</i></h2>
     <p>La app es gratis y siempre lo será. Si te gusta, hay dos formas de apoyarla:</p>
     <div class="dl-ops">
-      <div class="dl-op" aria-disabled="true"><span class="ic" style="background:#F472B6;color:#3B0A24"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span><span><b>Apoyar con unos céntimos o euros</b><small>Tú eliges cuánto. Lo añadiré muy pronto.</small></span><span class="tag">Pronto</span></div>
+      <a class="dl-op" data-donar href="https://ko-fi.com/alexav14" target="_blank" rel="noopener"><span class="ic" style="background:#F472B6;color:#3B0A24"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span><span><b>Invítame a un café</b><small>Tú eliges cuánto. Tarjeta o PayPal, sin crear cuenta.</small></span><svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       <a class="dl-op" href="https://github.com/aaaleex/control-gestos" target="_blank" rel="noopener"><span class="ic" style="background:#FDE68A;color:#3A2A05"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><span><b>Dejar una estrella en GitHub</b><small>Es gratis y ayuda a que más gente lo encuentre.</small></span><svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     </div>
     <div class="dl-next">
-      <a class="btn btn-ver" href="#instalar" data-seguir><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span>Descargar para Windows</span></a>
+      <a class="btn btn-ver" href="https://github.com/aaaleex/control-gestos/releases" data-seguir><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span>Descargar para Windows</span></a>
       <small>Puedes apoyarlo cuando quieras desde el botón ♥ Apoyar.</small>
     </div>
   </div>
@@ -1361,7 +1361,7 @@ function ventana(dlg){
   document.querySelectorAll('[data-descargar]').forEach(a=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{e.preventDefault();dl.abrir();});});
   const seguir=document.querySelector('[data-seguir]');
   // Botón de descarga de la ventana: con una versión publicada baja el instalador; sin ella, no hace nada
-  seguir.addEventListener('click',e=>{if(!seguir.dataset.url)e.preventDefault();else setTimeout(()=>dl.cerrar(),400);});
+  seguir.addEventListener('click',()=>{setTimeout(()=>dl.cerrar(),400);});
   cargarVersiones(seguir);
 })();
 
@@ -1384,25 +1384,26 @@ async function cargarVersiones(seguir){
   if(!vs.length)return;
   const $=id=>document.getElementById(id);
   const estable=vs.find(v=>v.canal==='estable'&&archivo(v,'instalador'));
-  if(estable){
-    const setup=archivo(estable,'instalador'),zip=archivo(estable,'portable');
-    document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Descargar v'+estable.version);
-    seguir.href=seguir.dataset.url=setup.url;
-    seguir.querySelector('span').textContent='Descargar v'+estable.version+' ('+tamano(setup.tamano)+')';
-    $('heroVer').textContent='v'+estable.version;
-    $('dlTam').textContent=tamano(setup.tamano);
-    $('dlFecha').textContent=fechaLarga(estable.fecha);
-    $('dlSha').textContent=setup.sha256||'—';
-    if(zip)$('dlPortable').href=zip.url;else $('dlPortableP').hidden=true;
-    $('dlNotasT').textContent='Novedades de la v'+estable.version;
-    $('dlNotas').textContent=estable.notas||'Sin notas.';
-    $('pasoInstala').textContent='Descarga el instalador, ábrelo y sigue los pasos. No pide permisos de administrador y tus ajustes se conservan al actualizar.';
-    $('ssCmdTxt').textContent='Get-FileHash "$env:USERPROFILE\\Downloads\\'+setup.nombre+'" -Algorithm SHA256';
-    $('dlEstado').textContent='Última versión: '+estable.version+', '+tamano(setup.tamano);
-  }else{
-    $('dlActual').hidden=true;$('dlSoloBeta').hidden=false;$('dlOtras').open=true;
-  }
-  const otras=vs.filter(v=>v!==estable);
+  const actual=estable||vs.find(v=>archivo(v,'instalador'))||vs[0];
+  const esBeta=actual.canal!=='estable';
+  const setup=archivo(actual,'instalador')||archivo(actual,'portable'),zip=setup&&setup.tipo==='instalador'?archivo(actual,'portable'):null;
+  const etiqueta='v'+actual.version+(esBeta?' (beta)':'');
+  document.querySelectorAll('[data-dl-txt]').forEach(t=>t.textContent='Descargar '+etiqueta);
+  seguir.href=seguir.dataset.url=setup.url;
+  seguir.querySelector('span').textContent='Descargar '+etiqueta+' · '+tamano(setup.tamano);
+  document.querySelectorAll('a[data-descargar][href^="https://github.com"]').forEach(a=>{a.href=setup.url;});
+  $('heroVer').textContent='v'+actual.version+(esBeta?' beta':'');
+  $('dlTam').textContent=tamano(setup.tamano);
+  $('dlFecha').textContent=fechaLarga(actual.fecha);
+  $('dlSha').textContent=setup.sha256||'—';
+  if(zip)$('dlPortable').href=zip.url;else $('dlPortableP').hidden=true;
+  $('dlNotasT').textContent='Novedades de la v'+actual.version;
+  $('dlNotas').textContent=actual.notas||'Sin notas.';
+  $('dlSoloBeta').hidden=!esBeta;
+  $('pasoInstala').textContent='Descarga el instalador, ábrelo y sigue los pasos. No pide permisos de administrador y tus ajustes se conservan al actualizar.';
+  $('ssCmdTxt').textContent='Get-FileHash "$env:USERPROFILE\\Downloads\\'+setup.nombre+'" -Algorithm SHA256';
+  $('dlEstado').textContent='Última versión: '+actual.version+(esBeta?' (beta)':'')+', '+tamano(setup.tamano);
+  const otras=vs.filter(v=>v!==actual);
   if(!otras.length)$('dlOtras').hidden=true;
   otras.forEach(v=>{
     const enl=nodo('div',{className:'enl'});
