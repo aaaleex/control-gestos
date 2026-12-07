@@ -1,0 +1,16 @@
+name: Sugerir una mejora
+description: Una idea para que control-gestos sea mejor
+labels: ["mejora"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría que hiciera?
+      description: Cuéntalo como si se lo explicaras a un amigo.
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: ¿Para qué lo usarías?
+      description: Qué problema te resolvería o en qué situación te vendría bien.

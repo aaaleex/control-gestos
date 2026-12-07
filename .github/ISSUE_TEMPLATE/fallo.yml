@@ -1,0 +1,42 @@
+name: Avisar de un fallo
+description: Algo no funciona como debería
+labels: ["fallo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **No subas fotos ni vídeos de tu cámara.** Con una descripción basta.
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: ¿Qué ha pasado?
+      description: Qué esperabas que ocurriera y qué ocurrió en realidad.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: ¿Cómo se repite?
+      description: Los pasos, uno por línea.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de control-gestos
+      description: La ves en Ajustes (por ejemplo 2.0.0-beta.1).
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: ¿Cómo lo instalaste?
+      options:
+        - Instalador
+        - Versión portable (ZIP)
+        - Desde el código
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Tu Windows y tu webcam
+      description: Por ejemplo, «Windows 11, webcam integrada del portátil».
