@@ -1,68 +1,30 @@
 """Icono en la bandeja del sistema con tres estados y un menú de cristal.
 
-Estados del icono (círculo de cristal con una mano):
-  - activo:  color principal. La cámara está encendida y los gestos ejecutan acciones.
-  - pausado: ámbar. La cámara está encendida pero no se ejecutan acciones (creando un gesto,
+Estados del icono (el logo, interfaz/tema/logo.py, en tres colores):
+  - activo:  verde («detectando»). La cámara está encendida y los gestos ejecutan acciones.
+  - pausado: gris. La cámara está encendida pero no se ejecutan acciones (creando un gesto,
              practicando o en el modo pantalla).
-  - apagado: gris. La cámara está apagada.
+  - apagado: el color de la marca («inactivo»). La cámara está apagada.
 
 El menú es una ventana emergente con el acrílico de Windows 11 detrás (si lo hay) y un tinte
 encima para que se lea; si no, es opaco.
 """
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QLinearGradient, QPainter, QPixmap, QRadialGradient
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
-from interfaz.tema.iconos import icono, pixmap
+from interfaz.tema.logo import icono_logo
+from interfaz.tema.iconos import icono
 from interfaz.tema.ventana_cristal import (DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE,
                                            DWMWA_WINDOW_CORNER_PREFERENCE, ESQUINAS_REDONDAS, FONDO_ACRILICO,
                                            atributo_dwm)
 from interfaz.idioma import tr
 
-GRIS = "#8e8e96"
-AMBAR = "#ff9f0a"
+# Variante del logo (tokens.LOGO) de cada estado
+VARIANTES = {"activo": "detectando", "pausado": "pausado", "apagado": "inactivo"}
 TEXTOS_ESTADO = {"activo": "activo", "pausado": "en pausa (no ejecuta acciones)", "apagado": "apagado"}
-
-
-def crear_imagen(color, lado=64):
-    """Círculo de cristal del color dado con una mano blanca (dibujado al vuelo)."""
-    imagen = QPixmap(lado, lado)
-    imagen.fill(Qt.transparent)
-    p = QPainter(imagen)
-    p.setRenderHint(QPainter.Antialiasing)
-    margen = max(2, lado // 32)
-    r = QRectF(margen, margen, lado - 2 * margen, lado - 2 * margen)
-    base = QColor(color)
-    degradado = QRadialGradient(QPointF(r.center().x(), r.top() + r.height() * 0.3), r.width() * 0.75)
-    degradado.setColorAt(0, base.lighter(125))
-    degradado.setColorAt(1, base.darker(112))
-    p.setPen(Qt.NoPen)
-    p.setBrush(degradado)
-    p.drawEllipse(r)
-    brillo = QLinearGradient(r.topLeft(), r.center())
-    brillo.setColorAt(0, QColor(255, 255, 255, 110))
-    brillo.setColorAt(1, QColor(255, 255, 255, 0))
-    p.setBrush(brillo)
-    p.drawEllipse(r.adjusted(lado * 0.08, lado * 0.04, -lado * 0.08, -lado * 0.45))
-    mano = pixmap("hand", "#ffffff", int(lado * 0.56), grosor=2.4)
-    mano.setDevicePixelRatio(1.0)
-    p.drawPixmap(QPointF((lado - mano.width()) / 2, (lado - mano.height()) / 2), mano)
-    p.end()
-    return imagen
-
-
-def crear_icono(color):
-    return QIcon(crear_imagen(color))
-
-
-def icono_aplicacion(color):
-    """Icono de la ventana y de la barra de tareas, en varios tamaños (nítido con cualquier escalado)."""
-    icono = QIcon()
-    for lado in (16, 20, 24, 32, 40, 48, 64, 128, 256):
-        icono.addPixmap(crear_imagen(color, lado))
-    return icono
 
 
 class MenuCristal(QMenu):
@@ -147,8 +109,7 @@ class Bandeja(QSystemTrayIcon):
     def poner_estado(self, estado):
         """"activo", "pausado" o "apagado"."""
         self.estado = estado
-        color = {"activo": self.config["interfaz"]["color"], "pausado": AMBAR}.get(estado, GRIS)
-        self.setIcon(crear_icono(color))
+        self.setIcon(icono_logo(VARIANTES[estado]))
         self.setToolTip(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
         self.titulo.setText(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
         encendido = estado != "apagado"

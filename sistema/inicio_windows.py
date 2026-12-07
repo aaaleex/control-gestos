@@ -57,9 +57,9 @@ def _pythonw():
 
 def guardar_icono():
     """Crea datos/icono.ico (el mismo icono que la bandeja) para los accesos directos."""
-    from interfaz.bandeja import crear_imagen  # necesita que ya exista la QApplication
+    from interfaz.tema.logo import imagen_logo  # necesita que ya exista la QApplication
     RUTA_ICONO.parent.mkdir(exist_ok=True)
-    crear_imagen("#0a84ff", 256).save(str(RUTA_ICONO), "ICO")
+    imagen_logo(256).save(str(RUTA_ICONO), "ICO")
 
 
 def _crear(ruta, script, descripcion):
