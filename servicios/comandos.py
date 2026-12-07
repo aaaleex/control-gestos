@@ -72,23 +72,36 @@ def _iniciales(texto):
     return "".join(p[0] for p in texto.split() if p)
 
 
+def _empieza_palabra(texto, q):
+    return any(palabra.startswith(q) for palabra in texto.split())
+
+
 def puntuacion(comando, consulta):
-    """0 si no coincide; más alto cuanto mejor coincide."""
+    """0 si no coincide; más alto cuanto mejor coincide. Lo que se ve (título y subtítulo)
+    cuenta más que las palabras clave ocultas, y el principio de una palabra más que un trozo
+    de en medio: «vol» da antes «Subir volumen» que «Deshacer» (clave oculta «volver»)."""
     q = normalizar(consulta).strip()
     if not q:
         return 1
     titulo = normalizar(comando.titulo)
     if titulo.startswith(q):
         return 100
-    if any(palabra.startswith(q) for palabra in titulo.split()):
+    if _empieza_palabra(titulo, q):
         return 85
     if q in titulo:
         return 70
     if len(q) >= 2 and _iniciales(titulo).startswith(q):
         return 65
-    extra = " ".join(normalizar(p) for p in comando.palabras) + " " + normalizar(comando.subtitulo)
-    if q in extra:
+    subtitulo = normalizar(comando.subtitulo)
+    if _empieza_palabra(subtitulo, q):
+        return 55
+    claves = " ".join(normalizar(p) for p in comando.palabras)
+    if q in subtitulo:
         return 45
+    if _empieza_palabra(claves, q):
+        return 40
+    if q in claves:
+        return 30
     # Letras en orden (búsqueda "difusa"): "apr" -> "apariencia"
     i = 0
     for c in titulo:

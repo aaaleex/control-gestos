@@ -14,7 +14,9 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMessageBox, QVBox
 
 from sistema import inicio_windows
 from interfaz.componentes.controles import Boton, Deslizador
-from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones, pagina_con_scroll, seccion
+from interfaz.componentes.formulario import (CasillaInterruptor, Plegable, SelectorOpciones, pagina_con_scroll,
+                                             seccion)
+from interfaz.tema import tokens
 from interfaz.controles import CapturaAtajo
 from interfaz.idioma import IDIOMAS, tr
 from nucleo.config import POR_DEFECTO
@@ -24,6 +26,19 @@ from version import __version__
 FPS = [15, 20, 30, 60]
 UMBRALES = ("confianza_deteccion", "confianza_presencia", "confianza_seguimiento")
 CAMARAS_A_PROBAR = 5
+
+
+def valores_optimos(datos):
+    """Claves del diagnóstico cuyo valor es óptimo (se pintan en verde)."""
+    optimo = tokens.DIAGNOSTICO_OPTIMO
+    claves = set()
+    if datos.get("latencia_ms") is not None and datos["latencia_ms"] < optimo["latencia_ms"]:
+        claves.add("latencia")
+    if datos.get("fps") and datos["fps"] >= optimo["fps"]:
+        claves.add("fps")
+    if datos.get("confianza") is not None and datos["confianza"] >= optimo["confianza"]:
+        claves.add("confianza")
+    return claves
 
 
 class BuscadorCamaras(QThread):
@@ -94,8 +109,14 @@ class PantallaAjustes(QWidget):
         self.fps = SelectorOpciones(nombre_accesible=tr("Fotogramas por segundo"))
         for n in FPS:
             self.fps.addItem(f"{n} fps", n)
-        f.addRow(tr("Cámara"), self.camara)
-        f.addRow("", self.boton_buscar)
+        # El selector y «Buscar cámaras», en la misma fila
+        fila_camara = QWidget()
+        capa_camara = QHBoxLayout(fila_camara)
+        capa_camara.setContentsMargins(0, 0, 0, 0)
+        capa_camara.setSpacing(tokens.ESPACIO["s"])
+        capa_camara.addWidget(self.camara, stretch=1)
+        capa_camara.addWidget(self.boton_buscar)
+        f.addRow(tr("Cámara"), fila_camara)
         f.addRow(self.texto_buscar)
         self.resolucion = SelectorOpciones(nombre_accesible=tr("Resolución"))
         # 1280x720 da más precisión con la mano lejos; 640x480 gasta menos CPU
@@ -128,6 +149,11 @@ class PantallaAjustes(QWidget):
                            tr("Si el esqueleto se pierde, baja «seguir viéndola»; si aparecen manos donde "
                               "no las hay, sube «encontrar la mano». Si tiembla, baja el corte mínimo; si "
                               "va con retraso, sube la respuesta."))
+        # Los parámetros técnicos van en un bloque plegable, cerrado por defecto
+        self.expertos = Plegable(tr("Ajustes expertos de seguimiento"), bool(config["interfaz"]["expertos_abiertos"]))
+        self.expertos.cambiado.connect(self._recordar_expertos)
+        f.addRow(self.expertos)
+        f = self.expertos.formulario
         self.umbrales = {
             "confianza_deteccion": Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para encontrar la mano")),
             "confianza_presencia": Deslizador(0.3, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Confianza para seguir viéndola")),
@@ -416,18 +442,33 @@ class PantallaAjustes(QWidget):
         if not datos:
             for etiqueta in self.diag.values():
                 etiqueta.setText("—")
+                self._poner_estilo(etiqueta, "nombre_fila")
             self.texto_diag.setText(tr("Activa el reconocimiento para ver las cifras."))
             self.texto_diag.show()
             return
         self.texto_diag.hide()
         self.diag["fps"].setText(f'{datos["fps"]:.0f}')
         self.diag["latencia"].setText(f'{datos["latencia_ms"]:.0f} ms')
+        optimos = valores_optimos(datos)
+        for clave in ("fps", "latencia", "confianza"):
+            self._poner_estilo(self.diag[clave], "valor_optimo" if clave in optimos else "nombre_fila")
         confianza = datos["confianza"]
         self.diag["confianza"].setText(f"{confianza:.0%}" if confianza is not None else tr("Sin mano"))
         self.diag["perdidas"].setText(tr("{n} (y {r} fotogramas imposibles descartados)",
                                          n=datos["perdidas"], r=datos["rechazados"]))
         if resolucion:
             self.diag["resolucion"].setText(f"{resolucion[0]} × {resolucion[1]}")
+
+    @staticmethod
+    def _poner_estilo(etiqueta, nombre):
+        if etiqueta.objectName() != nombre:
+            etiqueta.setObjectName(nombre)
+            etiqueta.style().unpolish(etiqueta)
+            etiqueta.style().polish(etiqueta)
+
+    def _recordar_expertos(self, abierto):
+        self.config["interfaz"]["expertos_abiertos"] = abierto
+        self.cambiado.emit()
 
     def _poner_dos_manos(self, activado):
         self.config["deteccion"]["max_manos"] = 2 if activado else 1

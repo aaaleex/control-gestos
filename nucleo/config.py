@@ -243,6 +243,8 @@ POR_DEFECTO = {
         "accesos_creados": False,       # accesos directos creados la primera vez
         "tutorial_visto": False,        # el tutorial de primera vez ya se ha visto (o saltado)
         "idioma": "auto",               # "auto" (el de Windows), "es", "ca" o "en"
+        # Estado de la interfaz: el bloque «Ajustes expertos de seguimiento» abierto
+        "expertos_abiertos": False,
     },
     "gestos": GESTOS_PREDEFINIDOS,
 }

@@ -12,7 +12,7 @@ from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.tema.iconos import icono_de_gesto, pixmap
 from interfaz.componentes.superposicion import Superposicion
-from servicios.lista_gestos import descripcion
+from servicios.lista_gestos import subtitulo_chuleta
 from interfaz.idioma import nombre_accion, nombre_gesto, tr
 
 
@@ -75,7 +75,7 @@ class FichaGesto(QWidget):
         p.setPen(QColor(TEMA.c["secundario"]))
         abajo = r.adjusted(64, r.height() / 2, -10, -10)
         p.drawText(abajo, Qt.AlignLeft | Qt.AlignVCenter,
-                   p.fontMetrics().elidedText(f"{nombre_gesto(self.gesto)} · {descripcion(self.gesto, tr)}", Qt.ElideRight, int(abajo.width())))
+                   p.fontMetrics().elidedText(subtitulo_chuleta(nombre_gesto(self.gesto), self.gesto, tr), Qt.ElideRight, int(abajo.width())))
 
 
 class Chuleta(Superposicion):

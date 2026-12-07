@@ -2,12 +2,13 @@
 
 - BarrasHorizontales: una fila por elemento (nombre, barra y número); la parte de la barra
   que fueron fallos va en un tono más suave.
-- BarrasVerticales: columnas con etiquetas debajo (por horas, por días).
+- BarrasVerticales: columnas con etiquetas debajo (por horas, por días). Al pasar el ratón
+  por una columna, una ayuda dice qué es y el total exacto (se calcula al momento, sin timers).
 Las barras crecen al aparecer. Cada barra lleva su valor en la ayuda (accesibilidad).
 """
-from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter
-from PySide6.QtWidgets import QSizePolicy, QWidget
+from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from interfaz.componentes.animaciones import animar_valor
 from interfaz.tema import tokens
@@ -90,15 +91,36 @@ class BarrasHorizontales(_Grafico):
 
 
 class BarrasVerticales(_Grafico):
-    """datos: [(etiqueta, valor)]; `cada` = cada cuántas columnas se escribe la etiqueta."""
+    """datos: [(etiqueta, valor)]; `cada` = cada cuántas columnas se escribe la etiqueta;
+    `ayuda(indice, etiqueta, valor)` = texto de la ayuda de cada columna."""
 
-    def __init__(self, cada=1, alto=150):
+    def __init__(self, cada=1, alto=150, ayuda=None):
         super().__init__()
         self.cada = cada
+        self.ayuda = ayuda or (lambda i, etiqueta, valor: f"{etiqueta} · {valor}")
         self.setMinimumHeight(alto)
 
     def sizeHint(self):
         return QSize(360, self.minimumHeight())
+
+    def columna_en(self, x):
+        """Índice de la columna bajo la x dada (o None)."""
+        if not self.datos or self.width() <= 0:
+            return None
+        i = int(x // (self.width() / len(self.datos)))
+        return i if 0 <= i < len(self.datos) else None
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip:
+            i = self.columna_en(e.pos().x())
+            if i is None or not any(d[1] for d in self.datos):
+                QToolTip.hideText()
+                e.ignore()
+            else:
+                etiqueta, valor = self.datos[i][:2]
+                QToolTip.showText(e.globalPos(), self.ayuda(i, etiqueta, valor), self)
+            return True
+        return super().event(e)
 
     def paintEvent(self, e):
         p = QPainter(self)

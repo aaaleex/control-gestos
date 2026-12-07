@@ -1,4 +1,5 @@
-"""Tarjeta de un gesto (pantalla Gestos): icono, nombre, acción, interruptor y sensibilidad.
+"""Tarjeta de un gesto (pantalla Gestos): icono, nombre, la acción debajo e interruptor.
+La sensibilidad y el resto de ajustes están en el inspector de la derecha.
 
 - Clic en la tarjeta: se elige (se ve con un borde del color principal) y se abre su detalle.
 - Asa ⠿ a la izquierda: arrastrar para cambiar el orden (se suelta encima de otra tarjeta y
@@ -9,7 +10,7 @@ from PySide6.QtGui import QColor, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 from nucleo import acciones
-from interfaz.componentes.controles import Deslizador, Interruptor, TextoRecortado
+from interfaz.componentes.controles import Interruptor
 from interfaz.componentes.panel import Panel
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
@@ -52,7 +53,6 @@ class Asa(QLabel):
 class TarjetaGesto(Panel):
     elegida = Signal(str)                  # id del gesto
     interruptor_cambiado = Signal(str, bool)
-    sensibilidad_cambiada = Signal(str, float)
     soltada_encima = Signal(str, str)      # (gesto arrastrado, gesto delante del que va)
 
     def __init__(self, gesto):
@@ -68,48 +68,29 @@ class TarjetaGesto(Panel):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setAccessibleName(gesto["nombre"])
 
-        capa = QVBoxLayout(self)
-        capa.setContentsMargins(10, 10, 16, 12)
-        capa.setSpacing(6)
-        arriba = QHBoxLayout()
-        arriba.setSpacing(8)
+        # [asa] [icono] nombre / acción ............ [interruptor]
+        capa = QHBoxLayout(self)
+        capa.setContentsMargins(10, 12, 16, 12)
+        capa.setSpacing(tokens.ESPACIO["s"])
         self.asa = Asa(self)
-        arriba.addWidget(self.asa)
+        capa.addWidget(self.asa)
         self.icono = QLabel()
-        self.icono.setFixedSize(40, 40)
+        self.icono.setFixedSize(32, 32)
         self.icono.setAlignment(Qt.AlignCenter)
-        arriba.addWidget(self.icono)
+        capa.addWidget(self.icono)
         textos = QVBoxLayout()
         textos.setSpacing(0)
-        self.nombre = TextoRecortado(objectName="nombre_fila")
-        self.tipo = TextoRecortado(objectName="tenue")
+        self.nombre = QLabel(objectName="nombre_fila")
+        self.nombre.setWordWrap(True)
+        self.accion = QLabel(objectName="secundario")
+        self.accion.setWordWrap(True)
         textos.addWidget(self.nombre)
-        textos.addWidget(self.tipo)
-        arriba.addLayout(textos, stretch=1)
-        capa.addLayout(arriba)
-
-        # Acción e interruptor en la segunda fila: así el nombre del gesto tiene todo el ancho
-        # de la tarjeta y no se corta («Palma abie…»)
-        medio = QHBoxLayout()
-        medio.setContentsMargins(26, 0, 0, 0)
-        medio.setSpacing(8)
-        self.accion = TextoRecortado(objectName="secundario")
-        medio.addWidget(self.accion, stretch=1)
+        textos.addWidget(self.accion)
+        capa.addLayout(textos, stretch=1)
         self.interruptor = Interruptor(nombre_accesible=tr("Activar {nombre}", nombre=nombre_gesto(gesto)))
         self.interruptor.toggled.connect(lambda si: self.interruptor_cambiado.emit(self.gesto["id"], si))
-        medio.addWidget(self.interruptor)
-        capa.addLayout(medio)
-        fila = QHBoxLayout()
-        fila.setContentsMargins(26, 0, 0, 0)
-        self.icono_sensibilidad = QLabel()
-        self.icono_sensibilidad.setToolTip(tr("Sensibilidad: más alta, se reconoce antes pero se confunde más"))
-        fila.addWidget(self.icono_sensibilidad)
-        self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Sensibilidad"))
-        self.sensibilidad.cambiado.connect(lambda v: self.sensibilidad_cambiada.emit(self.gesto["id"], v))
-        fila.addWidget(self.sensibilidad, stretch=1)
-        capa.addLayout(fila)
-        # Los textos largos acaban en «…» (TextoRecortado) en lugar de ensanchar la tarjeta:
-        # así caben dos columnas en ventanas normales
+        capa.addWidget(self.interruptor, alignment=Qt.AlignVCenter)
+        # Los textos largos pasan a otra línea (sin «…»): la tarjeta crece un poco en alto
         self.refrescar()
 
     def poner_arrastrable(self, si):
@@ -123,7 +104,9 @@ class TarjetaGesto(Panel):
         self.interruptor.blockSignals(False)
         self.nombre.setText(nombre_gesto(g))
         origen = "" if g.get("predefinido") else "  ·  " + tr("creado por ti")
-        self.tipo.setText(tr(TIPOS[g["tipo"]]) + origen)
+        tipo = tr(TIPOS[g["tipo"]]) + origen
+        self.setToolTip(tipo)
+        self.setAccessibleDescription(tipo)
         accion = nombre_accion(g["accion"])
         if g.get("metodo_antiguo"):
             self.accion.setText(tr("⚠ Método antiguo · regrábalo"))
@@ -131,7 +114,6 @@ class TarjetaGesto(Panel):
             self.accion.setText(tr("⚠ Revisa la acción · {accion}", accion=accion))
         else:
             self.accion.setText(accion)
-        self.sensibilidad.poner(g["sensibilidad"])
         self.aplicar_tema()
 
     def aplicar_tema(self):
@@ -139,7 +121,6 @@ class TarjetaGesto(Panel):
         activo = self.gesto["activo"]
         self.icono.setPixmap(pixmap(icono_de_gesto(self.gesto), TEMA.acento if activo else TEMA.c["tenue"], 24))
         self.asa.setPixmap(pixmap("grip-vertical", TEMA.c["tenue"], 16))
-        self.icono_sensibilidad.setPixmap(pixmap("sliders-horizontal", TEMA.c["tenue"], 15))
 
     # ---------- Ratón y teclado ----------
 

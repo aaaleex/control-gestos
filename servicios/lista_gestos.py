@@ -14,6 +14,15 @@ CATEGORIAS = [("todos", "Todos"), ("activos", "Activos"), ("pose", "Poses"), ("m
               ("secuencia", "Secuencias"), ("mios", "Míos"), ("revisar", "Por revisar")]
 
 
+def subtitulo_chuleta(nombre, gesto, tr=lambda texto, **valores: texto.format(**valores)):
+    """«Nombre · qué hay que hacer», sin decir lo mismo dos veces: si lo que hay que hacer se
+    llama igual que el gesto («Pulgar arriba · Pulgar arriba»), se dice el tipo de gesto."""
+    que = descripcion(gesto, tr)
+    if que.strip().casefold() == nombre.strip().casefold():
+        que = tr(TIPOS[gesto["tipo"]])
+    return f"{nombre} · {que}"
+
+
 def descripcion(gesto, tr=lambda texto, **valores: texto.format(**valores)):
     """Texto corto de qué hay que hacer: "Palma abierta → Puño", "Deslizar →"...
     `tr`: traductor de la interfaz (por defecto, en castellano)."""

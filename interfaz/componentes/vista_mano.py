@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 from interfaz.idioma import tr
 from interfaz.mano_proyectada import pintar_estela, pintar_mano
 from interfaz.puntero_pellizco import pintar_hilo, pintar_puntero
+from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 
 from motor.poses_sinteticas import con_apertura, en_pixeles
@@ -19,6 +20,29 @@ POSE = [(0.0, 0.0),
         (-0.005, -0.095), (-0.006, -0.140), (-0.007, -0.168), (-0.008, -0.192),
         (0.020, -0.090), (0.025, -0.132), (0.028, -0.157), (0.031, -0.178),
         (0.042, -0.078), (0.055, -0.108), (0.063, -0.127), (0.070, -0.145)]
+
+
+def pintar_escritorio(p, r):
+    fondo = QLinearGradient(r.topLeft(), r.bottomRight())
+    fondo.setColorAt(0, QColor(tokens.ESCRITORIO_SIMULADO[0]))
+    fondo.setColorAt(1, QColor(tokens.ESCRITORIO_SIMULADO[1]))
+    p.fillRect(r, fondo)
+
+
+def pintar_miniatura(p, r, estilo, opciones):
+    """Miniatura de un estilo de mano (tarjetas de Apariencia), con el mismo pintor que el
+    modo pantalla. «Real» no tiene cámara aquí: una silueta del tono de la piel."""
+    pintar_escritorio(p, r)
+    color = QColor(opciones.get("tinte") or TEMA.acento)
+    pts = en_pixeles(con_apertura(0.6), r.center().x() + r.width() * 0.04, r.center().y() + r.height() * 0.04,
+                     r.height() * 0.62)
+    if estilo == "puntero":
+        pintar_puntero(p, r.center().x(), r.center().y(), color, 0.8, 0.0, False, None,
+                       opciones.get("puntero", {}).get("forma", "anillo"), 1.3, 0.0, False)
+    elif estilo == "real":
+        pintar_mano(p, pts, "silueta", opciones, QColor(tokens.PIEL_MINIATURA), True)
+    else:
+        pintar_mano(p, pts, estilo, opciones, color, True)
 
 
 class VistaMano(QWidget):
@@ -51,10 +75,7 @@ class VistaMano(QWidget):
         forma.addRoundedRect(r, 14, 14)
         p.setClipPath(forma)
         # Escritorio simulado: fondo, una ventana clara y otra oscura (para ver la translucidez)
-        fondo = QLinearGradient(r.topLeft(), r.bottomRight())
-        fondo.setColorAt(0, QColor("#3a6186"))
-        fondo.setColorAt(1, QColor("#89a7c2"))
-        p.fillRect(r, fondo)
+        pintar_escritorio(p, r)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(255, 255, 255, 235))
         p.drawRoundedRect(QRectF(r.left() + 18, r.top() + 22, r.width() * 0.46, r.height() * 0.62), 8, 8)

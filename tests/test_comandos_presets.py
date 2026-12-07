@@ -51,3 +51,19 @@ def test_aplicar_preset_no_toca_gestos_propios():
     assert configuracion.buscar_gesto(c, "deslizar_derecha")["accion"]["valor"] == "<right>"
     assert configuracion.buscar_gesto(c, "pulgar_arriba")["activo"] is False
     assert configuracion.buscar_gesto(c, "mio")["activo"] is True
+
+
+def test_lo_que_se_ve_gana_a_las_claves_ocultas():
+    # «vol»: los gestos de volumen (subtítulo visible) antes que «Deshacer» (clave «volver»)
+    lista = comandos.construir(config())
+    resultado = [c.destino for c in comandos.buscar(lista, "vol")]
+    volumen = [d for d in resultado if d in (("gesto", "pulgar_arriba"), ("gesto", "pulgar_abajo"))]
+    assert len(volumen) == 2
+    assert resultado.index(("orden", "deshacer")) > max(resultado.index(d) for d in volumen)
+    assert resultado[:2] == volumen
+
+
+def test_prefijo_de_palabra_antes_que_trozo_interno():
+    titulo = comandos.Comando("Bajar volumen", ("orden", "a"), "", "", "", [])
+    interno = comandos.Comando("Revolver", ("orden", "b"), "", "", "", [])
+    assert comandos.puntuacion(titulo, "vol") > comandos.puntuacion(interno, "vol") > 0

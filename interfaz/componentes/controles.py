@@ -4,8 +4,8 @@ segmentado con cápsula deslizante, deslizador con valor y muestra de color.
 Todos se pueden usar con el teclado (Tab para llegar, Espacio/Intro o flechas para cambiar)
 y enseñan un anillo de foco del color principal.
 """
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPen
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (QAbstractButton, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider,
                                QStyle, QStyleOptionButton, QStylePainter, QWidget)
 
@@ -13,7 +13,7 @@ from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.panel import pintar_cristal
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
-from interfaz.tema.iconos import icono
+from interfaz.tema.iconos import icono, pixmap
 
 
 def mezclar(color1, color2, t):
@@ -29,8 +29,9 @@ def pintar_foco(p, rect, radio):
     """Anillo de foco (solo cuando se llega con el teclado)."""
     p.save()
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor(TEMA.acento), 2))
-    p.drawRoundedRect(rect.adjusted(1, 1, -1, -1), radio, radio)
+    grosor = tokens.FOCO["grosor"]
+    p.setPen(QPen(QColor(TEMA.acento), grosor))
+    p.drawRoundedRect(rect.adjusted(grosor / 2, grosor / 2, -grosor / 2, -grosor / 2), radio, radio)
     p.restore()
 
 
@@ -55,12 +56,14 @@ class Boton(_ConFocoDeTeclado, QPushButton):
     """Botón con "resorte": se encoge un poco al pulsarlo y rebota al soltarlo.
 
     nombre_objeto: None (cristal), "boton_principal" (color), "boton_plano" (solo texto),
-    "boton_icono" (solo icono) o "boton_peligro"."""
+    "boton_icono" (solo icono) o "boton_peligro". poner_insignia(texto) añade a la derecha una
+    insignia discreta (p. ej. el atajo de teclado)."""
 
     def __init__(self, texto="", icono_nombre=None, nombre_objeto=None, padre=None, ayuda=None):
         super().__init__("", padre)
         self.icono_derecha = False
         self.icono_nombre = icono_nombre
+        self.insignia = ""
         self.setText(texto)
         if nombre_objeto:
             self.setObjectName(nombre_objeto)
@@ -89,6 +92,44 @@ class Boton(_ConFocoDeTeclado, QPushButton):
         self.icono_nombre = nombre
         self.aplicar_tema()
 
+    def poner_insignia(self, texto):
+        self.insignia = texto
+        self.updateGeometry()
+        self.update()
+
+    def _rect_insignia(self):
+        fuente = self._fuente_insignia()
+        ancho = QFontMetrics(fuente).horizontalAdvance(self.insignia) + 2 * tokens.ESPACIO["s"]
+        alto = QFontMetrics(fuente).height() + tokens.ESPACIO["xs"]
+        return QRectF(self.width() - tokens.ESPACIO["l"] - ancho, (self.height() - alto) / 2, ancho, alto)
+
+    def _fuente_insignia(self):
+        fuente = QFont(self.font())
+        fuente.setPointSizeF(tokens.TAMANO["pequeno"])
+        return fuente
+
+    def sizeHint(self):
+        tamano = super().sizeHint()
+        if self.insignia:
+            # Sitio a los dos lados para que el texto, centrado, no la pise
+            tamano.setWidth(tamano.width() + 2 * (self._rect_insignia().width() + tokens.ESPACIO["l"]))
+        return tamano
+
+    def _pintar_insignia(self, p):
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        caja = self._rect_insignia()
+        texto = self.palette().color(QPalette.ButtonText)
+        fondo = QColor(texto)
+        fondo.setAlphaF(tokens.TINTE_INSIGNIA)
+        p.setPen(Qt.NoPen)
+        p.setBrush(fondo)
+        p.drawRoundedRect(caja, caja.height() / 2, caja.height() / 2)
+        p.setFont(self._fuente_insignia())
+        p.setPen(texto)
+        p.drawText(caja, Qt.AlignCenter, self.insignia)
+        p.restore()
+
     def aplicar_tema(self):
         if self.icono_nombre:
             nombre = self.objectName()
@@ -100,10 +141,20 @@ class Boton(_ConFocoDeTeclado, QPushButton):
                 color = TEMA.c["error"]
             elif nombre == "chip_estado":
                 color = TEMA.c["secundario"]
+            elif nombre == "chip_vivo":
+                color = TEMA.c["en_vivo"]
+            elif nombre == "boton_borde_peligro":
+                color = TEMA.c["peligro"] if self.isEnabled() else TEMA.c["tenue"]
             else:
                 color = TEMA.c["texto"]
-            self.setIcon(icono(self.icono_nombre, color, 18))
-            self.setIconSize(QSize(18, 18))
+            lado = 12 if self.icono_nombre == "punto" else 18
+            self.setIcon(icono(self.icono_nombre, color, lado))
+            self.setIconSize(QSize(lado, lado))
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.EnabledChange and self.objectName() == "boton_borde_peligro":
+            self.aplicar_tema()
 
     def _presion(self, valor):
         self.presion = valor
@@ -128,6 +179,8 @@ class Boton(_ConFocoDeTeclado, QPushButton):
         opcion = QStyleOptionButton()
         self.initStyleOption(opcion)
         p.drawControl(QStyle.CE_PushButton, opcion)
+        if self.insignia:
+            self._pintar_insignia(p)
         if self.hasFocus() and self.focusPolicy() != Qt.NoFocus and _foco_de_teclado(self):
             p.setRenderHint(QPainter.Antialiasing)
             pintar_foco(p, QRectF(self.rect()), self.height() / 2)
@@ -336,11 +389,13 @@ class Deslizador(QWidget):
 
 
 class MuestraColor(_ConFocoDeTeclado, QAbstractButton):
-    """Círculo de color para elegir paleta; marcado, lleva un aro alrededor."""
+    """Círculo de color para elegir paleta; marcado, lleva un aro alrededor. `marca`: icono
+    centrado en el círculo (el del color propio lleva un cuentagotas)."""
 
-    def __init__(self, color, nombre, padre=None):
+    def __init__(self, color, nombre, padre=None, marca=None):
         super().__init__(padre)
         self.color = color
+        self.marca = marca
         self.setCheckable(True)
         self.setAutoExclusive(True)
         self.setToolTip(nombre)
@@ -361,6 +416,10 @@ class MuestraColor(_ConFocoDeTeclado, QAbstractButton):
         p.setPen(QPen(QColor(255, 255, 255, 170), 1))
         p.setBrush(QColor(self.color))
         p.drawEllipse(r.adjusted(6, 6, -6, -6))
+        if self.marca:
+            lado = 14
+            icono = pixmap(self.marca, tokens.texto_sobre(self.color), lado)
+            p.drawPixmap(int(r.center().x() - lado / 2), int(r.center().y() - lado / 2), icono)
 
 
 class TextoRecortado(QLabel):

@@ -172,10 +172,11 @@ class PantallaGestos(QWidget):
         self.sensibilidad = Deslizador(0.1, 0.9, 0.05, "{:.0%}", nombre_accesible=tr("Sensibilidad"))
         capa.addWidget(campo(tr("Sensibilidad"), self.sensibilidad, tr("Más alta: se reconoce antes, pero se confunde más.")))
         self.tiempo = Deslizador(0.0, 3.0, 0.05, "{:.2f} s", nombre_accesible=tr("Tiempo mantenido"))
-        self.bloque_tiempo = campo(tr("Tiempo mantenido"), self.tiempo)
+        self.bloque_tiempo = campo(tr("Tiempo mantenido"), self.tiempo, " ")
         capa.addWidget(self.bloque_tiempo)
         self.pausa = Deslizador(0.0, 5.0, 0.1, "{:.1f} s", nombre_accesible=tr("Pausa después"))
-        capa.addWidget(campo(tr("Pausa después"), self.pausa))
+        capa.addWidget(campo(tr("Pausa después"), self.pausa,
+                             tr("Tiempo sin reconocer ningún gesto después de este: evita dispararlo dos veces.")))
         self.repetir = Interruptor(nombre_accesible=tr("Repetir mientras se mantiene"))
         self.fila_repetir = QWidget()
         fila = QHBoxLayout(self.fila_repetir)
@@ -244,7 +245,13 @@ class PantallaGestos(QWidget):
         self.pausa.poner(g["pausa"])
         self.repetir.setChecked(g["repetir"])
         self.bloque_tiempo.setVisible(g["tipo"] != "movimiento")
-        self.bloque_tiempo.findChild(QLabel).setText(tr("Mantener cada pose") if g["tipo"] == "secuencia" else tr("Tiempo mantenido"))
+        titulo_tiempo, ayuda_tiempo = self.bloque_tiempo.findChildren(QLabel, options=Qt.FindDirectChildrenOnly)
+        if g["tipo"] == "secuencia":
+            titulo_tiempo.setText(tr("Mantener cada pose"))
+            ayuda_tiempo.setText(tr("Cuánto hay que mantener cada una de las dos poses para que cuente."))
+        else:
+            titulo_tiempo.setText(tr("Tiempo mantenido"))
+            ayuda_tiempo.setText(tr("Cuánto hay que mantener la pose antes de que se ejecute la acción."))
         self.fila_repetir.setVisible(g["tipo"] == "pose")
         self.nombre.blockSignals(False)
         self.repetir.blockSignals(False)
@@ -314,15 +321,6 @@ class PantallaGestos(QWidget):
         if g is self.gesto:
             self._actualizar_aviso()
         self._actualizar_subtitulo()
-        self.cambiado.emit()
-
-    def _al_cambiar_sensibilidad(self, gesto_id, valor):
-        g = self._buscar(gesto_id)
-        if g is None:
-            return
-        g["sensibilidad"] = valor
-        if g is self.gesto:
-            self.sensibilidad.poner(valor)
         self.cambiado.emit()
 
     def _al_soltar(self, origen, destino):
@@ -482,11 +480,11 @@ class PantallaGestos(QWidget):
             t.poner_arrastrable(arrastrable)
             t.elegida.connect(self._elegir)
             t.interruptor_cambiado.connect(self._al_interruptor)
-            t.sensibilidad_cambiada.connect(self._al_cambiar_sensibilidad)
             t.soltada_encima.connect(self._al_soltar)
             self.tarjetas[g["id"]] = t
         self.columnas = 0
         self._colocar()
+        self._ordenar_tabulacion()
         self.vacio.setVisible(not visibles)
         if self.gesto is None or self.gesto["id"] not in self.tarjetas:
             self.gesto = visibles[0] if visibles else None
@@ -495,6 +493,16 @@ class PantallaGestos(QWidget):
         self._actualizar_subtitulo()
         if animar:
             escalonar(list(self.tarjetas.values()))
+
+    def _ordenar_tabulacion(self):
+        """Tab: filtros, la lista (cada tarjeta y su interruptor) y luego el detalle. Las
+        tarjetas se crean después que el detalle: sin esto, irían al final."""
+        cadena = [self.filtro]
+        for tarjeta in self.tarjetas.values():
+            cadena += [tarjeta, tarjeta.interruptor]
+        cadena.append(self.mano)
+        for antes, despues in zip(cadena, cadena[1:]):
+            QWidget.setTabOrder(antes, despues)
 
     def _colocar(self):
         """Reparte las tarjetas en tantas columnas como quepan."""

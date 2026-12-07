@@ -74,13 +74,14 @@ class VistaPrevia(QWidget):
         fuente.setWeight(QFont.DemiBold)
         p.setFont(fuente)
         p.setPen(QColor(c["texto"]))
-        p.drawText(QRectF(panel.left() + 12, panel.top() + 8, panel.width() - 24, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   tr("Reconocimiento"))
+        # Título corto y con sitio propio: no llega al interruptor en ningún idioma
+        p.drawText(QRectF(panel.left() + 12, panel.top() + 8, panel.width() - 80, 18), Qt.AlignLeft | Qt.AlignVCenter,
+                   tr("Activo"))
         fuente.setWeight(QFont.Normal)
         p.setFont(fuente)
         p.setPen(QColor(c["secundario"]))
         p.drawText(QRectF(panel.left() + 12, panel.top() + 28, panel.width() - 80, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   tr("Activo"))
+                   tr("En vivo · {n} fps", n=30))
         interruptor = QRectF(panel.right() - 52, panel.top() + 14, 40, 24)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(TEMA.acento))

@@ -19,11 +19,15 @@ ARCHIVOS = ["main.py"]
 
 
 def _llamadas_tr(ruta):
+    """Textos de tr("...") y de trn("singular", "plural", n)."""
     arbol = ast.parse(ruta.read_text(encoding="utf-8-sig"))
     for nodo in ast.walk(arbol):
-        if (isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name) and nodo.func.id == "tr"
-                and nodo.args and isinstance(nodo.args[0], ast.Constant) and isinstance(nodo.args[0].value, str)):
-            yield nodo.args[0].value
+        if not (isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name) and nodo.func.id in ("tr", "trn")):
+            continue
+        textos = nodo.args[:1] if nodo.func.id == "tr" else nodo.args[:2]
+        for arg in textos:
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                yield arg.value
 
 
 def _cadenas_de(ruta, nombres):
@@ -74,7 +78,9 @@ def textos():
         "servicios/presets.py": {"PRESETS"},
         "servicios/comandos.py": {"PANTALLAS", "ORDENES"},
         "interfaz/ventana.py": {"SECCIONES"},
-        "interfaz/pantallas/apariencia.py": {"MODOS", "FONDOS", "POSICIONES", "ESTILOS", "FORMAS", "DIRECCIONES"},
+        "interfaz/pantallas/apariencia.py": {"MODOS", "FONDOS", "POSICIONES", "ESQUINAS", "ESTILOS", "FORMAS",
+                                             "DIRECCIONES"},
+        "interfaz/modo_pantalla.py": {"AYUDA_USO"},
         "interfaz/esqueleto_estilos.py": {"ESTILOS"},
         "interfaz/componentes/editor_esqueleto.py": {"MODOS_COLOR", "FORMAS"},
         "nucleo/esqueleto_temas.py": {"PRESETS"},

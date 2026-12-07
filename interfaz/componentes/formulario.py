@@ -4,17 +4,20 @@
   findData, setCurrentIndex, currentIndexChanged...). Para 2-4 opciones cortas.
 - CasillaInterruptor: interruptor con texto que se usa como un QCheckBox (isChecked,
   setChecked, toggled).
+- Plegable: bloque con un encabezado que lo abre y lo cierra (teclado: Tab y Espacio).
 - seccion(): panel de cristal con título, descripción y un formulario.
 - pagina_con_scroll(): página con título y contenido desplazable que reparte las secciones
   en dos columnas si la ventana es ancha.
 """
+import shiboken6
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout,
                                QWidget)
 
 from interfaz.componentes.animaciones import escalonar
-from interfaz.componentes.controles import Interruptor, Segmentado
+from interfaz.componentes.controles import Boton, Interruptor, Segmentado
 from interfaz.componentes.panel import Panel, TituloTarjeta
+from interfaz.idioma import tr
 
 
 class SelectorOpciones(Segmentado):
@@ -64,6 +67,44 @@ class SelectorOpciones(Segmentado):
     def setItemText(self, indice, texto):
         self.opciones[indice] = texto
         self.update()
+
+
+class Plegable(QWidget):
+    """Encabezado con flecha y un formulario debajo que se abre y se cierra (cerrado al
+    empezar). `cambiado(abierto)` avisa para recordarlo."""
+    cambiado = Signal(bool)
+
+    def __init__(self, titulo, abierto=False, padre=None):
+        super().__init__(padre)
+        capa = QVBoxLayout(self)
+        capa.setContentsMargins(0, 0, 0, 0)
+        capa.setSpacing(10)
+        self.encabezado = Boton(titulo, "chevron-right", "boton_plano")
+        self.encabezado.setCheckable(True)
+        self.encabezado.toggled.connect(self.abrir)
+        capa.addWidget(self.encabezado, alignment=Qt.AlignLeft)
+        self.contenido = QWidget()
+        self.formulario = QFormLayout(self.contenido)
+        self.formulario.setContentsMargins(0, 0, 0, 0)
+        self.formulario.setVerticalSpacing(12)
+        self.formulario.setHorizontalSpacing(20)
+        self.formulario.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.formulario.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        self.formulario.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        capa.addWidget(self.contenido)
+        self.encabezado.blockSignals(True)
+        self.encabezado.setChecked(abierto)
+        self.encabezado.blockSignals(False)
+        self._pintar(abierto)
+
+    def abrir(self, abierto):
+        self._pintar(abierto)
+        self.cambiado.emit(abierto)
+
+    def _pintar(self, abierto):
+        self.contenido.setVisible(abierto)
+        self.encabezado.poner_icono("chevron-down" if abierto else "chevron-right")
+        self.encabezado.setAccessibleDescription(tr("Abierto") if abierto else tr("Cerrado"))
 
 
 class CasillaInterruptor(QWidget):
@@ -179,7 +220,9 @@ class Columnas(QWidget):
         self.capa.setStretch(1, 1 if dos else 0)   # en una columna, la segunda no ocupa sitio
         for c in self.columnas:
             while c.count():
-                c.takeAt(0)
+                # Borrar el elemento viejo: si sigue vivo, el panel le avisa a él (y no al
+                # nuevo) cuando cambia de alto, y la columna no crece
+                shiboken6.delete(c.takeAt(0))
         altos = [0, 0]
         for w in self.paneles:
             i = altos.index(min(altos)) if dos else 0

@@ -15,7 +15,8 @@ from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.editor_esqueleto import EditorEsqueleto
 from interfaz.componentes.controles import Boton, Deslizador, Interruptor, MuestraColor, Segmentado
 from interfaz.componentes.panel import panel_con_capa
-from interfaz.componentes.vista_mano import DescargaModelo, VistaMano
+from interfaz.componentes.selectores import SelectorEsquina, SelectorTarjetas
+from interfaz.componentes.vista_mano import DescargaModelo, VistaMano, pintar_miniatura
 from interfaz.componentes.vista_previa import VistaPrevia
 from interfaz.tema import sistema, tokens
 from interfaz.tema.estado import TEMA
@@ -32,6 +33,8 @@ ESTILOS = [("cristal", "Cristal"), ("contorno", "Contorno"), ("silueta", "Siluet
 FORMAS = [("anillo", "Anillo"), ("punto", "Punto"), ("cruz", "Cruz")]
 POSICIONES = [("arriba_izquierda", "↖ Arriba izq."), ("arriba_derecha", "↗ Arriba der."),
               ("abajo_izquierda", "↙ Abajo izq."), ("abajo_derecha", "↘ Abajo der.")]
+# Las mismas esquinas, dichas enteras (ayuda y lector de pantalla del diagrama del monitor)
+ESQUINAS = ["Arriba a la izquierda", "Arriba a la derecha", "Abajo a la izquierda", "Abajo a la derecha"]
 
 
 def fila(titulo, control, descripcion="", apilar=False):
@@ -139,7 +142,7 @@ class PantallaApariencia(QWidget):
             self.grupo_paletas.addButton(muestra)
             self.muestras[nombre] = muestra
             capa_colores.addWidget(muestra)
-        self.muestra_propia = MuestraColor("#888888", "Color propio…")
+        self.muestra_propia = MuestraColor("#888888", tr("Color propio…"), marca="pipette")
         self.muestra_propia.clicked.connect(self._elegir_color)
         self.grupo_paletas.addButton(self.muestra_propia)
         capa_colores.addWidget(self.muestra_propia)
@@ -217,7 +220,9 @@ class PantallaApariencia(QWidget):
     def _panel_mano(self):
         """La mano proyectada sobre el escritorio en el modo pantalla."""
         panel, capa = panel_con_capa(titulo=tr("Mano en el modo pantalla"), espacio=6)
-        self.estilo_mano = Segmentado([tr(t) for _, t in ESTILOS], nombre_accesible=tr("Estilo de la mano"))
+        self.estilo_mano = SelectorTarjetas(
+            [(tr(t), lambda p, r, e=e: pintar_miniatura(p, r, e, self.op_mano)) for e, t in ESTILOS],
+            nombre_accesible=tr("Estilo de la mano"))
         self.estilo_mano.cambiado.connect(lambda i: self._poner_mano("estilo", ESTILOS[i][0]))
         capa.addWidget(fila(tr("Estilo"), self.estilo_mano,
                             tr("Cristal, contorno luminoso o silueta sólida: una mano dibujada, sin píxeles de "
@@ -332,6 +337,7 @@ class PantallaApariencia(QWidget):
         from motor.segmentacion import modelo_listo
         op = self.op_mano
         self.vista_mano.update()
+        self.estilo_mano.refrescar()
         self.muestra_tinte.color = op.get("tinte") or TEMA.acento
         self.muestra_tinte.update()
         self.boton_tinte.setEnabled(bool(op.get("tinte")))
@@ -395,9 +401,10 @@ class PantallaApariencia(QWidget):
         self.aviso = Interruptor(nombre_accesible=tr("Mostrar el aviso"))
         self.aviso.toggled.connect(lambda si: self._poner("aviso", si))
         capa.addWidget(fila(tr("Mostrar el aviso"), self.aviso, tr("Aparece un momento sin quitarte el foco.")))
-        self.posicion_aviso = Segmentado([t.split(" ", 1)[0] for _, t in POSICIONES], nombre_accesible=tr("Posición del aviso"))
+        # Un monitor con sus cuatro esquinas: se pulsa (o se elige con las flechas) donde sale
+        self.posicion_aviso = SelectorEsquina([tr(t) for t in ESQUINAS], nombre_accesible=tr("Posición del aviso"))
         self.posicion_aviso.cambiado.connect(lambda i: self._poner("posicion_aviso", POSICIONES[i][0]))
-        capa.addWidget(fila(tr("Posición"), self.posicion_aviso))
+        capa.addWidget(fila(tr("Posición"), self.posicion_aviso, tr("Esquina de la pantalla donde aparece.")))
         self.duracion = Deslizador(0.5, 5.0, 0.1, "{:.1f} s", nombre_accesible=tr("Duración del aviso"))
         self.duracion.cambiado.connect(lambda v: self._poner("duracion_aviso", v))
         capa.addWidget(fila(tr("Duración"), self.duracion, apilar=True))

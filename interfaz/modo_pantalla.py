@@ -9,8 +9,8 @@ se reconfigura solo, y los ajustes se guardan por cada distribución de monitore
 """
 import time
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from pynput.mouse import Button
 from pynput.mouse import Controller as Raton
 
@@ -18,7 +18,9 @@ from interfaz.componentes.controles import Boton, Deslizador
 from interfaz.componentes.formulario import CasillaInterruptor, SelectorOpciones, pagina_con_scroll, seccion
 from interfaz.componentes.grafico_pellizco import GraficoPellizco
 from interfaz.componentes.mapa_pantallas import EditorZona, MapaPantallas, MedidorDistancia
+from interfaz.componentes.panel import TituloTarjeta
 from interfaz.idioma import tr
+from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
 from interfaz.superposicion import Escena
 from motor.modo_pantalla import ANCLA, ControlPuntero
@@ -287,28 +289,33 @@ class ModoPantalla(QObject):
             s.despertar()
 
 
-def _fila_ayuda(nombre_icono, titulo, texto):
-    """Fila de «Cómo se usa»: icono de línea a la izquierda; nombre y explicación a la derecha."""
+# «Cómo se usa»: icono, gesto y lo que hace (breve: en tarjetas de dos en dos)
+AYUDA_USO = (("hand", "1. Mueve", "La mano mueve el puntero, que está donde pellizcas."),
+             ("pointer", "2. Pellizca = clic", "Pulgar e índice. Mantén para arrastrar; dos veces, doble clic. "
+                                               "Con el corazón: clic derecho."),
+             ("scroll", "3. Dos dedos = scroll", "Índice y corazón estirados: sube o baja la mano."),
+             ("grab", "4. Puño = pausa", "El puntero se queda quieto. Abre la mano para seguir."))
+
+
+def _tarjeta_ayuda(nombre_icono, titulo, texto):
+    """Tarjeta compacta de «Cómo se usa»: icono de 24 px, título y una línea de explicación."""
     from interfaz.tema.iconos import pixmap
-    fila = QWidget()
-    capa = QHBoxLayout(fila)
-    capa.setContentsMargins(0, 0, 0, 0)
-    capa.setSpacing(12)
+    tarjeta = QFrame(objectName="tarjeta_ayuda")
+    capa = QVBoxLayout(tarjeta)
+    capa.setContentsMargins(tokens.ESPACIO["m"], tokens.ESPACIO["m"], tokens.ESPACIO["m"], tokens.ESPACIO["m"])
+    capa.setSpacing(tokens.ESPACIO["xs"])
     icono = QLabel()
     # Del color principal, también cuando cambia el tema
-    icono.aplicar_tema = lambda: icono.setPixmap(pixmap(nombre_icono, TEMA.acento, 20))
+    icono.aplicar_tema = lambda: icono.setPixmap(pixmap(nombre_icono, TEMA.acento, 24))
     icono.aplicar_tema()
     TEMA.registrar(icono)
-    icono.setFixedWidth(24)
-    icono.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
     capa.addWidget(icono)
-    textos = QVBoxLayout()
-    textos.setSpacing(2)
-    textos.addWidget(QLabel(titulo, objectName="nombre_fila"))
+    nombre = QLabel(titulo, objectName="nombre_fila", wordWrap=True)
+    capa.addWidget(nombre)
     explicacion = QLabel(texto, objectName="secundario", wordWrap=True)
-    textos.addWidget(explicacion)
-    capa.addLayout(textos, stretch=1)
-    return fila
+    capa.addWidget(explicacion)
+    capa.addStretch(1)
+    return tarjeta
 
 
 class PaginaModoPantalla(QWidget):
@@ -329,33 +336,30 @@ class PaginaModoPantalla(QWidget):
         QVBoxLayout(self).setContentsMargins(0, 0, 0, 0)
         self.layout().addWidget(pagina)
 
+        # Introducción y botón principal juntos (el atajo, como insignia dentro del botón)
         marco, f = seccion(
             tr("Controla el ordenador con la mano"),
             tr("Tu mano aparece sobre el escritorio (sin tu imagen ni el fondo) y mueve el puntero. "
                "Los clics atraviesan la mano: no estorba. Mientras está activo, los gestos normales "
                "no ejecutan acciones."))
         self.boton = Boton(tr("Activar el modo pantalla"), "mouse-pointer-2", "boton_principal")
+        self.boton.setMinimumHeight(tokens.ALTO_BOTON["grande"])
         self.boton.clicked.connect(self.alternar)
         f.addRow(self.boton)
-        self.ayuda_atajo = QLabel(objectName="secundario", wordWrap=True)
+        self.ayuda_atajo = QLabel(objectName="tenue", wordWrap=True)
         f.addRow(self.ayuda_atajo)
-        f.addRow(QLabel(tr("El aspecto de la mano (cristal, real, esqueleto o puntero) se elige en Apariencia."),
-                        objectName="secundario", wordWrap=True))
-        capa.addWidget(marco)
 
-        marco, f = seccion(tr("Cómo se usa"))
-        # Cada fila: icono de línea (la misma familia que el resto), el gesto y debajo qué hace
-        for icono_fila, gesto, accion in (
-                ("hand", "Mueve la mano", "Mueve el puntero, que está entre las puntas del pulgar y el índice: "
-                                          "justo donde pellizcas."),
-                ("pointer", "Pulgar + índice", "Clic. El aro se va cerrando al juntar los dedos. Mantén pellizcado y "
-                                               "mueve para arrastrar (p. ej. una ventana por su barra de arriba). Dos "
-                                               "pellizcos rápidos = doble clic."),
-                ("mouse-pointer-2", "Pulgar + corazón", "Clic derecho."),
-                ("scroll", "Índice y corazón estirados", "Scroll: sube o baja la mano desde donde empezaste "
-                                                         "(más lejos = más rápido)."),
-                ("grab", "Puño", "Pausa: el puntero se queda quieto. Abre la mano para seguir.")):
-            f.addRow(_fila_ayuda(icono_fila, tr(gesto), tr(accion)))
+        # «Cómo se usa», dentro de la misma sección: cuatro tarjetas de dos en dos
+        f.addRow(TituloTarjeta(tr("Cómo se usa")))
+        rejilla = QGridLayout()
+        rejilla.setSpacing(tokens.ESPACIO["s"])
+        for i, (icono_fila, titulo, texto) in enumerate(AYUDA_USO):
+            rejilla.addWidget(_tarjeta_ayuda(icono_fila, tr(titulo), tr(texto)), i // 2, i % 2)
+        rejilla.setColumnStretch(0, 1)
+        rejilla.setColumnStretch(1, 1)
+        f.addRow(rejilla)
+        f.addRow(QLabel(tr("El aspecto de la mano (cristal, real, esqueleto o puntero) se elige en Apariencia."),
+                        objectName="tenue", wordWrap=True))
         capa.addWidget(marco)
 
         # --- Pantallas: mapa, modo de mapeo y monitores activos ---
@@ -776,5 +780,6 @@ class PaginaModoPantalla(QWidget):
         self.boton.style().unpolish(self.boton)
         self.boton.style().polish(self.boton)
         atajos = self.config["atajos"]
-        self.ayuda_atajo.setText(tr("Atajos: {modo} para entrar y salir; {mano} para mostrar u ocultar la mano.",
-                                    modo=legible(atajos["modo_pantalla"]), mano=legible(atajos["mostrar_mano"])))
+        self.boton.poner_insignia(legible(atajos["modo_pantalla"]))
+        self.boton.setAccessibleDescription(tr("Atajo: {atajo}", atajo=legible(atajos["modo_pantalla"])))
+        self.ayuda_atajo.setText(tr("{mano} muestra u oculta la mano.", mano=legible(atajos["mostrar_mano"])))

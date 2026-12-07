@@ -53,3 +53,13 @@ def test_descripcion():
     lista = gestos()
     sec = next(g for g in lista if g["tipo"] == "secuencia")
     assert "→" in lg.descripcion(sec)
+
+
+def test_subtitulo_de_la_chuleta_no_repite_el_nombre():
+    pulgar = next(g for g in gestos() if g["id"] == "pulgar_arriba")
+    assert lg.subtitulo_chuleta("Pulgar arriba", pulgar) == "Pulgar arriba · Pose mantenida"
+    secuencia = next(g for g in gestos() if g["tipo"] == "secuencia" and g["nombre"] == lg.descripcion(g))
+    assert lg.subtitulo_chuleta(secuencia["nombre"], secuencia) == f"{secuencia['nombre']} · Secuencia"
+    movimiento = next(g for g in gestos() if g["tipo"] == "movimiento")
+    assert lg.subtitulo_chuleta(movimiento["nombre"], movimiento) == (
+        f"{movimiento['nombre']} · {lg.descripcion(movimiento)}")
