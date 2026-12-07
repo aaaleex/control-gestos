@@ -106,7 +106,7 @@ class EstadoTema:
         from PySide6.QtGui import QFont, QGuiApplication
         from PySide6.QtWidgets import QApplication
 
-        from interfaz.tema import qss
+        from interfaz.tema import cursores, qss
 
         app = QApplication.instance()
         if app is None:
@@ -115,6 +115,7 @@ class EstadoTema:
         fuente.setFamilies([tokens.FUENTE_TEXTO, tokens.FUENTE_RESPALDO])
         fuente.setPointSizeF(tokens.TAMANO["texto"])
         fuente.setHintingPreference(QFont.PreferNoHinting)  # como en Windows 11: más suave
+        cursores.instalar(app)
         app.setFont(fuente)
         app.setStyleSheet(qss.hoja())
         for componente in list(self._componentes):

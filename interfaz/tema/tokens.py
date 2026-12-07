@@ -44,9 +44,36 @@ FPS_FONDO = 0.5
 FPS_CAMARA = 24   # como el cine: se ve fluido y gasta un 20 % menos que 30
 FPS_TEXTOS = 8
 
+# ---------- Medidas de componentes ----------
+RADIO_VISOR = 12                         # esquinas de los visores de la cámara
+ALTO_BOTON = {"medio": 40, "grande": 48}
+ALTO_FILA_ACTIVO = 44                    # filas de «Gestos activos» (Inicio)
+ANILLO_RETENCION = {"lado": 36, "grosor": 2.5}   # anillo del icono en la cápsula de Inicio
+PILDORA_MUESTRA = {"ancho": 28, "alto": 6, "radio": 3, "espacio": 6}   # progreso de grabar
+MINIATURA_ESTILO = 72                    # tarjetas de estilo de mano (Apariencia)
+DIAGRAMA_MONITOR = (120, 68)             # selector de esquina del aviso flotante
+ICONO_ESTADO_VACIO = 48
+# Escritorio de mentira de las vistas previas de la mano (degradado) y tono de la mano «real»
+ESCRITORIO_SIMULADO = ("#3a6186", "#89a7c2")
+PIEL_MINIATURA = "#d8a27f"
+TINTE_INSIGNIA = 0.14
+VAIVEN = {"distancia": 6, "duracion": 1400}   # icono del gesto objetivo en Práctica
+TINTE_ACTIVO = {"fondo": 0.10, "borde": 0.45}  # tarjeta activa (acento sobre la superficie)
+FOCO = {"grosor": 2}
+# Diagnóstico: lo que se considera óptimo (se pinta en verde)
+DIAGNOSTICO_OPTIMO = {"latencia_ms": 60, "fps": 25, "confianza": 0.8}
+
+# Barras de desplazamiento finas (todas las pantallas)
+SCROLL = {"ancho": 6, "margen": 4, "radio": 3, "minimo": 28,
+          "asa": "rgba(130, 135, 150, 0.35)", "asa_encima": "rgba(130, 135, 150, 0.6)"}
+
 # ---------- Cristal ----------
 # Sombras: capas pintadas a mano (no QGraphicsDropShadowEffect: se recalcula en cada repintado)
 SOMBRA = {"margen": (8, 4, 8, 14), "capas": 8, "crece": 1.5}
+# Sombra sutil de las tarjetas sólidas cuando el modo la pide (color "sombra_solida"): 2 px
+# hacia abajo y difuminada con el mismo sistema de capas. Solo ocupa sitio por debajo, para
+# que las tarjetas midan lo mismo que sin sombra y las columnas no se desborden
+SOMBRA_SUTIL = {"margen": (0, 0, 0, 4), "capas": 5, "crece": 0.8, "bajada": 2}
 BRILLO_ARRIBA = 0.45     # alto (fracción) del reflejo especular de un panel
 # Fondo de Windows detrás de la ventana: "acrilico" (desenfoca lo que hay detrás) o "mica"
 # (tiñe con el fondo de escritorio, más sobrio y aún más barato)
@@ -62,6 +89,12 @@ PALETAS = {
     "Coral":     {"acento": "#e8345a", "fondo": ("#ffa3b5", "#ffc58f", "#d9a8ff")},
 }
 PALETA_POR_DEFECTO = "Grafito"
+
+# ---------- Icono de la aplicación y de la bandeja ----------
+# Fondo con degradado (de arriba a la izquierda a abajo a la derecha) según el estado
+LOGO = {"radio": 0.22, "esquinas_desde": 32,
+        "inactivo": ("#5e6ad2", "#4338ca"), "detectando": ("#16a34a", "#15803d"),
+        "pausado": ("#52525b", "#3f3f46")}
 
 # ---------- Colores según el modo ----------
 # Tuplas (r, g, b, alfa 0-255) para lo que se pinta a mano; textos "rgba()" para la hoja de estilos.
@@ -82,6 +115,8 @@ MODOS = {
         "opaco_fondo": "#eceef3", "opaco_panel": "#ffffff", "opaco_borde": "#d9dbe2",
         "aviso": "#8a5200", "aviso_fondo": "rgba(255, 149, 0, 0.14)", "error": "#c4001a",
         "exito": "#1a7f34",
+        "en_vivo": "#16a34a", "en_vivo_fondo": "rgba(34, 197, 94, 0.12)",
+        "peligro": "#dc2626", "peligro_borde": "rgba(220, 38, 38, 0.35)", "peligro_fondo": "rgba(220, 38, 38, 0.06)",
     },
     "oscuro": {
         "texto": "#f5f5f7", "secundario": "#d4d4dc", "tenue": "#cbcbd4",
@@ -97,6 +132,8 @@ MODOS = {
         "opaco_fondo": "#111216", "opaco_panel": "#1f2026", "opaco_borde": "#30323a",
         "aviso": "#ffd08a", "aviso_fondo": "rgba(255, 159, 10, 0.16)", "error": "#ff6961",
         "exito": "#5bd27a",
+        "en_vivo": "#22c55e", "en_vivo_fondo": "rgba(34, 197, 94, 0.12)",
+        "peligro": "#f87171", "peligro_borde": "rgba(248, 113, 113, 0.4)", "peligro_fondo": "rgba(248, 113, 113, 0.08)",
     },
 }
 # ---------- Direcciones visuales ----------
@@ -121,8 +158,8 @@ DIRECCIONES = {
             },
             "claro": {
                 "texto": "#17181b", "secundario": "#55565d", "tenue": "#696a71",
-                "opaco_fondo": "#f6f6f7", "lateral": "#efeff1", "opaco_panel": "#ffffff",
-                "opaco_borde": "#e3e3e7", "solido": "#ffffff", "solido2": "#f1f1f3", "borde_solido": "#d9d9de",
+                "opaco_fondo": "#f1f3f6", "lateral": "#eceef2", "opaco_panel": "#ffffff",
+                "opaco_borde": "#dfe3ea", "sombra_solida": (15, 23, 42, 13), "solido": "#ffffff", "solido2": "#f1f1f3", "borde_solido": "#d9d9de",
                 "relleno": "rgba(0, 0, 0, 0.04)", "relleno_foco": "rgba(0, 0, 0, 0.06)",
                 "separador": "rgba(0, 0, 0, 0.07)", "hover": "rgba(0, 0, 0, 0.04)",
                 "seleccion": "rgba(0, 0, 0, 0.06)", "control_apagado": "#d2d2d7",

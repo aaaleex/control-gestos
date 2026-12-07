@@ -23,6 +23,7 @@ class MapaPantallas(QWidget):
 
     def __init__(self, padre=None):
         super().__init__(padre)
+        self.setCursor(Qt.PointingHandCursor)   # cada monitor se elige pulsándolo
         self.monitores = []
         self.opciones = {}
         self.mano = None          # (u, v) de la mano en la zona activa (0-1), o None

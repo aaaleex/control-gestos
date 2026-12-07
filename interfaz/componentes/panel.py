@@ -20,6 +20,30 @@ def _color(tupla, factor=1.0):
     return QColor(r, g, b, max(0, min(255, int(a * factor))))
 
 
+def sombra_solida():
+    """Color de la sombra sutil de las tarjetas sólidas, o None si el modo no la lleva."""
+    color = TEMA.c.get("sombra_solida")
+    return _color(color) if color and TEMA.solida else None
+
+
+def _pintar_sombra_sutil(p, rect, radio, forma, color, widget_rect=None):
+    """Sombra muy suave bajo una tarjeta sólida: capas concéntricas (sin efectos de Qt)."""
+    datos = tokens.SOMBRA_SUTIL
+    fuera = QPainterPath()
+    fuera.addRect(widget_rect or rect.adjusted(-20, -20, 20, 20))
+    p.save()
+    p.setClipPath(fuera.subtracted(forma))
+    p.setPen(Qt.NoPen)
+    capas = datos["capas"]
+    for i in range(capas, 0, -1):
+        crece = i * datos["crece"]
+        alfa = color.alpha() * 2 / capas * (1 - i / (capas + 1))
+        p.setBrush(QColor(color.red(), color.green(), color.blue(), int(alfa)))
+        p.drawRoundedRect(rect.adjusted(-crece, -crece * 0.5, crece, crece).translated(0, datos["bajada"]),
+                          radio + crece, radio + crece)
+    p.restore()
+
+
 def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None):
     """Pinta una superficie de cristal en `rect` (lo usan el panel y otros componentes)."""
     c = TEMA.c
@@ -28,7 +52,10 @@ def pintar_cristal(p, rect, radio, sombra=True, intensidad=1.0, widget_rect=None
 
     if TEMA.solida:
         # Superficie sólida (Grafito, Claro editorial o transparencia reducida): relleno
-        # liso y un borde fino de 1 px, sin sombra ni reflejos
+        # liso y un borde fino de 1 px, sin reflejos (y, si el modo la pide, sombra sutil)
+        color_sombra = sombra_solida()
+        if sombra and color_sombra is not None:
+            _pintar_sombra_sutil(p, rect, radio, forma, color_sombra, widget_rect)
         p.fillPath(forma, QColor(c["opaco_panel"]))
         borde = QPainterPath()
         borde.addRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), max(0.0, radio - 0.5), max(0.0, radio - 0.5))
@@ -102,6 +129,7 @@ class Panel(QFrame):
         self._poner_margenes()
         self._cache = None
         self._clave_cache = None
+        self.resaltado = False
         TEMA.registrar(self)
 
     @property
@@ -111,13 +139,23 @@ class Panel(QFrame):
 
     @property
     def con_sombra(self):
-        """Solo el cristal lleva sombra: las superficies sólidas se separan por su borde."""
-        return self.sombra_pedida and not TEMA.solida
+        """El cristal lleva sombra; las superficies sólidas, solo si el modo pide la sutil."""
+        return self.sombra_pedida and (not TEMA.solida or sombra_solida() is not None)
+
+    def _margen_sombra(self):
+        if not self.con_sombra:
+            return (0, 0, 0, 0)
+        return tokens.SOMBRA_SUTIL["margen"] if TEMA.solida else tokens.SOMBRA["margen"]
 
     def _poner_margenes(self):
         # Sin sombra no hace falta dejarle sitio (así todo queda alineado al mismo borde)
-        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (0, 0, 0, 0)
-        self.setContentsMargins(izq, arr, der, aba)
+        self.setContentsMargins(*self._margen_sombra())
+
+    def poner_resaltado(self, si):
+        """Tarjeta protagonista (p. ej. el reconocimiento activo): tinte y borde del acento."""
+        if si != self.resaltado:
+            self.resaltado = si
+            self.update()
 
     def aplicar_tema(self):
         self._cache = None
@@ -128,7 +166,7 @@ class Panel(QFrame):
         return max(6, self.radio - self.margen)
 
     def rect_cristal(self):
-        izq, arr, der, aba = tokens.SOMBRA["margen"] if self.con_sombra else (0, 0, 0, 0)
+        izq, arr, der, aba = self._margen_sombra()
         return QRectF(self.rect()).adjusted(izq, arr, -der, -aba)
 
     def _imagen(self):
@@ -151,7 +189,20 @@ class Panel(QFrame):
             return
         p = QPainter(self)
         p.drawPixmap(0, 0, self._imagen())
+        if self.resaltado:
+            self._pintar_resalte(p)
         p.end()
+
+    def _pintar_resalte(self, p):
+        p.setRenderHint(QPainter.Antialiasing)
+        r = self.rect_cristal().adjusted(0.5, 0.5, -0.5, -0.5)
+        fondo = QColor(TEMA.acento)
+        fondo.setAlphaF(tokens.TINTE_ACTIVO["fondo"])
+        borde = QColor(TEMA.acento)
+        borde.setAlphaF(tokens.TINTE_ACTIVO["borde"])
+        p.setPen(QPen(borde, 1))
+        p.setBrush(fondo)
+        p.drawRoundedRect(r, self.radio, self.radio)
 
 
 class TituloTarjeta(QLabel):

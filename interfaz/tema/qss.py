@@ -18,6 +18,8 @@ def hoja():
     rc = tokens.RADIO["control"]          # radio de botones y campos (según la dirección)
     sobria = TEMA.solida
     tamano_titulo, peso_titulo = TEMA.datos_direccion["titulo"]
+    foco = tokens.FOCO["grosor"]
+    sb = tokens.SCROLL
     # Botones: cristal (o sólidos en las direcciones sobrias y con transparencia reducida)
     if sobria:
         boton = f"background: {c['solido2']}; border: 1px solid {c['borde_solido']};"
@@ -44,8 +46,14 @@ def hoja():
     QMenu::item:selected {{ background: {tokens.rgba(a, 0.16)}; }}
     QMenu::separator {{ height: 1px; background: {c['separador']}; margin: 5px 8px; }}
 
-    /* Foco con teclado: anillo del color principal (accesibilidad) */
+    /* Foco con teclado: borde del color principal (accesibilidad). Los botones e
+       interruptores pintados a mano dibujan su propio anillo (solo al llegar con Tab) */
     QPushButton:focus, QLineEdit:focus {{ outline: none; }}
+    QPushButton#miniatura:focus, QPushButton#tarjeta_opcion:focus {{ border: {foco}px solid {a}; }}
+    QCheckBox:focus {{ outline: none; }}
+    QCheckBox::indicator:focus {{ border: {foco}px solid {a}; }}
+    QSlider:focus {{ outline: none; }}
+    QSlider::handle:horizontal:focus {{ border: {foco}px solid {a}; }}
 
     /* Textos */
     #titulo_pagina {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}";
@@ -84,6 +92,10 @@ def hoja():
     QPushButton#boton_principal:hover {{ background: {acento_claro}; }}
     QPushButton#boton_principal:disabled {{ background: {c['relleno']}; color: {c['tenue']}; border-color: transparent; }}
     QPushButton#boton_peligro {{ color: {c['error']}; }}
+    QPushButton#boton_borde_peligro {{ background: {c['peligro_fondo']}; color: {c['peligro']};
+        border: 1px solid {c['peligro_borde']}; border-radius: {rc if sobria else 18}px; padding: {'6px 14px' if sobria else '8px 18px'}; }}
+    QPushButton#boton_borde_peligro:hover {{ background: {tokens.rgba(c['peligro'], 0.12)}; border-color: {c['peligro']}; }}
+    QPushButton#boton_borde_peligro:disabled {{ background: transparent; color: {c['tenue']}; border-color: {c['separador']}; }}
     QPushButton#boton_plano {{ background: transparent; border: none; color: {at}; font-weight: 600; padding: 6px 10px;
                                border-radius: {rc if sobria else 18}px; }}
     QPushButton#boton_plano:disabled {{ color: {c['tenue']}; }}
@@ -91,6 +103,18 @@ def hoja():
     QPushButton#chip_estado {{ background: transparent; border: none; color: {c['secundario']}; font-weight: 500;
         padding: 4px 10px; border-radius: 14px; }}
     QPushButton#chip_estado:hover {{ background: {tokens.rgba(c['texto'], 0.07)}; color: {c['texto']}; }}
+    QPushButton#chip_vivo {{ background: {c['en_vivo_fondo']}; border: none; color: {c['texto']}; font-weight: 600;
+        padding: 4px 12px; border-radius: 14px; }}
+    QPushButton#chip_vivo:hover {{ background: {tokens.rgba(c['en_vivo'], 0.2)}; }}
+    #insignia_contador {{ background: {tokens.rgba(a, tokens.TINTE_INSIGNIA)}; color: {at}; border-radius: 8px; padding: 0 6px;
+        font-size: {t['pie']}pt; font-weight: 700; }}
+    QFrame#tarjeta_ayuda {{ background: {c['relleno']}; border: 1px solid {c['separador']};
+        border-radius: {tokens.RADIO['pequeno']}px; }}
+    QFrame#fila_activo {{ border: none; border-bottom: 1px solid {c['separador']}; }}
+    QFrame#fila_activo_ultima {{ border: none; }}
+    #valor_optimo {{ color: {c['exito']}; font-weight: 600; }}
+    #titulo_vacio {{ font-family: "{tokens.FUENTE_TITULOS}", "{tokens.FUENTE_RESPALDO}"; font-size: {t['subtitulo']}pt;
+        font-weight: 650; }}
     QPushButton#boton_icono {{ background: transparent; border: none; padding: 6px; border-radius: 14px; min-height: 0; }}
     QPushButton#boton_icono:hover {{ background: {c['hover']}; }}
     QPushButton#miniatura {{ background: {c['relleno']}; border: none; border-radius: 12px; padding: 0; }}
@@ -102,7 +126,8 @@ def hoja():
         border-radius: {rc if sobria else 16}px; padding: {'6px 10px' if sobria else '7px 14px'}; min-height: 20px;
         selection-background-color: {tokens.rgba(a, 0.35)}; }}
     QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
-        background: {c['relleno_foco']}; border-color: {tokens.rgba(a, 0.7)}; }}
+        background: {c['relleno_foco']}; border: {foco}px solid {a};
+        padding: {'5px 9px' if sobria else '6px 13px'}; }}
     QLineEdit#buscador {{ border-radius: {rc if sobria else 18}px; padding-left: 8px; }}
     QComboBox::drop-down {{ border: none; width: 26px; }}
     QComboBox QAbstractItemView {{ border: 1px solid {c['borde_solido']}; border-radius: 10px; padding: 4px;
@@ -128,17 +153,20 @@ def hoja():
     QListWidget#historial::item:selected, QListWidget#historial::item:hover {{ background: transparent; }}
 
     QScrollArea {{ border: none; }}
-    QScrollBar:vertical {{ background: transparent; width: 8px; margin: 6px 2px; }}
-    QScrollBar::handle:vertical {{ background: {c['tenue']}; border-radius: 3px; min-height: 30px; }}
-    QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+    QScrollBar:vertical {{ background: transparent; width: {sb['ancho']}px; margin: {sb['margen']}px 0; }}
+    QScrollBar::handle:vertical {{ background: {sb['asa']}; border-radius: {sb['radio']}px; min-height: {sb['minimo']}px; }}
+    QScrollBar::handle:vertical:hover {{ background: {sb['asa_encima']}; }}
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
+    QScrollBar:horizontal {{ background: transparent; height: {sb['ancho']}px; margin: 0 {sb['margen']}px; }}
+    QScrollBar::handle:horizontal {{ background: {sb['asa']}; border-radius: {sb['radio']}px; min-width: {sb['minimo']}px; }}
+    QScrollBar::handle:horizontal:hover {{ background: {sb['asa_encima']}; }}
+    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0px; }}
     QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
-    QScrollBar:horizontal {{ height: 0; }}
 
     /* Asistente */
     #superpuesto {{ background: rgba(0,0,0,0.38); color: white; font-family: "{tokens.FUENTE_TITULOS}";
                     font-size: 64pt; font-weight: 700; border-radius: 40px; padding: 6px 40px;
                     border: 1px solid rgba(255,255,255,0.5); }}
-    #puntos_muestras {{ color: {at}; font-size: 18pt; letter-spacing: 4px; }}
     #indicador_mano {{ border-radius: 12px; padding: 4px 10px; font-weight: 600; }}
     #muestra_color {{ border-radius: 15px; padding: 0; }}
     """
