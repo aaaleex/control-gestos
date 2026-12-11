@@ -31,6 +31,21 @@ Cómo se usa:
 - Apariencia: miniaturas de cada estilo de mano, un monitor con sus cuatro esquinas para elegir
   dónde sale el aviso (también con las flechas) y un cuentagotas en el círculo del color propio.
 
+- Tutorial nuevo de primera vez, en 8 pasos cortos: una mano animada que enseña de qué va; la
+  cámara con ayuda de verdad (te dice la causa si falla y trae botones para abrir la privacidad de
+  Windows, reintentar o probar otra cámara, y deja elegir si tienes varias); luz y distancia con
+  dos medidores y el contorno de una mano sobre la imagen, que sigue solo cuando todo está bien;
+  elegir para qué lo vas a usar *antes* de practicar; una lección con los gestos de ese perfil
+  (uno quieto y uno deslizando) con su animación, el anillo, pistas si no sale y «Saltar este
+  gesto»; «Pruébalo», que enseña lo que pasaría en tu PC sin tocar nada y termina con «Activarlo de
+  verdad»; dónde vive la app (icono de la bandeja, iconos ocultos y atajos); y un final con lo
+  conseguido, sugerencias y «Empezar a usarlo».
+- Si cierras o saltas el tutorial a medias, la próxima vez puedes seguir donde lo dejaste.
+- Inicio: lista de «Primeros pasos» que se marca sola (probar un gesto, crear uno, mirar las
+  estadísticas). Se oculta al completarla o al cerrarla.
+- «Practicar gestos» en Ajustes → Ayuda y en `Ctrl+K`: la lección del tutorial sin el resto.
+- El tutorial se recorre entero con el teclado: Intro sigue, `Alt+←` vuelve y `Esc` lo salta.
+
 ### Cambiado
 
 - La barra de arriba dice el estado real: «En vivo · 30 fps», «Pausado» o «Cámara apagada».
@@ -53,6 +68,7 @@ Cómo se usa:
 
 ### Corregido
 
+- Tutorial: «Dejarlo como está» no se traducía al catalán ni al inglés.
 - «1 dedo» (y no «1 dedos»), también en catalán e inglés.
 - La chuleta ya no repite el nombre del gesto («Pulgar arriba · Pose mantenida»).
 - Práctica: el «¡Bien!» salía dos veces.

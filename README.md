@@ -148,11 +148,33 @@ y luego **Importar…** en el otro PC (o copia la carpeta `datos\` entera, con e
 
 ### Primera vez: el tutorial
 
-La primera vez se abre un tutorial de 5 pasos: permiso de la cámara, **luz y distancia** (te dice
-en directo si hay poca luz o si la mano está demasiado cerca o lejos), tu **primer gesto** (un
-pulgar arriba) y elegir un **perfil** para empezar (*Música*, *Presentaciones* o *Ventanas*).
-Durante el tutorial no se ejecuta ninguna acción. Se puede volver a ver desde Ajustes → Ayuda,
-Acerca de o `Ctrl+K`.
+La primera vez se abre un tutorial corto que te deja usándolo de verdad. Son 8 pasos y la
+mayoría avanza solo cuando lo has conseguido:
+
+1. **Hola**: una mano animada enseña de qué va. Todo pasa en tu PC; nunca se guarda ni se envía
+   ninguna imagen.
+2. **Cámara**: si no funciona, te dice por qué (Windows la bloquea, Teams o Zoom la están usando,
+   no hay ninguna…) y trae botones para arreglarlo. Si tienes varias, eliges cuál. Sin cámara
+   puedes terminar igual y volver luego.
+3. **Luz y distancia**: dos medidores y el contorno de una mano sobre la imagen.
+4. **Para qué lo vas a usar**: *Música*, *Presentaciones*, *Ventanas* o *Dejarlo como está*.
+5. **Gestos**: aprendes dos o tres gestos de ese perfil, uno quieto (mantén la pose hasta que el
+   anillo se llene) y uno de movimiento (deslizar), con pistas si no sale.
+6. **Pruébalo**: haz los gestos y mira lo que pasaría en tu PC (volumen, canciones, diapositivas o
+   ventanas) sin que pase nada de verdad. «Activarlo de verdad» aplica el perfil.
+7. **Dónde vive**: el icono junto al reloj (y cómo sacarlo de los iconos ocultos), los atajos
+   `Ctrl+Alt+G` y `Ctrl+Alt+Q`, y que cerrar la ventana no la cierra.
+8. **Listo**: lo conseguido y qué hacer después. «Empezar a usarlo» deja el reconocimiento
+   encendido.
+
+| ![Lección de gestos del tutorial](docs/capturas/tutorial_leccion.png) | ![Pruébalo, sin riesgo](docs/capturas/tutorial_pruebalo.png) |
+|---|---|
+
+Mientras está abierto no se ejecuta ninguna acción. Se puede saltar en cualquier momento (`Esc`)
+y, si lo dejas a medias, la próxima vez puedes **seguir donde lo dejaste**. Se recorre entero con
+el teclado (Intro sigue, `Alt+←` vuelve). Puedes volver a verlo desde Ajustes → Ayuda, Acerca de
+o `Ctrl+K` («Ver el tutorial»), o repetir solo la lección con **Practicar gestos**. Al terminar,
+Inicio muestra una lista de **Primeros pasos** que se marca sola.
 
 ### Inicio
 
@@ -618,7 +640,7 @@ interfaz/
                         pila animada, vista de cámara, esqueleto, tarjeta de gesto, historial,
                         gráficos, pasos, formularios, superposición, aviso de problemas, vista previa
   pantallas/            inicio, gestos, apariencia, ajustes, práctica, estadísticas, acerca
-  superposiciones/      tutorial, chuleta, paleta de comandos
+  superposiciones/      tutorial/ (un archivo por paso), chuleta, paleta de comandos
   flotantes/            aviso flotante y vista flotante de la cámara
   asistente_gesto.py    crear o regrabar un gesto
   pagina_acciones.py    tus acciones de varios pasos
@@ -627,7 +649,8 @@ interfaz/
   mano_proyectada.py    dibujo de la mano proyectada: cristal, esqueleto, puntero, recorte, estela
   bandeja.py            icono de la bandeja (tres estados) y menú de cristal
 servicios/              lógica de la interfaz sin pantalla: progreso del gesto, lista de gestos,
-                        deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias
+                        deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias,
+                        tutorial (pasos, lecciones y primeros pasos)
 herramientas/           demo_tema (sistema de diseño), medir_consumo (CPU y GPU), medir_procesado
                         (ms por fotograma sin cámara), capturas (README), extraer_textos y
                         envolver_textos (traducciones)
