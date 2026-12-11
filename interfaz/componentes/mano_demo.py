@@ -117,6 +117,7 @@ class ManoDemo(QWidget):
         self.guion = guion_bienvenida()
         self.flecha = None
         self.exito = 0.0
+        self._ultima_caja = None
         self._inicio = time.monotonic()
         self._reloj = QTimer(self)
         self._reloj.setInterval(1000 // tokens.FPS_CAMARA)
@@ -169,7 +170,26 @@ class ManoDemo(QWidget):
         if not self.isVisible() or (ventana is not None and ventana.isMinimized()):
             self._reloj.stop()
             return
-        self.update()
+        # Solo se repinta donde estaba la mano y donde está ahora (no todo el ancho)
+        caja = self._caja(*self._estado()[:2])
+        zona = caja if self._ultima_caja is None else caja.united(self._ultima_caja)
+        self.update(zona.adjusted(-3, -3, 3, 3).toAlignedRect())
+
+    def _estado(self):
+        """(x, y, anillo, alfa, clave_a, clave_b, f) del momento actual del guion."""
+        if TEMA.animaciones and not self.exito:
+            a, b, f = en(self.guion, time.monotonic() - self._inicio)
+        else:
+            a = b = quieta(self.guion)
+            f = 0.0
+        return (a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.anillo + (b.anillo - a.anillo) * f,
+                a.alfa + (b.alfa - a.alfa) * f, a, b, f)
+
+    def _caja(self, x, y):
+        lado = self.lado
+        centro = QPointF(self.width() / 2 + x * (self.width() - lado) / 2,
+                         self.height() / 2 + y * (self.height() - lado) / 2)
+        return QRectF(centro.x() - lado / 2, centro.y() - lado / 2, lado, lado)
 
     def showEvent(self, e):
         super().showEvent(e)
@@ -205,20 +225,12 @@ class ManoDemo(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        if TEMA.animaciones and not self.exito:
-            a, b, f = en(self.guion, time.monotonic() - self._inicio)
-        else:
-            a = b = quieta(self.guion)
-            f = 0.0
-        x, y = a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f
-        anillo = a.anillo + (b.anillo - a.anillo) * f
-        alfa = a.alfa + (b.alfa - a.alfa) * f
+        x, y, anillo, alfa, a, b, f = self._estado()
         lado = self.lado
-        centro = QPointF(self.width() / 2 + x * (self.width() - lado) / 2,
-                         self.height() / 2 + y * (self.height() - lado) / 2)
         if self.flecha:
             self._pintar_flecha(p)
-        caja = QRectF(centro.x() - lado / 2, centro.y() - lado / 2, lado, lado)
+        caja = self._caja(x, y)
+        self._ultima_caja = caja
         if a.pose == b.pose or f <= 0:
             p.setOpacity(alfa)
             p.drawPixmap(caja.topLeft(), self._imagen(a.pose))

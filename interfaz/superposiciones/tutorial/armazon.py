@@ -11,7 +11,8 @@ en este paquete) y el pie con «Atrás» y el botón principal.
 import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import QAbstractButton, QApplication, QHBoxLayout, QLabel
 
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.pasos import IndicadorPasos
@@ -59,6 +60,7 @@ class Tutorial(Superposicion):
         self.paso = 0
         self._turno = 0          # cambia en cada paso: cancela los avances solos pendientes
         self._sonido = None
+        self._cerrando = False
         cabecera = QHBoxLayout()
         cabecera.addWidget(QLabel(tr("Bienvenido a control-gestos"), objectName="titulo_seccion"), stretch=1)
         self.boton_saltar = Boton(tr("Saltar el tutorial"), None, "boton_plano")
@@ -93,6 +95,11 @@ class Tutorial(Superposicion):
         pie.addSpacing(tokens.ESPACIO["s"])
         pie.addWidget(self.siguiente)
         self.capa.addLayout(pie)
+        # Alt+← y Alt+→ como atajos (las flechas solas las usan los botones para moverse)
+        for teclas, funcion in (("Alt+Left", self._atras), ("Alt+Right", self._al_siguiente)):
+            atajo = QShortcut(QKeySequence(teclas), self, context=Qt.WidgetWithChildrenShortcut)
+            atajo.activated.connect(funcion)
+        QApplication.instance().focusChanged.connect(self._retener_foco)
 
     # ---------- Abrir ----------
 
@@ -105,6 +112,7 @@ class Tutorial(Superposicion):
         self.abrir(solo_lecciones=True)
 
     def al_abrir(self):
+        self._cerrando = False
         interfaz = self.config["interfaz"]
         guardado = logica.progreso(interfaz)
         self.sin_camara = False
@@ -165,8 +173,16 @@ class Tutorial(Superposicion):
         paso.al_entrar()
         self.actualizar_pie()
         self._guardar()
-        objetivo = paso.foco() or self.siguiente
-        QTimer.singleShot(0, lambda: objetivo.setFocus(Qt.TabFocusReason) if objetivo.isVisible() else None)
+        self._enfocar(paso.foco() or self.siguiente, self._turno)
+
+    def _enfocar(self, objetivo, turno, intentos=20):
+        """El foco al control del paso cuando ya se ve (durante la transición aún no se ve)."""
+        if turno != self._turno or self._cerrando:
+            return
+        if objetivo.isVisible():
+            objetivo.setFocus(Qt.TabFocusReason)
+        elif intentos:
+            QTimer.singleShot(tokens.DURACION["rapida"] // 4 or 30, lambda: self._enfocar(objetivo, turno, intentos - 1))
 
     def _camara_para(self, clave):
         """La cámara va encendida desde «Cámara» hasta «Pruébalo» (también en «Para qué», que va
@@ -198,6 +214,8 @@ class Tutorial(Superposicion):
         self.atras.setVisible(self._vecino(self.paso, -1) is not None)
 
     def _al_siguiente(self):
+        if self._cerrando or not self.isVisible():
+            return
         paso = self.pasos[self.paso]
         if paso.clave == "bienvenida" and paso.paso_guardado:
             self._empezar_de_nuevo()
@@ -208,6 +226,8 @@ class Tutorial(Superposicion):
             self._ir(siguiente)
 
     def _atras(self):
+        if self._cerrando or not self.isVisible():
+            return
         anterior = self._vecino(self.paso, -1)
         if anterior is not None:
             self._ir(anterior)
@@ -293,6 +313,7 @@ class Tutorial(Superposicion):
             self.ir_a.emit(destino)
 
     def al_cerrar(self):
+        self._cerrando = True
         self._turno += 1
         actual = self.pila.currentWidget()
         if actual is not None:
@@ -301,21 +322,31 @@ class Tutorial(Superposicion):
     # ---------- Teclado ----------
 
     def keyPressEvent(self, e):
-        tecla, mods = e.key(), e.modifiers()
+        tecla = e.key()
         if tecla == Qt.Key_Escape:
             self._saltar()
-        elif tecla == Qt.Key_Left and mods & Qt.AltModifier:
-            self._atras()
-        elif tecla == Qt.Key_Right and mods & Qt.AltModifier:
-            self._al_siguiente()
         elif tecla in (Qt.Key_Return, Qt.Key_Enter):
             enfocado = self.focusWidget()
-            if isinstance(enfocado, QAbstractButton) and enfocado is not self.siguiente:
+            if isinstance(enfocado, QAbstractButton) and enfocado.isCheckable():
+                enfocado.click()   # Intro sobre una opción (p. ej. un perfil): la elige y sigue
+                self._al_siguiente()
+            elif isinstance(enfocado, QAbstractButton) and enfocado is not self.siguiente:
                 enfocado.click()   # Intro sobre un botón lo pulsa (Qt solo lo hace en diálogos)
             else:
                 self._al_siguiente()
         else:
             super().keyPressEvent(e)
+
+    def _retener_foco(self, antes, ahora):
+        """Mientras está abierto, Tab no sale del tutorial: del último control se vuelve al
+        primero y al revés (la ventana de detrás no se puede usar)."""
+        if self._cerrando or not self.isVisible() or ahora is None or ahora is self or self.isAncestorOf(ahora):
+            return
+        if ahora.window() is not self.window():
+            return   # otra ventana (un menú desplegable, el sistema): no se toca
+        hacia_atras = antes is self.boton_saltar
+        destino = self.siguiente if hacia_atras else self.boton_saltar
+        destino.setFocus(Qt.BacktabFocusReason if hacia_atras else Qt.TabFocusReason)
 
     # ---------- Lo que llega de la cámara (solo al paso a la vista) ----------
 

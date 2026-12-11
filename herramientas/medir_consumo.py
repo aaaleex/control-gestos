@@ -119,6 +119,13 @@ def main():
         ("Inicio con la cámara (30 fps simulados)", lambda: (aplicacion.config["interfaz"].update(fondo_animado=True),
                                                             aplicacion.aplicar_apariencia(), ventana.ir_a("inicio"),
                                                             ventana.inicio.mostrar_activo(True), camara.start())),
+        ("Tutorial: bienvenida (mano animada)", lambda: (camara.stop(), ventana.inicio.mostrar_activo(False),
+                                                          ventana.tutorial.abrir())),
+        ("Tutorial: lección con la cámara (30 fps)", lambda: (camara.start(), ventana.tutorial._ir(4))),
+        ("Tutorial cerrado, en reposo", lambda: (ventana.tutorial.terminar(saltado=True), camara.stop(),
+                                                 ventana.ir_a("gestos"))),
+        ("Inicio con la cámara, otra vez (30 fps)", lambda: (ventana.ir_a("inicio"), ventana.inicio.mostrar_activo(True),
+                                                             camara.start())),
         ("Minimizada (cámara activa)", lambda: ventana.showMinimized()),
     ]
 
