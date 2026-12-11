@@ -18,7 +18,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QImage, QLinearGradient, QPainter, QPen, QPolygonF, QRadialGradient
 
-from interfaz.componentes.esqueleto import factor_profundidad, pintar_esqueleto
+from interfaz.componentes.esqueleto import factor_profundidad
 from motor.seguimiento import DEDOS
 
 PALMA = (0, 1, 5, 9, 13, 17)

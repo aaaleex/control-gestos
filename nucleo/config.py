@@ -8,7 +8,6 @@ con los valores por defecto, así nunca se pierde lo que ya estaba guardado.
 import copy
 import json
 import shutil
-from pathlib import Path
 
 from nucleo import rutas, tema_cristal
 

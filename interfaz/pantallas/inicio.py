@@ -5,7 +5,7 @@ visor hay un panel que explica cómo encenderla.
 
 Mantiene las mismas señales y funciones que la página anterior (main.py las usa).
 """
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QStackedWidget, QVBoxLayout,
                                QWidget)
 

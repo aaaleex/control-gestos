@@ -149,7 +149,7 @@ def main(argumentos=None):
         if r.returncode != 0:
             print("✘ No se ha podido subir. Revisa el error y vuelve a lanzar el comando de arriba.")
             return r.returncode
-        print(f"✔ Subido. Sigue la construcción en https://github.com/aaaleex/control-gestos/actions")
+        print("✔ Subido. Sigue la construcción en https://github.com/aaaleex/control-gestos/actions")
     else:
         print("No se ha subido nada. Cuando quieras, lanza el comando de arriba.")
         print(f"Para deshacerlo: git tag -d {tag}  (y, si se hizo el commit de la versión, git reset --hard HEAD~1)")

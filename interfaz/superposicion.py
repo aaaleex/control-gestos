@@ -23,7 +23,6 @@ from interfaz.mano_proyectada import caja_mano, pintar_estela, pintar_recorte
 from interfaz.puntero_pellizco import (DURACION_ONDA, caja_puntero, opacidad_hilo, pintar_hilo, pintar_puntero,
                                       radio_anillo)
 from interfaz.tema.estado import TEMA
-from motor.escritorio import contiene
 from motor.liquido import MovimientoLiquido, calidad_elegida
 from motor.modo_pantalla import ANCLA
 from motor.proyeccion import Estela

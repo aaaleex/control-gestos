@@ -58,7 +58,9 @@ def _pedir(url, json_=True):
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or _token_de_gh()
     if token and url.startswith("https://api.github.com/"):
         cabeceras["Authorization"] = f"Bearer {token}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=60) as r:
+    if not url.startswith("https://"):
+        raise ValueError(f"solo https: {url}")
+    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=60) as r:  # noqa: S310
         datos = r.read()
         siguiente = re.search(r'<([^>]+)>;\s*rel="next"', r.headers.get("Link", ""))
     return datos, siguiente[1] if siguiente else None

@@ -1,4 +1,4 @@
-"""Rutas de recursos y datos: desde el código (carpeta del proyecto) y empaquetado con
+r"""Rutas de recursos y datos: desde el código (carpeta del proyecto) y empaquetado con
 PyInstaller (recursos en sys._MEIPASS, datos del usuario en %APPDATA%\control-gestos)."""
 import importlib
 import sys

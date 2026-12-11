@@ -1,0 +1,33 @@
+# Configuración de las herramientas del proyecto (no es un paquete instalable: la app se
+# ejecuta con main.py o con el .exe). Ver docs/ESTRUCTURA_Y_SEGURIDAD.md.
+# ---------- Pruebas ----------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = ["rendimiento: mide tiempos; se salta en la integración continua"]
+
+# ---------- Estilo y errores (ruff) ----------
+# .venv\Scripts\python -m ruff check .     (también lo pasa la integración continua)
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["_to_delete", "build", "dist", "web", "models", "datos"]
+
+[tool.ruff.lint]
+# E/W: estilo básico · F: errores (nombres sin definir, imports sin usar...) · B: fallos
+# típicos · S: avisos de seguridad (bandit)
+select = ["E", "F", "W", "B", "S"]
+ignore = [
+    "E501",   # líneas largas: el código usa hasta ~120 y algunas cadenas largas a propósito
+    "E741",   # nombres de una letra como «l» en cálculos geométricos
+    "E731",   # lambdas con nombre en algunos sitios pequeños
+    "B007", "B008", "B905",
+    "S101",   # assert: el código lo usa para comprobar invariantes (y en las pruebas)
+    "S110",   # try/except/pass: en la integración con Windows, un fallo opcional se ignora a propósito
+    "S311",   # random: solo para animaciones y la práctica, nunca para seguridad
+    "S404", "S603", "S606", "S607",   # subprocess/os.startfile con listas de argumentos (sin shell)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E402"]
+"herramientas/*" = ["E402"]

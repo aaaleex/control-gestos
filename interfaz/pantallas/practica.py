@@ -9,7 +9,6 @@ from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVa
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
 
-from nucleo import acciones
 from interfaz.componentes.animaciones import animar_valor
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.panel import Panel, TituloTarjeta, panel_con_capa

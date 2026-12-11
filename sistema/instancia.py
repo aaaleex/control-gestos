@@ -41,12 +41,12 @@ def huella_codigo():
     if rutas.CONGELADO:
         from version import __version__
         exe = Path(sys.executable)
-        return hashlib.md5(f"{__version__}:{exe.stat().st_mtime_ns}".encode()).hexdigest()[:12]
+        return hashlib.md5(usedforsecurity=False, data=f"{__version__}:{exe.stat().st_mtime_ns}".encode()).hexdigest()[:12]
     archivos_py = []
     for carpeta, subcarpetas, archivos in os.walk(CARPETA):
         subcarpetas[:] = [c for c in subcarpetas if c not in NO_CODIGO]   # sin entrar en el .venv
         archivos_py += [Path(carpeta) / a for a in archivos if a.endswith(".py")]
-    resumen = hashlib.md5()
+    resumen = hashlib.md5(usedforsecurity=False)   # solo para saber si cambió el código
     for ruta in sorted(archivos_py):
         resumen.update(f"{ruta.relative_to(CARPETA)}:{ruta.stat().st_mtime_ns};".encode())
     return resumen.hexdigest()[:12]
@@ -98,7 +98,8 @@ def _procesos_del_exe(wmi):
     exe = Path(sys.executable).resolve()
     nombre = exe.name.replace("'", "")
     pids = set()
-    for p in wmi.ExecQuery("SELECT ProcessId, ExecutablePath FROM Win32_Process "
+    # El nombre sale de sys.executable (no de fuera) y sin comillas: no se puede inyectar nada
+    for p in wmi.ExecQuery("SELECT ProcessId, ExecutablePath FROM Win32_Process "  # noqa: S608
                            f"WHERE Name = '{nombre}'"):
         try:
             if Path(p.ExecutablePath).resolve() == exe:

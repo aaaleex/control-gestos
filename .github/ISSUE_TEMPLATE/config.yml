@@ -3,3 +3,6 @@ contact_links:
   - name: Preguntas y dudas de uso
     url: https://github.com/aaaleex/control-gestos#readme
     about: Antes de abrir un fallo, mira el README y las preguntas frecuentes de la web.
+  - name: Fallo de seguridad (en privado)
+    url: https://github.com/aaaleex/control-gestos/security/advisories/new
+    about: No lo publiques en un issue. Solo lo verá el responsable del proyecto (ver SECURITY.md).

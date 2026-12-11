@@ -61,9 +61,9 @@ def _pythonw():
 def guardar_icono():
     """Copia a datos/icono.ico el icono de la app (todos los tamaños) para los accesos directos."""
     import shutil
-    from interfaz.tema.logo import CARPETA
     RUTA_ICONO.parent.mkdir(exist_ok=True)
-    shutil.copyfile(CARPETA / "icono.ico", RUTA_ICONO)
+    # (por la ruta, sin importar la interfaz: sistema/ no depende de interfaz/)
+    shutil.copyfile(rutas.RECURSOS / "interfaz" / "tema" / "logo" / "icono.ico", RUTA_ICONO)
 
 
 def _crear(ruta, script, descripcion):

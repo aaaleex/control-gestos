@@ -13,3 +13,5 @@ pillow==13.0.0
 # Solo para desarrollo: pruebas y medir el consumo (herramientas/medir_consumo.py)
 pytest==9.2.0
 psutil==7.2.2
+# Estilo, errores y avisos de seguridad (configuración en pyproject.toml)
+ruff==0.17.7

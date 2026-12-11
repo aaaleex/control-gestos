@@ -6,8 +6,8 @@ Luego se asignan a cualquier gesto (aparecen arriba del todo en «Cambiar…» c
 import copy
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMessageBox, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QMessageBox, QSizePolicy, QVBoxLayout, QWidget)
 
 from nucleo import acciones
 from nucleo.config import nuevo_id_accion

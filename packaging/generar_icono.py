@@ -53,7 +53,7 @@ MARINO, CLARO, CIAN = "#071C26", "#EAF6FA", "#22D3EE"
 def svg_para(lado, a_sangre=False):
     """El SVG maestro con los ajustes de ese tamaño (texto). `a_sangre`: fondo cuadrado sin
     esquinas transparentes (apple-touch-icon: iOS ya redondea)."""
-    arbol = ET.parse(MAESTRO)
+    arbol = ET.parse(MAESTRO)  # noqa: S314 (el SVG es del propio repositorio, no viene de fuera)
     raiz = arbol.getroot()
     ajuste = next((a for limite, a in AJUSTES if lado <= limite), None)
     for elemento in raiz.iter():

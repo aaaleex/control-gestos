@@ -6,6 +6,10 @@ body:
     attributes:
       value: |
         Gracias por avisar. **No subas fotos ni vídeos de tu cámara.** Con una descripción basta.
+        Si es un **fallo de seguridad**, no lo cuentes aquí (esto es público): usa el
+        [aviso privado](https://github.com/aaaleex/control-gestos/security/advisories/new).
+        Si pegas el registro (Acerca de → *Abrir el registro de errores*), léelo antes: no guarda
+        imágenes ni lo que escribes, pero sí los nombres de tus gestos.
   - type: textarea
     id: que-pasa
     attributes:
