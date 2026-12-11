@@ -86,7 +86,7 @@ def textos():
         "nucleo/esqueleto_temas.py": {"PRESETS"},
         "interfaz/pantallas/gestos.py": {"MANOS"},
         "interfaz/asistente_gesto.py": {"PASOS", "TIPOS", "DESCRIPCION_TIPOS", "MANOS"},
-        "interfaz/superposiciones/tutorial.py": {"PASOS"},
+        "interfaz/superposiciones/tutorial/armazon.py": {"PASOS"},
         "interfaz/bandeja.py": {"TEXTOS_ESTADO"},
         "motor/calidad_imagen.py": {"CONSEJOS"},
     }

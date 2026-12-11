@@ -63,6 +63,20 @@ FOCO = {"grosor": 2}
 # Diagnóstico: lo que se considera óptimo (se pinta en verde)
 DIAGNOSTICO_OPTIMO = {"latencia_ms": 60, "fps": 25, "confianza": 0.8}
 
+# ---------- Tutorial de primera vez ----------
+TUTORIAL = {"ancho": 900, "alto": 640, "columna": 300, "columna_minima": 260, "mano_demo": 132,
+            "mano_bienvenida": 176, "tarjeta_perfil": 132, "icono_tarjeta": 22, "icono_gesto": 16,
+            "escenario": 176, "marca_luz": 9, "carril": 8, "alto_escala": 44}
+# Esperas (ms) que no son movimiento: se mantienen aunque se reduzcan las animaciones
+ESPERA = {"avance": 1600, "siguiente_gesto": 1300, "apagar_celebracion": 900}
+# Contorno donde colocar la mano sobre la cámara: grosor y trazo discontinuo
+GUIA_MANO = {"grosor": 2.5, "trazo": (5, 4), "alto": 0.5, "insignia": 26, "espera": "#ffffff",
+             "sombra": (0, 0, 0, 90)}
+TECLA = {"alto": 26, "radio": 6, "relleno": 9, "relieve": 2}
+# Barra de tareas de Windows de mentira (dónde vive la app): fondo y texto en claro y oscuro
+BARRA_TAREAS_SIMULADA = {"claro": ("#eef0f4", "#1b1b1f", "#d9dce3"),
+                         "oscuro": ("#1d1e22", "#f2f2f4", "#34363c"), "alto": 44}
+
 # Barras de desplazamiento finas (todas las pantallas)
 SCROLL = {"ancho": 6, "margen": 4, "radio": 3, "minimo": 28,
           "asa": "rgba(130, 135, 150, 0.35)", "asa_encima": "rgba(130, 135, 150, 0.6)"}

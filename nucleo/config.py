@@ -242,6 +242,10 @@ POR_DEFECTO = {
         "al_cerrar": "preguntar",       # la ✕: "preguntar", "bandeja" o "salir"
         "accesos_creados": False,       # accesos directos creados la primera vez
         "tutorial_visto": False,        # el tutorial de primera vez ya se ha visto (o saltado)
+        # Por dónde va el tutorial, para seguir donde se dejó (servicios/tutorial.py)
+        "tutorial_progreso": {"paso": "", "perfil": "", "aprendidos": []},
+        # Lista de «Primeros pasos» de Inicio: aparece tras el tutorial y se va marcando sola
+        "primeros_pasos": {"visible": False, "cerrada": False, "hechos": []},
         "idioma": "auto",               # "auto" (el de Windows), "es", "ca" o "en"
         # Estado de la interfaz: el bloque «Ajustes expertos de seguimiento» abierto
         "expertos_abiertos": False,
