@@ -99,7 +99,7 @@
 "Esqueleto de la mano haciendo el gesto elegido": "Esquelet de la mà fent el gest triat",
 "Tan fácil como": "Tan fàcil com",
 "saludar.": "saludar.",
-"No hace falta saber nada de informática. Lo enciendes, haces un gesto delante de la cámara y tu ordenador obedece.": "No cal saber res d'informàtica. L'enceneu, feu un gest davant de la càmera i el teu ordinador obeeix.",
+"No hace falta saber nada de informática. Lo enciendes, haces un gesto delante de la cámara y tu ordenador obedece.": "No cal saber res d'informàtica. L'actives, fas un gest davant de la càmera i el teu ordinador obeeix.",
 "Actívalo.": "Activa'l.",
 "o el botón Activar. Solo entonces se enciende la cámara. El resto del tiempo descansa junto al reloj sin gastar nada.": "o el botó Activar. Només llavors s'encén la càmera. La resta del temps descansa al costat del rellotge sense gastar res.",
 "Haz un gesto.": "Fes un gest.",
@@ -525,5 +525,12 @@
 "Pulsar una combinación de teclas": "Prémer una combinació de tecles",
 "Abrir un programa o juego": "Obrir un programa o joc",
 "Abrir una carpeta": "Obrir una carpeta",
-"Ejecutar un comando": "Executar una ordre"
+"Ejecutar un comando": "Executar una ordre",
+"Menú": "Menú",
+"Tu opinión": "La teva opinió",
+"Cuéntame qué": "Explica'm com",
+"tal te va.": "t'està anant.",
+"Es una versión beta y la hago yo solo: tu experiencia, buena o mala, me dice qué arreglar primero. Aquí solo se publican opiniones reales y con permiso de quien las escribe.": "Aquesta és una versió beta i la faig jo sol: la teva experiència, bona o dolenta, em diu què arreglar primer. Aquí només es publiquen opinions reals i amb permís de qui les escriu.",
+"Opiniones de quien lo ha probado": "Opinions de qui l'ha provat",
+"Contar mi experiencia": "Explicar la meva experiència"
 }
