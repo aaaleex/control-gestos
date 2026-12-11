@@ -86,6 +86,11 @@ class Tutorial(Superposicion):
         self.siguiente.clicked.connect(self._al_siguiente)
         pie.addWidget(self.atras)
         pie.addStretch(1)
+        for paso in self.pasos:
+            if paso.pie is not None:
+                pie.addWidget(paso.pie)
+                paso.pie.hide()
+        pie.addSpacing(tokens.ESPACIO["s"])
         pie.addWidget(self.siguiente)
         self.capa.addLayout(pie)
 
@@ -152,6 +157,9 @@ class Tutorial(Superposicion):
             self.camara.show()
         self._camara_para(paso.clave)
         self.pila.mostrar(paso)
+        for otro in self.pasos:
+            if otro.pie is not None:
+                otro.pie.setVisible(otro is paso and otro.pie_visible())
         saltados = [i for i, p in enumerate(self.pasos) if p.clave in self._saltados()]
         self.indicador.poner(indice, saltados)
         paso.al_entrar()

@@ -38,7 +38,6 @@ class PasoPerfil(Paso):
             self.tarjetas[clave] = tarjeta
         capa.addLayout(rejilla)
         capa.addStretch(1)
-        capa.addWidget(texto(tr("Podrás cambiar cada gesto cuando quieras en «Gestos»."), "tenue"))
 
     def _gestos(self, clave):
         resultado = []

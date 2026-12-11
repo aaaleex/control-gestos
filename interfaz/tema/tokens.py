@@ -64,8 +64,8 @@ FOCO = {"grosor": 2}
 DIAGNOSTICO_OPTIMO = {"latencia_ms": 60, "fps": 25, "confianza": 0.8}
 
 # ---------- Tutorial de primera vez ----------
-TUTORIAL = {"ancho": 900, "alto": 640, "columna": 300, "columna_minima": 260, "columna_ancha": 400, "mano_demo": 132,
-            "mano_bienvenida": 176, "tarjeta_perfil": 132, "icono_tarjeta": 22, "icono_gesto": 16,
+TUTORIAL = {"ancho": 900, "alto": 640, "columna": 300, "columna_minima": 260, "columna_ancha": 400, "mano_demo": 112,
+            "mano_bienvenida": 176, "tarjeta_perfil": 116, "icono_tarjeta": 22, "icono_gesto": 16,
             "escenario": 176, "marca_luz": 9, "carril": 8, "alto_escala": 44}
 # Esperas (ms) que no son movimiento: se mantienen aunque se reduzcan las animaciones
 ESPERA = {"avance": 1600, "siguiente_gesto": 1300, "apagar_celebracion": 900}

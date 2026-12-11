@@ -54,6 +54,8 @@ class PasoFinal(Paso):
         capa.addLayout(botones)
         capa.addWidget(texto(tr("En Inicio tienes una lista de primeros pasos que se marca sola."), "tenue",
                              centrado=True))
+        capa.addWidget(texto(tr("Los gestos sirven con cualquier mano; en «Gestos» puedes elegir una para cada uno."),
+                             "tenue", centrado=True))
         capa.addStretch(1)
 
     def al_entrar(self):

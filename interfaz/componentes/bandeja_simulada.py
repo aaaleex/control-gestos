@@ -18,13 +18,13 @@ OTROS = ("globe", "volume-2", "sun")
 class BandejaSimulada(QWidget):
     def __init__(self):
         super().__init__()
-        self.setMinimumHeight(tokens.BARRA_TAREAS_SIMULADA["alto"] * 3)
+        self.setMinimumHeight(round(tokens.BARRA_TAREAS_SIMULADA["alto"] * 2.4))
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setAccessibleName(tr("El icono de control-gestos en la barra de tareas, junto al reloj"))
         TEMA.registrar(self)
 
     def sizeHint(self):
-        return QSize(420, tokens.BARRA_TAREAS_SIMULADA["alto"] * 3)
+        return QSize(420, round(tokens.BARRA_TAREAS_SIMULADA["alto"] * 2.4))
 
     def paintEvent(self, e):
         p = QPainter(self)

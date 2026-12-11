@@ -6,7 +6,7 @@ conseguirlo, una celebración breve (y el sonido, si lo tienes activado). Sin re
 todo avanza con los fotogramas que ya llegan."""
 import time
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.fila_estado import FilaEstado
@@ -42,9 +42,7 @@ class PasoGestos(Paso):
         self.saltar = Boton(tr("Saltar este gesto"), "chevron-right", "boton_plano")
         self.saltar.poner_icono_a_la_derecha()
         self.saltar.clicked.connect(lambda: self._siguiente(saltar=True))
-        columna.addWidget(self.saltar, alignment=Qt.AlignLeft)
-        columna.addWidget(texto(tr("Sirven con cualquier mano. En «Gestos» puedes elegir una para cada gesto."),
-                                "tenue"))
+        self.pie = self.saltar
         self.curso = None
         self.perfil = None
         self.celebrando = False

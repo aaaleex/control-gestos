@@ -19,6 +19,7 @@ class Paso(QWidget):
 
     clave = ""
     usa_camara = False
+    pie = None   # un botón propio que el armazón pone en el pie, entre «Atrás» y el principal
 
     def __init__(self, tutorial):
         super().__init__()
@@ -32,6 +33,9 @@ class Paso(QWidget):
 
     def al_salir(self):
         """Al dejar de verse (otro paso o tutorial cerrado)."""
+
+    def pie_visible(self):
+        return self.pie is not None
 
     def texto_siguiente(self):
         """(texto, icono) del botón principal, o None para el de siempre."""
