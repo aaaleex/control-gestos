@@ -1173,5 +1173,8 @@
  "¿No ves el icono? Windows lo guarda en la flecha ^ de los iconos ocultos. Arrástralo a la barra o actívalo aquí:": "No veus la icona? Windows la guarda a la fletxa ^ de les icones amagades. Arrossega-la a la barra o activa-la aquí:",
  "¿Para qué lo vas a usar?": "Per a què el faràs servir?",
  "Los gestos sirven con cualquier mano; en «Gestos» puedes elegir una para cada uno.": "Els gestos funcionen amb qualsevol mà; a «Gestos» pots triar-ne una per a cadascun.",
- "Prueba un gesto de verdad": "Prova un gest de debò"
+ "Prueba un gesto de verdad": "Prova un gest de debò",
+ "Revisar la acción": "Revisa l'acció",
+ "«{nombre}» viene de un archivo importado y al hacerlo ejecutará:\n\n{lineas}\n\nActívalo solo si te fías de quien te lo pasó. ¿Activarlo?": "«{nombre}» ve d'un fitxer importat i, quan el facis, executarà:\n\n{lineas}\n\nActiva'l només si confies en qui te l'ha passat. Vols activar-lo?",
+ "⚠ Este gesto se importó: revisa la acción antes de activarlo.": "⚠ Aquest gest s'ha importat: revisa'n l'acció abans d'activar-lo."
 }

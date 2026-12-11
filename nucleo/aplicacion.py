@@ -61,6 +61,8 @@ def mostrar_error(texto):
     ctypes.windll.user32.MessageBoxW(None, texto, "control-gestos", 0x10)
 
 
+MAX_MENSAJE_INSTANCIA = 256   # «hola <huella>» ocupa unos 20 bytes
+
 class Aplicacion(QObject):
     # Los atajos llegan desde el hilo de pynput; con señales pasan al hilo de la interfaz
     atajo_alternar = Signal()
@@ -122,6 +124,9 @@ class Aplicacion(QObject):
         # Segunda instancia -> mostrar esta ventana
         QLocalServer.removeServer(NOMBRE_INSTANCIA)  # por si quedó uno colgado
         self.servidor = QLocalServer()
+        # Solo procesos de este mismo usuario de Windows pueden conectarse (otro usuario del
+        # mismo PC no puede mandarle «salir»)
+        self.servidor.setSocketOptions(QLocalServer.UserAccessOption)
         self.servidor.newConnection.connect(self._otra_instancia)
         self.servidor.listen(NOMBRE_INSTANCIA)
 
@@ -477,6 +482,10 @@ class Aplicacion(QObject):
         gesto = configuracion.buscar_gesto(self.config, gesto_id)
         if gesto is None or not gesto["activo"]:
             return
+        if gesto.get("revisar") and acciones.necesita_revision(gesto["accion"]):
+            # Importado y sin confirmar (solo pasa si se editó config.json a mano): no se ejecuta
+            log.warning("%s está por revisar: no se ejecuta su acción", gesto["nombre"])
+            return
         if self.ventana.practicando():
             self.ventana.practica.gesto_hecho(gesto_id)   # en la práctica, el gesto va al juego
             return
@@ -496,7 +505,9 @@ class Aplicacion(QObject):
         self._actualizar_deshacer()
         if resultado:
             self.aviso.mostrar(tr(resultado), nombre_gesto(gesto), icono_de_gesto(gesto))
-        log.info("%s -> %s", gesto["nombre"], texto)
+        # En el registro, solo el tipo de acción: nunca el texto escrito, el comando ni la web
+        # (el registro se adjunta a veces al informar de un fallo)
+        log.info("%s -> %s (%s)", gesto["nombre"], gesto["accion"]["tipo"], "hecho" if resultado else "sin efecto")
 
     # ---------- Deshacer, estadísticas, práctica y tutorial ----------
 
@@ -727,11 +738,14 @@ class Aplicacion(QObject):
             self.aviso_bandeja_mostrado = True
 
     def _otra_instancia(self):
-        """Mensajes de otra copia que se está abriendo, o de cerrar.bat."""
+        """Mensajes de otra copia que se está abriendo, o de cerrar.bat. Solo se entienden
+        «hola <huella>», «salir» y «ping» (lo demás se ignora), y nunca se ejecuta nada que
+        llegue en el mensaje: como mucho, mostrar la ventana o cerrar el programa."""
         conexion = self.servidor.nextPendingConnection()
 
         def al_recibir():
-            mensaje = bytes(conexion.readAll()).decode(errors="ignore")
+            mensaje = bytes(conexion.read(MAX_MENSAJE_INSTANCIA)).decode(errors="ignore")
+            conexion.readAll()   # lo que sobre, fuera
             if mensaje.startswith("hola"):
                 if mensaje.split(" ", 1)[-1] == self.huella:
                     conexion.write(b"ok")       # misma versión: me muestro y no se abre otra

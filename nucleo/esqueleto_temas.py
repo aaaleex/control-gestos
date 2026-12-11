@@ -116,8 +116,13 @@ def exportar(nombre, opciones):
                       ensure_ascii=False, indent=2)
 
 
+TAMANO_MAXIMO = 256 * 1024
+
+
 def importar(texto):
     """(nombre, opciones) de un archivo exportado. ValueError si no es un esqueleto."""
+    if texto is not None and len(texto) > TAMANO_MAXIMO:   # un tema real ocupa unos pocos KB
+        raise ValueError("el archivo es demasiado grande")
     try:
         datos = json.loads(texto)
     except (TypeError, ValueError) as error:

@@ -47,6 +47,8 @@ def mas_nueva(actual, datos):
         return None
     candidatas = []
     for v in (datos or {}).get("versiones") or []:
+        if not isinstance(v, dict):
+            continue   # entrada rara en versiones.json: se ignora
         k = clave(v.get("version", ""))
         if k is None or k <= propia:
             continue

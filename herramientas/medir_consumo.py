@@ -16,7 +16,6 @@ import math
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -69,6 +68,11 @@ def main():
 
         def listen(self, nombre):
             return True
+
+        UserAccessOption = 0
+
+        def setSocketOptions(self, opciones):
+            pass
     programa.QLocalServer = SinServidor
     app = QApplication(sys.argv)
     aplicacion = programa.Aplicacion(app, "medida")

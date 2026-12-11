@@ -32,9 +32,12 @@ BUILD = RAIZ / "build"
 PROGRAMA = DIST / "control-gestos"
 MODELOS = RAIZ / "models"
 
-# Modelo de gestos: la misma URL que el README («Instalación paso a paso»)
+# Modelo de gestos: versión fija (no "latest") y huella conocida. Si Google cambiara el archivo,
+# la construcción se para en vez de empaquetar un modelo que nadie ha revisado.
 URL_GESTOS = ("https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/"
-              "float16/latest/gesture_recognizer.task")
+              "float16/1/gesture_recognizer.task")
+SHA_GESTOS = "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+TAMANO_MAXIMO_DESCARGA = 64 * 1024 * 1024   # los dos modelos juntos ocupan menos de 9 MB
 # Modelo del recorte de la mano (modo pantalla): versión fija y huella conocida (motor/segmentacion.py)
 URL_SEGMENTADOR = ("https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/"
                    "float16/1/selfie_segmenter.tflite")
@@ -71,18 +74,30 @@ def sha256(ruta):
 def descargar(url, destino):
     print(f"Descargando {url}")
     temporal = destino.with_suffix(destino.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=60) as r, open(temporal, "wb") as f:
-        shutil.copyfileobj(r, f)
-    temporal.replace(destino)
+    if not url.startswith("https://"):
+        raise SystemExit(f"Solo se descarga por HTTPS: {url}")
+    leidos = 0
+    with urllib.request.urlopen(url, timeout=60) as r, open(temporal, "wb") as f:  # noqa: S310 (solo https, comprobado arriba)
+        for bloque in iter(lambda: r.read(1 << 20), b""):
+            leidos += len(bloque)
+            if leidos > TAMANO_MAXIMO_DESCARGA:
+                f.close()
+                temporal.unlink(missing_ok=True)
+                raise SystemExit(f"{url}: la descarga es demasiado grande")
+            f.write(bloque)
+    temporal.replace(destino)   # atómico: o el archivo entero o nada
 
 
 def descargar_modelos():
     paso("Modelos")
     MODELOS.mkdir(exist_ok=True)
     gestos = MODELOS / "gesture_recognizer.task"
-    if not gestos.exists():
+    if not gestos.exists() or sha256(gestos) != SHA_GESTOS:
         descargar(URL_GESTOS, gestos)
-    print(f"{gestos.name}: {gestos.stat().st_size} bytes, sha256 {sha256(gestos)}")
+    if sha256(gestos) != SHA_GESTOS:
+        gestos.unlink()
+        raise SystemExit("gesture_recognizer.task descargado no tiene la huella esperada")
+    print(f"{gestos.name}: ok (huella comprobada)")
     segmentador = MODELOS / "selfie_segmenter.tflite"
     if not segmentador.exists() or sha256(segmentador) != SHA_SEGMENTADOR:
         descargar(URL_SEGMENTADOR, segmentador)

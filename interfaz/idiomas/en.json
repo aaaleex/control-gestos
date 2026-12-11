@@ -1173,5 +1173,8 @@
  "¿No ves el icono? Windows lo guarda en la flecha ^ de los iconos ocultos. Arrástralo a la barra o actívalo aquí:": "Can't see the icon? Windows keeps it under the ^ arrow of hidden icons. Drag it onto the taskbar or turn it on here:",
  "¿Para qué lo vas a usar?": "What will you use it for?",
  "Los gestos sirven con cualquier mano; en «Gestos» puedes elegir una para cada uno.": "Gestures work with either hand; in “Gestures” you can pick one for each.",
- "Prueba un gesto de verdad": "Try a gesture for real"
+ "Prueba un gesto de verdad": "Try a gesture for real",
+ "Revisar la acción": "Review the action",
+ "«{nombre}» viene de un archivo importado y al hacerlo ejecutará:\n\n{lineas}\n\nActívalo solo si te fías de quien te lo pasó. ¿Activarlo?": "“{nombre}” comes from an imported file and, when you do it, it will run:\n\n{lineas}\n\nOnly turn it on if you trust whoever gave it to you. Turn it on?",
+ "⚠ Este gesto se importó: revisa la acción antes de activarlo.": "⚠ This gesture was imported: review its action before turning it on."
 }

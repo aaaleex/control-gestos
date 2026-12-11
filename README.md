@@ -125,8 +125,12 @@ py -3.12 -m venv .venv
 
 ```powershell
 New-Item -ItemType Directory -Force models
-Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task -OutFile models\gesture_recognizer.task
+Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task -OutFile models\gesture_recognizer.task
+(Get-FileHash models\gesture_recognizer.task).Hash   # debe salir 97952348CF6A6A4915C2EA1496B4B37EBABC50CBBF80571435643C455F2B0482
 ```
+
+(O, más corto: `.venv\Scripts\python.exe packaging\construir.py --solo-modelos`, que lo descarga y comprueba
+la huella por ti.)
 
 **6. (Opcional) Comprueba que todo está bien**
 

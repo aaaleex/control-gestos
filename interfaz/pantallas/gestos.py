@@ -263,7 +263,7 @@ class PantallaGestos(QWidget):
             avisos.append(tr("⚠ Grabado con el método antiguo: solo seguía el recorrido, no la forma de la "
                              "mano, y se activaba con cualquier postura. Pulsa «Regrabar» para poder usarlo."))
         if self.gesto.get("revisar"):
-            avisos.append("⚠ Este gesto se importó: revisa la acción antes de activarlo.")
+            avisos.append(tr("⚠ Este gesto se importó: revisa la acción antes de activarlo."))
         if acciones.es_delicada(self.gesto["accion"]):
             extra = self.config["deteccion"]["extra_delicadas"]
             avisos.append(tr("Acción delicada: hay que mantener el gesto {s} s más.", s=f"{extra:.1f}"))
@@ -314,14 +314,34 @@ class PantallaGestos(QWidget):
             # (después: seleccionar rehace las tarjetas, y esta aún está atendiendo el clic)
             QTimer.singleShot(0, lambda: self.seleccionar(g["id"]))
             return
+        if activo and g.get("revisar") and not self._confirmar_importado(g):
+            g["activo"] = False
+            self._refrescar_tarjeta(g)
+            QTimer.singleShot(0, lambda: self.seleccionar(g["id"]))   # que vea la acción a la derecha
+            return
         g["activo"] = activo
         if activo:
-            g["revisar"] = False  # al activarlo, el usuario da la acción por revisada
+            g["revisar"] = False  # al activarlo (y confirmarlo), el usuario da la acción por revisada
         self._refrescar_tarjeta(g)
         if g is self.gesto:
             self._actualizar_aviso()
         self._actualizar_subtitulo()
         self.cambiado.emit()
+
+    def _confirmar_importado(self, g):
+        """Un gesto importado que abre o ejecuta cosas: se enseña lo que hará de verdad (el valor
+        real de cada paso, no el nombre que trae el archivo) y se pide confirmarlo."""
+        if not acciones.necesita_revision(g["accion"]):
+            return True
+        lineas = "\n".join(f"• {linea}" for linea in acciones.detalle_para_revisar(g["accion"]))
+        texto = tr("«{nombre}» viene de un archivo importado y al hacerlo ejecutará:\n\n{lineas}\n\n"
+                   "Actívalo solo si te fías de quien te lo pasó. ¿Activarlo?", nombre=g["nombre"], lineas=lineas)
+        caja = QMessageBox(QMessageBox.Warning, tr("Revisar la acción"), texto, parent=self)
+        activar = caja.addButton(tr("Activar"), QMessageBox.AcceptRole)
+        caja.addButton(tr("Cancelar"), QMessageBox.RejectRole)
+        caja.setDefaultButton(caja.buttons()[-1])   # por defecto, no
+        caja.exec()
+        return caja.clickedButton() is activar
 
     def _al_soltar(self, origen, destino):
         if lg.mover(self.config["gestos"], origen, destino):

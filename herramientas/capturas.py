@@ -59,6 +59,11 @@ def main():
 
         def listen(self, nombre):
             return True
+
+        UserAccessOption = 0
+
+        def setSocketOptions(self, opciones):
+            pass
     programa.QLocalServer = SinServidor
     app = QApplication(sys.argv[:1])
     a = programa.Aplicacion(app, "capturas")

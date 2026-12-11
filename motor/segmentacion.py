@@ -75,6 +75,8 @@ def descargar_modelo(progreso=None, ruta=None, abrir=urllib.request.urlopen):
                 f.write(bloque)
                 h.update(bloque)
                 leidos += len(bloque)
+                if leidos > TAMANO_MODELO * 4:   # no es el modelo (pesa 244 KB): no seguir
+                    raise OSError("el archivo es mucho más grande de lo esperado")
                 if progreso:
                     progreso(min(1.0, leidos / max(1, total)))
     except OSError as error:

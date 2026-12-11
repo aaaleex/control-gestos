@@ -222,9 +222,26 @@ def apagar_pantalla(accion):
 
 # ---------- Abrir cosas ----------
 
+# Esquemas de enlace que Windows sabe abrir pero que no son «un programa o un juego» y se han
+# usado para atacar (Follina con ms-msdt, búsquedas remotas con search-ms, documentos remotos
+# con ms-word...). Un enlace así nunca se abre desde un gesto, aunque venga de un archivo importado.
+ESQUEMAS_BLOQUEADOS = {"file", "javascript", "vbscript", "data", "about", "res", "mk", "its", "ms-its", "hcp",
+                       "ms-msdt", "search-ms", "search", "ms-search", "ms-officecmd", "ms-word", "ms-excel",
+                       "ms-powerpoint", "ms-access", "ms-visio", "ms-project", "ms-publisher", "ms-appinstaller",
+                       "ms-cxh", "ms-cxh-full", "shell", "ldap", "mhtml", "jar", "smb"}
+
+
+def esquema_bloqueado(destino):
+    if "://" not in destino:
+        return False
+    return destino.split(":", 1)[0].strip().lower() in ESQUEMAS_BLOQUEADOS
+
+
 def abrir_programa(accion):
     """Programa (.exe), acceso directo (.lnk) o enlace de juego (steam://, com.epicgames...)."""
     destino = accion.get("valor", "").strip().strip('"')
+    if esquema_bloqueado(destino):
+        return f"No se abren enlaces «{destino.split(':', 1)[0]}:» por seguridad"
     if "://" not in destino and not Path(destino).exists():
         return f"No encuentro «{destino}»"
     os.startfile(destino)
@@ -241,8 +258,8 @@ def abrir_carpeta(accion):
 
 def abrir_web(accion):
     url = accion.get("valor", "").strip()
-    if not url.startswith(("http://", "https://")):
-        url = "https://" + url
+    if not url.lower().startswith(("http://", "https://")):
+        url = "https://" + url   # «file:», «javascript:»... quedan como texto de una dirección web
     webbrowser.open(url)
     return f"Abierta {url}"
 
@@ -250,7 +267,10 @@ def abrir_web(accion):
 def ejecutar_comando(accion):
     """Ejecuta un comando de Windows (como en cmd), sin ventana y sin esperar a que termine."""
     comando = accion.get("valor", "")
-    subprocess.Popen(comando, shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    # shell=True a propósito: es la acción «Ejecutar un comando» (como escribirlo en cmd) y el
+    # comando lo escribe el propio usuario. Si llega en un archivo importado, el gesto viene
+    # apagado y hay que confirmar el comando antes de activarlo (pantallas/gestos.py).
+    subprocess.Popen(comando, shell=True, creationflags=subprocess.CREATE_NO_WINDOW)  # noqa: S602
     return f"Ejecutado: {comando[:30]}"
 
 
@@ -497,6 +517,20 @@ def nombre_accion(accion):
             valor = legible_teclas(valor)
         nombre += f": {accion.get('nombre') or valor}"
     return nombre
+
+
+def detalle_para_revisar(accion):
+    """Líneas con lo que hará de verdad la acción, para confirmarla antes de activar un gesto
+    importado: siempre el valor real (no el «nombre» que trae el archivo, que podría disfrazar
+    un comando) y, en una acción propia, cada paso."""
+    pasos = _pasos_de(accion) if accion["tipo"] == "mi_accion" else [accion]
+    lineas = []
+    for paso in pasos:
+        datos = ACCIONES.get(paso["tipo"])
+        nombre = datos["nombre"] if datos else paso["tipo"]
+        valor = str(paso.get("valor", "")).strip()
+        lineas.append(f"{nombre}: {valor}" if valor else nombre)
+    return lineas
 
 
 def ejecutar(accion):
