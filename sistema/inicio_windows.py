@@ -24,6 +24,9 @@ RUTA_ICONO = rutas.DATOS / "icono.ico"
 ARGUMENTOS_EXE = {"main.py": "", "sistema/cerrar.py": "--cerrar"}
 NOMBRE = "control-gestos.lnk"
 NOMBRE_CERRAR = "Cerrar control-gestos.lnk"
+# El mismo que main.py (SetCurrentProcessExplicitAppUserModelID) y el instalador: así la ventana
+# abierta se agrupa con el acceso anclado en la barra de tareas en vez de salir duplicada
+ID_APLICACION = "control-gestos"
 
 
 def _menu_programas():
@@ -56,10 +59,11 @@ def _pythonw():
 
 
 def guardar_icono():
-    """Crea datos/icono.ico (el mismo icono que la bandeja) para los accesos directos."""
-    from interfaz.tema.logo import imagen_logo  # necesita que ya exista la QApplication
+    """Copia a datos/icono.ico el icono de la app (todos los tamaños) para los accesos directos."""
+    import shutil
+    from interfaz.tema.logo import CARPETA
     RUTA_ICONO.parent.mkdir(exist_ok=True)
-    imagen_logo(256).save(str(RUTA_ICONO), "ICO")
+    shutil.copyfile(CARPETA / "icono.ico", RUTA_ICONO)
 
 
 def _crear(ruta, script, descripcion):
@@ -76,6 +80,35 @@ def _crear(ruta, script, descripcion):
     acceso.WorkingDirectory = str(CARPETA_PROYECTO)
     acceso.Description = descripcion
     acceso.Save()
+    if script == "main.py":
+        poner_id_aplicacion(ruta)
+
+
+def poner_id_aplicacion(ruta, ident=ID_APLICACION):
+    """Escribe System.AppUserModel.ID en el acceso directo (WScript.Shell no sabe hacerlo).
+    Si falla, el acceso sigue funcionando; solo se agruparía peor en la barra de tareas."""
+    try:
+        import pythoncom
+        from win32com.propsys import propsys, pscon
+        from win32com.shell import shellcon
+        almacen = propsys.SHGetPropertyStoreFromParsingName(str(ruta), None, shellcon.GPS_READWRITE,
+                                                            propsys.IID_IPropertyStore)
+        almacen.SetValue(pscon.PKEY_AppUserModel_ID, propsys.PROPVARIANTType(ident, pythoncom.VT_LPWSTR))
+        almacen.Commit()
+        return True
+    except Exception:
+        return False
+
+
+def leer_id_aplicacion(ruta):
+    try:
+        from win32com.propsys import propsys, pscon
+        from win32com.shell import shellcon
+        almacen = propsys.SHGetPropertyStoreFromParsingName(str(ruta), None, shellcon.GPS_DEFAULT,
+                                                            propsys.IID_IPropertyStore)
+        return almacen.GetValue(pscon.PKEY_AppUserModel_ID).GetValue()
+    except Exception:
+        return None
 
 
 def crear_accesos():

@@ -48,9 +48,12 @@ Cómo se usa:
 
 ### Cambiado
 
+- Un solo icono en todas partes, el mismo que la web (cinco dedos con las yemas cian sobre azul
+  marino): el `.exe`, el instalador y sus accesos, la ventana, la barra de tareas, la bandeja,
+  «Acerca de» y la imagen al compartir la web. En la bandeja, el estado es un punto pequeño en la
+  esquina (verde = reconociendo, gris = en pausa, sin punto = apagado). Se ve nítido a 16 px y
+  sobre barras de tareas claras y oscuras.
 - La barra de arriba dice el estado real: «En vivo · 30 fps», «Pausado» o «Cámara apagada».
-- Icono nuevo, nítido también a 16 px. En la bandeja es verde cuando detecta, gris en pausa y del
-  color de la marca cuando está apagado.
 - Inicio: sin el botón «Pausar» (el interruptor de «Reconocimiento» hace lo mismo y ahora se
   resalta cuando está activo). «Gestos activos» en una sola columna con la acción a la derecha, y
   la misma acción repetida en «Reciente» se agrupa en una fila con contador (×2, ×3…).

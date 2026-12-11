@@ -14,7 +14,7 @@ from interfaz.componentes.panel import panel_con_capa
 from interfaz.idioma import tr
 from interfaz.tema import sistema
 from interfaz.tema.estado import TEMA
-from interfaz.tema.iconos import pixmap
+from interfaz.tema.logo import pixmap_logo
 
 # (librería, paquete para saber la versión, licencia, para qué se usa)
 LIBRERIAS = [
@@ -101,7 +101,7 @@ class PantallaAcerca(QWidget):
         self.aplicar_tema()
 
     def aplicar_tema(self):
-        self.logo.setPixmap(pixmap("hand", TEMA.acento, 56, grosor=1.7))
+        self.logo.setPixmap(pixmap_logo(56, self.devicePixelRatioF()))
         self.sistema.setText(
             f"{sistema.nombre_windows()} · Python {platform.python_version()} · Qt {version_pyside}<br>"
             + tr("Fondo en uso: {fondo}", fondo=tr(self.info_fondo() or "—")))

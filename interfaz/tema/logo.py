@@ -1,102 +1,62 @@
-"""Logo de control-gestos: mano abierta blanca (cuatro dedos gruesos y el pulgar, sin trazos
-interiores) sobre un cuadrado redondeado con degradado. Se dibuja sobre una rejilla de 16
-unidades con los dedos en unidades enteras: a 16 px cada dedo cae justo en sus píxeles y se
-ve nítido. A partir de 32 px la mano se reduce y aparecen las esquinas de enfoque de cámara.
+"""Logo de control-gestos (el mismo que la web, el .exe y el instalador).
 
-Variantes (tokens.LOGO): "inactivo" (color de la marca), "detectando" (verde) y "pausado"
-(gris). La ventana usa la de la marca; la bandeja, la del estado del motor.
+No se dibuja aquí: se cargan los PNG de interfaz/tema/logo/, que genera
+packaging/generar_icono.py desde el dibujo maestro packaging/icono/logo.svg. Así hay una sola
+fuente de verdad y cada tamaño lleva sus ajustes para verse nítido (a 16 px la mano se amplía y
+los dedos se engordan).
+
+- icono_logo(): ventana y barra de tareas (todos los tamaños, Windows elige).
+- icono_bandeja(estado): el logo con una insignia abajo a la derecha: verde mientras reconoce,
+  gris en pausa y sin insignia con la cámara apagada.
+- pixmap_logo(lado) / imagen_logo(lado): para la barra de título, «Acerca de» y el tutorial.
 """
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPainterPathStroker, QPen, QPixmap
+from functools import lru_cache
+from pathlib import Path
 
-from interfaz.tema import tokens
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon, QImage, QPixmap
 
-REJILLA = 16
+CARPETA = Path(__file__).resolve().parent / "logo"
 TAMANOS_ICONO = (16, 20, 24, 32, 40, 48, 64, 128, 256)
-# Dedos: (x, arriba, ancho) en unidades de la rejilla; todos bajan hasta la palma
-DEDOS = ((4, 4, 2), (7, 3, 2), (10, 4, 2), (13, 6, 2))
-PALMA = QRectF(4, 9, 11, 5)
-PULGAR = (QPointF(4.6, 12.2), QPointF(2.2, 8.2))   # de la base a la punta
-GROSOR_PULGAR = 2.0
+TAMANOS_BANDEJA = (16, 20, 24, 32, 40, 48, 64)
+ESTADOS_CON_INSIGNIA = ("activo", "pausado")
 
 
-def silueta_mano():
-    """La mano en coordenadas de la rejilla (un solo trazado, sin huecos interiores)."""
-    mano = QPainterPath()
-    mano.setFillRule(Qt.WindingFill)
-    for x, arriba, ancho in DEDOS:
-        dedo = QPainterPath()
-        dedo.addRoundedRect(QRectF(x, arriba, ancho, PALMA.top() + 1 - arriba), ancho / 2, ancho / 2)
-        mano = mano.united(dedo)
-    palma = QPainterPath()
-    palma.addRoundedRect(PALMA, 2, 2)
-    mano = mano.united(palma)
-    linea = QPainterPath(PULGAR[0])
-    linea.lineTo(PULGAR[1])
-    trazo = QPainterPathStroker()
-    trazo.setWidth(GROSOR_PULGAR)
-    trazo.setCapStyle(Qt.RoundCap)
-    return mano.united(trazo.createStroke(linea)).simplified()
+def _ruta(lado):
+    return CARPETA / f"logo-{lado}.png"
 
 
-def _esquinas(p, lado):
-    """Esquinas de enfoque de cámara (solo en los tamaños grandes)."""
-    margen, largo = lado * 0.2, lado * 0.13
-    p.setPen(QPen(QColor(255, 255, 255, 210), max(1.5, lado * 0.035), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-    p.setBrush(Qt.NoBrush)
-    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-        x = margen if sx == 0 else lado - margen
-        y = margen if sy == 0 else lado - margen
-        dx = largo if sx == 0 else -largo
-        dy = largo if sy == 0 else -largo
-        camino = QPainterPath(QPointF(x, y + dy))
-        camino.lineTo(x, y)
-        camino.lineTo(x + dx, y)
-        p.drawPath(camino)
-
-
-def pintar_logo(p, lado, variante="inactivo"):
-    """Dibuja el logo en (0, 0, lado, lado)."""
-    inicio, fin = tokens.LOGO[variante]
-    p.save()
-    p.setRenderHint(QPainter.Antialiasing)
-    degradado = QLinearGradient(0, 0, lado, lado)
-    degradado.setColorAt(0, QColor(inicio))
-    degradado.setColorAt(1, QColor(fin))
-    p.setPen(Qt.NoPen)
-    p.setBrush(degradado)
-    radio = lado * tokens.LOGO["radio"]
-    p.drawRoundedRect(QRectF(0, 0, lado, lado), radio, radio)
-    grande = lado >= tokens.LOGO["esquinas_desde"]
-    if grande:
-        _esquinas(p, lado)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#ffffff"))
-    escala = lado / REJILLA
-    if grande:
-        # Más pequeña y centrada, para dejar sitio a las esquinas
-        reduccion = 0.62
-        p.translate(lado / 2, lado / 2)
-        p.scale(escala * reduccion, escala * reduccion)
-        p.translate(-REJILLA / 2 - 0.4, -REJILLA / 2 - 0.5)
-    else:
-        p.scale(escala, escala)
-    p.drawPath(silueta_mano())
-    p.restore()
-
-
-def imagen_logo(lado, variante="inactivo"):
-    imagen = QImage(lado, lado, QImage.Format_ARGB32_Premultiplied)
-    imagen.fill(Qt.transparent)
-    p = QPainter(imagen)
-    pintar_logo(p, lado, variante)
-    p.end()
-    return imagen
-
-
-def icono_logo(variante="inactivo"):
+@lru_cache(maxsize=None)
+def icono_logo():
     """QIcon con todos los tamaños (nítido con cualquier escalado de pantalla)."""
     icono = QIcon()
     for lado in TAMANOS_ICONO:
-        icono.addPixmap(QPixmap.fromImage(imagen_logo(lado, variante)))
+        icono.addFile(str(_ruta(lado)))
     return icono
+
+
+@lru_cache(maxsize=None)
+def icono_bandeja(estado="apagado"):
+    """"activo", "pausado" o "apagado" (sin insignia: el logo tal cual)."""
+    if estado not in ESTADOS_CON_INSIGNIA:
+        return icono_logo()
+    icono = QIcon()
+    for lado in TAMANOS_BANDEJA:
+        icono.addFile(str(CARPETA / f"bandeja-{estado}-{lado}.png"))
+    return icono
+
+
+def imagen_logo(lado):
+    """QImage de `lado` px: el PNG de ese tamaño, o el siguiente mayor reducido con suavizado."""
+    exacto = next((t for t in TAMANOS_ICONO if t >= lado), TAMANOS_ICONO[-1])
+    imagen = QImage(str(_ruta(exacto)))
+    if exacto != lado:
+        imagen = imagen.scaled(lado, lado, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    return imagen
+
+
+def pixmap_logo(lado, proporcion=1.0):
+    """QPixmap de `lado` px lógicos para una pantalla con esa proporción de píxeles (125 % = 1,25)."""
+    pixmap = QPixmap.fromImage(imagen_logo(round(lado * proporcion)))
+    pixmap.setDevicePixelRatio(proporcion)
+    return pixmap

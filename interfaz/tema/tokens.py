@@ -104,11 +104,6 @@ PALETAS = {
 }
 PALETA_POR_DEFECTO = "Grafito"
 
-# ---------- Icono de la aplicación y de la bandeja ----------
-# Fondo con degradado (de arriba a la izquierda a abajo a la derecha) según el estado
-LOGO = {"radio": 0.22, "esquinas_desde": 32,
-        "inactivo": ("#5e6ad2", "#4338ca"), "detectando": ("#16a34a", "#15803d"),
-        "pausado": ("#52525b", "#3f3f46")}
 
 # ---------- Colores según el modo ----------
 # Tuplas (r, g, b, alfa 0-255) para lo que se pinta a mano; textos "rgba()" para la hoja de estilos.

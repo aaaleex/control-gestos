@@ -1,10 +1,12 @@
 """Icono en la bandeja del sistema con tres estados y un menú de cristal.
 
-Estados del icono (el logo, interfaz/tema/logo.py, en tres colores):
-  - activo:  verde («detectando»). La cámara está encendida y los gestos ejecutan acciones.
-  - pausado: gris. La cámara está encendida pero no se ejecutan acciones (creando un gesto,
-             practicando o en el modo pantalla).
-  - apagado: el color de la marca («inactivo»). La cámara está apagada.
+Estados del icono: siempre el logo de la app (interfaz/tema/logo.py) con una insignia pequeña
+abajo a la derecha:
+  - activo:  punto verde. La cámara está encendida y los gestos ejecutan acciones.
+  - pausado: punto gris. La cámara está encendida pero no se ejecutan acciones (creando un
+             gesto, practicando o en el modo pantalla).
+  - apagado: sin insignia. La cámara está apagada.
+El estado también va en el texto al pasar el ratón (no solo en el color).
 
 El menú es una ventana emergente con el acrílico de Windows 11 detrás (si lo hay) y un tinte
 encima para que se lea; si no, es opaco.
@@ -15,15 +17,13 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
-from interfaz.tema.logo import icono_logo
+from interfaz.tema.logo import icono_bandeja
 from interfaz.tema.iconos import icono
 from interfaz.tema.ventana_cristal import (DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE,
                                            DWMWA_WINDOW_CORNER_PREFERENCE, ESQUINAS_REDONDAS, FONDO_ACRILICO,
                                            atributo_dwm)
 from interfaz.idioma import tr
 
-# Variante del logo (tokens.LOGO) de cada estado
-VARIANTES = {"activo": "detectando", "pausado": "pausado", "apagado": "inactivo"}
 TEXTOS_ESTADO = {"activo": "activo", "pausado": "en pausa (no ejecuta acciones)", "apagado": "apagado"}
 
 
@@ -109,7 +109,7 @@ class Bandeja(QSystemTrayIcon):
     def poner_estado(self, estado):
         """"activo", "pausado" o "apagado"."""
         self.estado = estado
-        self.setIcon(icono_logo(VARIANTES[estado]))
+        self.setIcon(icono_bandeja(estado))
         self.setToolTip(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
         self.titulo.setText(f"control-gestos · {tr(TEXTOS_ESTADO[estado])}")
         encendido = estado != "apagado"

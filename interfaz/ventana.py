@@ -27,7 +27,7 @@ from interfaz.superposiciones.paleta_comandos import PaletaComandos
 from interfaz.superposiciones.tutorial import Tutorial
 from interfaz.tema import tokens
 from interfaz.tema.estado import TEMA
-from interfaz.tema.iconos import pixmap
+from interfaz.tema.logo import pixmap_logo
 from interfaz.tema.ventana_cristal import VentanaCristal, olvidar_maximizada
 from interfaz.idioma import tr
 from version import __version__ as VERSION   # versión única (version.py)
@@ -170,7 +170,7 @@ class VentanaPrincipal(VentanaCristal):
 
     def aplicar_tema(self):
         super().aplicar_tema()
-        self.logo.setPixmap(pixmap("hand", TEMA.acento, 20))
+        self.logo.setPixmap(pixmap_logo(20, self.devicePixelRatioF()))
         if hasattr(self, "fila"):
             self._margenes_cuerpo()
 

@@ -188,8 +188,8 @@ dedos, fps) y el **historial reciente** (la misma acción seguida se agrupa con 
 
 La barra de arriba dice siempre el estado real: **En vivo · 30 fps**, **Pausado** (la cámara está
 encendida pero no se ejecutan acciones: creando un gesto, practicando, modo pantalla) o **Cámara
-apagada**. El icono de la bandeja va a juego: verde cuando detecta, gris en pausa y del color de la
-marca cuando está apagado.
+apagada**. El icono de la bandeja va a juego: el logo con un punto verde cuando detecta, gris en
+pausa y sin punto cuando está apagado (el estado también sale al pasar el ratón).
 
 ![Inicio con la cámara apagada](docs/capturas/inicio_apagado.png)
 
@@ -501,8 +501,10 @@ querer). Todo se guarda **solo en tu PC** y se puede borrar.
 los **fps** reales o **problema con la cámara**), **Modo pantalla** cuando está activo y **Captura en
 memoria** mientras la mano de cristal captura lo de detrás. Cada indicador lleva icono y texto, y
 al pulsarlo lleva a donde se cambia. Mientras la cámara arranca, el recuadro de Inicio muestra un
-estado de carga en lugar de quedarse en negro. La ventana y la barra de tareas usan el icono del
-programa (con el color principal).
+estado de carga en lugar de quedarse en negro. La ventana, la barra de tareas, la bandeja, el `.exe`,
+el instalador y la web usan el mismo logo. Sale de un único dibujo, `packaging/icono/logo.svg`:
+`packaging/generar_icono.py` genera todos los tamaños (con los trazos engordados en los pequeños)
+y `docs/icono_comparativa.png` para revisarlo sobre barras de tareas claras y oscuras.
 
 ### Apariencia
 
@@ -647,7 +649,7 @@ interfaz/
   editor_accion.py      selector de acciones (con buscador), captura de teclas, lista de juegos
   modo_pantalla.py      superposición con la mano (deja pasar el ratón), calibración y su página
   mano_proyectada.py    dibujo de la mano proyectada: cristal, esqueleto, puntero, recorte, estela
-  bandeja.py            icono de la bandeja (tres estados) y menú de cristal
+  bandeja.py            icono de la bandeja (logo + insignia de estado) y menú de cristal
 servicios/              lógica de la interfaz sin pantalla: progreso del gesto, lista de gestos,
                         deshacer, estadísticas, práctica, paleta de comandos, perfiles, copias,
                         tutorial (pasos, lecciones y primeros pasos)

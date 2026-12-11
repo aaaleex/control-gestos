@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Logo de control-gestos: fuente única de verdad. Todo lo demás (packaging/icono.ico,
+       los PNG de la app y de la web, las imágenes del instalador) sale de aquí con
+       packaging/generar_icono.py. Para los tamaños pequeños el script amplía la mano (#mano),
+       cambia el grosor de los dedos (#dedos), el radio de las yemas (#yemas) y el contorno
+       claro (#contorno, para que se vea sobre una barra de tareas oscura). No edites los PNG. -->
+  <rect id="fondo" width="24" height="24" rx="6" fill="#071C26"/>
+  <rect id="contorno" x="0.35" y="0.35" width="23.3" height="23.3" rx="5.65" fill="none" stroke="#EAF6FA" stroke-opacity="0.14" stroke-width="0.35"/>
+  <g id="mano">
+  <g id="dedos" fill="none" stroke="#EAF6FA" stroke-width="1.9" stroke-linecap="round">
+    <path d="M12 20V9M12 20 7.5 7M12 20l4-12M12 20l6.5-9M12 20 5 13"/>
+  </g>
+  <g id="yemas" fill="#22D3EE">
+    <circle cx="12" cy="8" r="1.6"/>
+    <circle cx="7.3" cy="5.8" r="1.6"/>
+    <circle cx="16.2" cy="6.6" r="1.6"/>
+    <circle cx="18.8" cy="10.6" r="1.6"/>
+    <circle cx="5" cy="12.4" r="1.6"/>
+  </g>
+  </g>
+</svg>

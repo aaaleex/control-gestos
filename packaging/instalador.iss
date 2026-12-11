@@ -57,8 +57,16 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir={#Salida}
 OutputBaseFilename={#Nombre}-setup-{#Version}
+; Identidad visual: todo sale de packaging/icono/logo.svg (packaging/generar_icono.py)
 SetupIconFile=icono.ico
-UninstallDisplayIcon={app}\{#Exe}
+UninstallDisplayIcon={app}\{#Exe},0
+; Imágenes del asistente (lateral y cabecera) en 100/125/150/200 %: Inno elige la de la escala
+WizardImageFile=icono\asistente-100.bmp,icono\asistente-125.bmp,icono\asistente-150.bmp,icono\asistente-200.bmp
+WizardSmallImageFile=icono\asistente-pequena-100.bmp,icono\asistente-pequena-125.bmp,icono\asistente-pequena-150.bmp,icono\asistente-pequena-200.bmp
+WizardImageStretch=no
+; Avisa al Explorador de que cambien los iconos: al instalar encima de una versión con otro
+; icono, los accesos y la barra de tareas muestran el nuevo sin reiniciar
+ChangesAssociations=yes
 UninstallDisplayName={#Nombre}
 WizardStyle=modern
 Compression=lzma2/max
@@ -98,10 +106,12 @@ Source: "{#CarpetaPrograma}\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 
 [Icons]
 ; Mismos nombres y sitios que usa la app (sistema/inicio_windows.py)
-Name: "{userprograms}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; Comment: "{cm:AbrirComentario}"; AppUserModelID: "control-gestos"
-Name: "{userprograms}\Cerrar {#Nombre}"; Filename: "{app}\{#Exe}"; Parameters: "--cerrar"; WorkingDir: "{app}"; Comment: "{cm:CerrarComentario}"
-Name: "{userdesktop}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; Comment: "{cm:AbrirComentario}"; AppUserModelID: "control-gestos"; Tasks: escritorio
-Name: "{userstartup}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; Tasks: iniciar
+; El icono es el del .exe (índice 0); AppUserModelID igual que main.py para que la ventana se
+; agrupe con el acceso anclado en la barra de tareas
+Name: "{userprograms}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#Exe}"; IconIndex: 0; Comment: "{cm:AbrirComentario}"; AppUserModelID: "control-gestos"
+Name: "{userprograms}\Cerrar {#Nombre}"; Filename: "{app}\{#Exe}"; Parameters: "--cerrar"; WorkingDir: "{app}"; IconFilename: "{app}\{#Exe}"; IconIndex: 0; Comment: "{cm:CerrarComentario}"
+Name: "{userdesktop}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#Exe}"; IconIndex: 0; Comment: "{cm:AbrirComentario}"; AppUserModelID: "control-gestos"; Tasks: escritorio
+Name: "{userstartup}\{#Nombre}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#Exe}"; IconIndex: 0; Tasks: iniciar
 
 [Run]
 Filename: "{app}\{#Exe}"; Description: "{cm:Abrir}"; Flags: nowait postinstall skipifsilent

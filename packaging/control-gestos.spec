@@ -34,6 +34,7 @@ if not MODELO.exists():
 datas = [
     (str(RAIZ / "interfaz" / "idiomas" / "*.json"), "interfaz/idiomas"),
     (str(RAIZ / "interfaz" / "tema" / "iconos" / "*"), "interfaz/tema/iconos"),
+    (str(RAIZ / "interfaz" / "tema" / "logo" / "*"), "interfaz/tema/logo"),   # de packaging/generar_icono.py
     (str(RAIZ / "interfaz" / "qml" / "*.qml"), "interfaz/qml"),
     (str(RAIZ / "interfaz" / "shaders" / "*.qsb"), "interfaz/shaders"),
     (str(MODELO), "models"),
