@@ -41,6 +41,18 @@ def _cadenas_de(ruta, nombres):
                     yield hijo.value
 
 
+def _valores_de(ruta, nombres):
+    """Solo los valores de los diccionarios con esos nombres (sus claves son ids, no textos)."""
+    arbol = ast.parse(ruta.read_text(encoding="utf-8-sig"))
+    for nodo in arbol.body:
+        destino = nodo.targets[0] if isinstance(nodo, ast.Assign) else None
+        if isinstance(destino, ast.Name) and destino.id in nombres and isinstance(nodo.value, ast.Dict):
+            for valor in nodo.value.values:
+                for hijo in ast.walk(valor):
+                    if isinstance(hijo, ast.Constant) and isinstance(hijo.value, str):
+                        yield hijo.value
+
+
 def _devueltos(ruta):
     """return "texto" en las funciones de un archivo (resultados de las acciones)."""
     arbol = ast.parse(ruta.read_text(encoding="utf-8-sig"))
@@ -87,11 +99,19 @@ def textos():
         "interfaz/pantallas/gestos.py": {"MANOS"},
         "interfaz/asistente_gesto.py": {"PASOS", "TIPOS", "DESCRIPCION_TIPOS", "MANOS"},
         "interfaz/superposiciones/tutorial/armazon.py": {"PASOS"},
+        "servicios/tutorial.py": {"PASOS", "PRIMEROS_PASOS"},
         "interfaz/bandeja.py": {"TEXTOS_ESTADO"},
         "motor/calidad_imagen.py": {"CONSEJOS"},
     }
     for archivo, nombres in datos_interfaz.items():
         claves.update(t for t in _cadenas_de(RAIZ / archivo, nombres) if _parece_texto(t) or t[:1].isupper())
+    solo_valores = {
+        "servicios/tutorial.py": {"NOMBRES_CORTOS", "COMO_SE_HACE", "PISTAS"},
+        "interfaz/superposiciones/tutorial/camara.py": {"CAUSAS"},
+        "interfaz/superposiciones/tutorial/luz.py": {"TEXTOS_LUZ", "TEXTOS_DISTANCIA"},
+    }
+    for archivo, nombres in solo_valores.items():
+        claves.update(_valores_de(RAIZ / archivo, nombres))
     from interfaz.tema import tokens
     claves.update(tokens.PALETAS)
     claves.update(EXTRA)

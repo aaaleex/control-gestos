@@ -154,7 +154,7 @@ class PasoCamara(Paso):
         if camaras and camaras > 1:
             self.elegir.clear()
             for i in range(min(camaras, camara_windows.CAMARAS_A_PROBAR)):
-                self.elegir.addItem(tr("Cámara {i}", i=i + 1), i)
+                self.elegir.addItem(tr("Cámara {i}", i=i), i)
             self.elegir.setCurrentIndex(max(0, self.elegir.findData(self.config["camara"]["indice"])))
             self._mostrar_elegir(True)
 
@@ -193,7 +193,7 @@ class PasoCamara(Paso):
         if indice is None:
             return
         self.funciona = False
-        self.estado.poner(tr("Cambiando a la cámara {i}…", i=indice + 1), "espera")
+        self.estado.poner(tr("Cambiando a la cámara {i}…", i=indice), "espera")
         self.causa.hide()
         self._mostrar_ayuda(None)
         self.tutorial.camara.empezar_carga()
