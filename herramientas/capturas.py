@@ -18,10 +18,21 @@ sys.path.insert(0, str(RAIZ))
 SALIDA = RAIZ / "docs" / "capturas"
 
 
+def opcion(nombre, defecto=None):
+    return sys.argv[sys.argv.index(nombre) + 1] if nombre in sys.argv else defecto
+
+
 def main():
     global SALIDA
     if "--salida" in sys.argv:
-        SALIDA = Path(sys.argv[sys.argv.index("--salida") + 1])
+        SALIDA = Path(opcion("--salida"))
+    if "--escala" in sys.argv:   # escalado de Windows (125 %, 150 %...) simulado
+        import os
+        os.environ["QT_SCALE_FACTOR"] = opcion("--escala")
+    from interfaz import idioma
+    if "--idioma" in sys.argv:
+        cargar = idioma.cargar
+        idioma.cargar = lambda codigo="auto": cargar(opcion("--idioma"))
     from nucleo import config as configuracion
     tmp = Path(tempfile.mkdtemp(prefix="control-gestos-capturas-"))
     for nombre, ruta in (("CARPETA_DATOS", tmp), ("RUTA_CONFIG", tmp / "config.json"),
@@ -86,7 +97,7 @@ def main():
 
     def fotograma():
         a.hilo.fotograma.emit(imagen)
-        a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha"}, "poses": {}})
+        a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha", "aspecto": 4 / 3}, "poses": {}})
         a.hilo.esqueletos.emit([{"mano": "derecha", "puntos": [(x, y, 0.0) for x, y in puntos],
                                  "opacidad": 1.0, "confianza": 0.95, "retenida": False}])
         a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30,
@@ -106,7 +117,64 @@ def main():
     def foto(nombre):
         capturar(v, str(SALIDA / f"{nombre}.png"))
 
-    pasos = [
+    if "--tutorial" in sys.argv:
+        pasos = pasos_tutorial(a, v, c, encender, camara, foto)
+    else:
+        pasos = pasos_readme(a, v, c, encender, camara, foto, modo)
+
+    def ejecutar(i=0):
+        if i >= len(pasos):
+            camara.stop()
+            v.saliendo = True
+            a.temporizador_guardar.stop()
+            print(f"Capturas en {SALIDA}")
+            app.quit()
+            return
+        funcion, espera = pasos[i]
+        funcion()
+        QTimer.singleShot(espera, lambda: ejecutar(i + 1))
+    QTimer.singleShot(500, ejecutar)
+    app.exec()
+
+
+def pasos_tutorial(a, v, c, encender, camara, foto):
+    """Cada paso del tutorial con la cámara simulada (y los estados que se pueden forzar)."""
+    c["interfaz"].update(direccion=opcion("--direccion", "grafito"), modo=opcion("--modo", "claro"))
+    ancho, alto = (int(n) for n in opcion("--tamano", "1180x780").split("x"))
+    t = v.tutorial
+    sufijo = "_".join(x for x in (opcion("--idioma", "es"), opcion("--direccion", "grafito"),
+                                  opcion("--modo", "claro"), f"{ancho}x{alto}",
+                                  ("x" + opcion("--escala")) if "--escala" in sys.argv else "") if x)
+
+    def preparar():
+        v.show()
+        v.showNormal()
+        v.setMinimumSize(1, 1)
+        v.resize(ancho, alto)
+        a.aplicar_apariencia()
+        v.aplicar_tema()
+
+    def ir(i):
+        if i == 1 or not encender_hecho:
+            encender_hecho.append(True)
+            encender(True)
+            camara.start()
+        t._ir(i)
+
+    encender_hecho = []
+    pasos = [(preparar, 700), (lambda: (c["interfaz"].update(tutorial_visto=False), t.abrir()), 900)]
+    for i, extra in enumerate(getattr(t, "ESTADOS_CAPTURA", None) or [None] * t.pila.count()):
+        indice = i if extra is None else extra[0]
+        nombre = f"tutorial_{i + 1:02d}" + ("" if extra is None or not extra[1] else f"_{extra[1]}")
+        pasos.append((lambda n=indice: ir(n), 900))
+        if extra is not None and extra[2]:
+            pasos.append((lambda e=extra[2]: e(t), 900))
+        pasos.append((lambda n=nombre: foto(f"{n}_{sufijo}"), 100))
+    return pasos
+
+
+def pasos_readme(a, v, c, encender, camara, foto, modo):
+    return [
         (lambda: (v.show(), v.aplicar_tema(), modo("claro")), 600),
         (lambda: foto("inicio_apagado"), 100),
         (lambda: (encender(True), camara.start()), 400),
@@ -138,20 +206,6 @@ def main():
                                                  "rechazados": 1, "con_mano": 1.0}, (1280, 720))), 700),
         (lambda: foto("ajustes"), 100),
     ]
-
-    def ejecutar(i=0):
-        if i >= len(pasos):
-            camara.stop()
-            v.saliendo = True
-            a.temporizador_guardar.stop()
-            print(f"Capturas en {SALIDA}")
-            app.quit()
-            return
-        funcion, espera = pasos[i]
-        funcion()
-        QTimer.singleShot(espera, lambda: ejecutar(i + 1))
-    QTimer.singleShot(500, ejecutar)
-    app.exec()
 
 
 if __name__ == "__main__":
