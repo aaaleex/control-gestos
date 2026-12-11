@@ -14,54 +14,38 @@ ZIP → `SHA256SUMS.txt`.
 
 ## Firma de código (todavía NO está firmado)
 
-El instalador y `control-gestos.exe` **no llevan firma digital**. Por eso Windows SmartScreen
-muestra «Windows protegió tu PC» y la web explica cómo seguir («Más información → Ejecutar de
-todas formas») y cómo comprobar el SHA-256. No digas en ningún sitio que está firmado hasta
-que lo esté.
+El instalador y `control-gestos.exe` **no llevan firma digital** todavía. No digas en ningún
+sitio que está firmado hasta que lo esté. La decisión, las alternativas y los pasos manuales
+están en [`docs/ESTRUCTURA_Y_SEGURIDAD.md`](../docs/ESTRUCTURA_Y_SEGURIDAD.md#3-firma-de-código-y-smartscreen);
+las reglas, en [`CODE_SIGNING_POLICY.md`](../CODE_SIGNING_POLICY.md).
 
-Opciones reales para firmarlo:
+### Qué está ya preparado
 
-### 1. SignPath Foundation (gratis para código abierto)
+`release.yml` firma con **SignPath** solo si existe la variable de repositorio
+`SIGNPATH_ORGANIZATION_ID` (y el secreto `SIGNPATH_API_TOKEN`). Sin ellas, construye como
+siempre, sin firmar. Con ellas, `construir.py` trabaja por etapas:
 
-[SignPath Foundation](https://signpath.org/) firma gratis proyectos de código abierto con su
-propio certificado. Requisitos principales (revísalos en su web, pueden cambiar):
+| Etapa | Orden | Qué hace |
+|---|---|---|
+| 1 | `--solo-programa` | PyInstaller y `--comprobar`. Deja `dist\control-gestos\` |
+| 2 | `--preparar-desinstalador build\firma` | Inno Setup deja el desinstalador sin firmar (`uninst-*.e32`) |
+| 3 | *(SignPath)* | Firma `control-gestos.exe` y el desinstalador (`.signpath/artifact-configurations/programa.xml`) |
+| 4 | `--empaquetar --desinstalador-firmado build\firma` | Instalador (con el desinstalador firmado dentro) y ZIP portable |
+| 5 | *(SignPath)* | Firma el instalador (`instalador.xml`) |
+| 6 | `--solo-sumas` | `SHA256SUMS.txt`, **siempre lo último** |
 
-- Licencia de código abierto aprobada por la OSI (MIT lo es) y **repositorio público**
-  (ahora mismo `aaaleex/control-gestos` es privado).
-- Que el binario se construya en un sistema de integración continua a partir del código del
-  repositorio (GitHub Actions ya lo hace) y que lo que se firma sea exactamente lo construido.
-- Solicitud aprobada por ellos y políticas de firma (quién aprueba cada firma, etc.).
+`packaging\firma\comprobar_firma.ps1 <archivos>` comprueba que cada archivo tenga firma válida
+y sello de tiempo (el workflow la usa tras cada firma).
 
-Se integra con la acción oficial `signpath/github-action-submit-signing-request`: el workflow
-sube el artefacto sin firmar, SignPath lo firma y el workflow descarga el firmado.
+Si algún día firmas en tu PC con un certificado propio (`signtool` en el PATH):
 
-### 2. Certificado de firma de código de pago
+```powershell
+.venv\Scripts\python.exe packaging\construir.py --signtool "signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a $f"
+```
 
-- **OV (validación de organización o individual)**: de una CA (Sectigo, DigiCert, SSL.com,
-  Certum…). Desde junio de 2023 la clave privada debe estar en hardware (token USB o HSM en la
-  nube), así que para firmar en GitHub Actions hace falta un servicio de firma en la nube
-  (p. ej. DigiCert KeyLocker, SSL.com eSigner, Azure Key Vault). Certum tiene una opción más
-  barata para desarrolladores de código abierto.
-- **Microsoft Artifact Signing** (antes «Trusted Signing»): servicio de Microsoft por
-  suscripción mensual, con acción de GitHub oficial. Comprueba si está disponible para
-  particulares en España antes de contar con él.
-- Ojo: ni siquiera un certificado EV quita el aviso de SmartScreen desde el primer día; la
-  reputación se gana con descargas. Firmar sí evita el «Editor desconocido» y permite
-  comprobar que nadie ha modificado el archivo.
+Inno Setup firma entonces el instalador y el desinstalador; el `.exe` del programa fírmalo antes
+(entre `--solo-programa` y `--empaquetar`).
 
-### Dónde se añadiría la firma
-
-En `.github/workflows/release.yml`, dentro de la construcción y **antes** de calcular
-`SHA256SUMS.txt` (si no, las huellas no coincidirían con lo publicado):
-
-1. Firmar `dist\control-gestos\control-gestos.exe` justo después de PyInstaller (paso
-   `pyinstaller()` de `construir.py`), para que el instalador y el ZIP lleven el `.exe` firmado.
-2. Firmar el instalador y su desinstalador: en `instalador.iss`, directiva `SignTool=` (Inno
-   Setup firma también el desinstalador) o firmar `control-gestos-setup-<versión>.exe` justo
-   después de `instalador()`.
-3. Después, `zip_portable()` y `sumas()` como ahora.
-
-La forma más limpia es partir `construir.py` en dos llamadas en el workflow
-(`--sin-instalador` y luego el instalador) con los pasos de firma entre medias, o añadir una
-opción `--firmar` que llame a `signtool` con las credenciales de los *secrets* del repositorio.
-Nunca subas certificados ni contraseñas al repositorio.
+**Regla de oro:** nada se modifica después de firmarlo. Las sumas, el ZIP, el SBOM y las
+atestaciones se hacen con los archivos ya firmados. Nunca subas certificados ni contraseñas
+al repositorio.

@@ -7,6 +7,19 @@ las dos construyen exactamente igual.
     python packaging/construir.py --solo-modelos  solo descarga los modelos a models/
     python packaging/construir.py --sin-instalador   sin Inno Setup (solo carpeta y ZIP)
 
+Por etapas (lo usa release.yml para firmar entre medias; ver CODE_SIGNING_POLICY.md):
+    --solo-programa                  modelos, PyInstaller, licencias y autocomprobación
+    --preparar-desinstalador CARPETA deja en CARPETA el desinstalador de Inno sin firmar
+    --empaquetar                     instalador y ZIP con el programa ya construido (sin sumas)
+    --desinstalador-firmado CARPETA  el instalador usa el desinstalador firmado de CARPETA
+    --signtool "ORDEN $f"            firma con un certificado propio en este PC (signtool.exe):
+                                     Inno firma el instalador y el desinstalador al compilar
+    --solo-sumas                     SHA256SUMS.txt de lo que ya hay en dist/
+
+Regla de oro al firmar: no se toca ningún archivo después de firmarlo, y los nombres no
+cambian nunca (control-gestos.exe, control-gestos-setup-<versión>.exe): la reputación de
+SmartScreen va ligada al editor y al archivo.
+
 Resultado en dist/:
     dist/control-gestos/                         el programa (control-gestos.exe + _internal)
     dist/control-gestos-<versión>-portable.zip
@@ -47,7 +60,8 @@ SHA_SEGMENTADOR = "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e40382266
 PAQUETES_CON_LICENCIA = ["PySide6", "PySide6_Essentials", "PySide6_Addons", "shiboken6",
                          "PySideSix-Frameless-Window", "mediapipe", "opencv-contrib-python", "numpy",
                          "pynput", "pywin32", "pillow", "dxcam", "comtypes", "flatbuffers", "absl-py",
-                         "protobuf", "sounddevice", "attrs", "jax", "matplotlib"]
+                         "protobuf", "sounddevice", "attrs", "jax", "matplotlib", "contourpy", "cycler",
+                         "kiwisolver", "fonttools", "pyparsing", "python-dateutil", "six", "packaging"]
 ISCC_POSIBLES = [
     Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
     Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe",
@@ -168,8 +182,10 @@ def iscc():
     return next((p for p in ISCC_POSIBLES if p.exists()), None)
 
 
-def instalador(v):
-    paso("Instalador (Inno Setup)")
+def instalador(v, desinstalador_firmado=None, signtool=None, preparar_desinstalador=None):
+    """Compila el instalador. `preparar_desinstalador`: carpeta donde Inno deja su
+    desinstalador sin firmar (esa compilación termina con error a propósito: no hay firma)."""
+    paso("Instalador (Inno Setup)" + (": preparar el desinstalador para firmarlo" if preparar_desinstalador else ""))
     compilador = iscc()
     if compilador is None:
         raise SystemExit("No encuentro Inno Setup 6 (ISCC.exe). Instálalo con:\n"
@@ -182,10 +198,23 @@ def instalador(v):
     for nombre in ("LICENSE", "THIRD_PARTY_NOTICES"):
         origen = next(RAIZ.glob(f"{nombre}*"))
         (textos / f"{nombre}.txt").write_text(origen.read_text(encoding="utf-8"), encoding="utf-8-sig")
-    subprocess.run([str(compilador), f"/DVersion={v}", f"/DVersionNumerica={numerica}",
-                    f"/DCarpetaPrograma={PROGRAMA}", f"/DSalida={DIST}", f"/DTextos={textos}",
-                    str(PACKAGING / "instalador.iss")],
-                   cwd=PACKAGING, check=True)
+    orden = [str(compilador), f"/DVersion={v}", f"/DVersionNumerica={numerica}",
+             f"/DCarpetaPrograma={PROGRAMA}", f"/DSalida={DIST}", f"/DTextos={textos}"]
+    carpeta_firma = preparar_desinstalador or desinstalador_firmado
+    if carpeta_firma:
+        Path(carpeta_firma).mkdir(parents=True, exist_ok=True)
+        orden.append(f"/DFirmaDesinstalador={Path(carpeta_firma).resolve()}")
+    if signtool:
+        orden += [f"/Sfirma={signtool}", "/DConSignTool"]
+    orden.append(str(PACKAGING / "instalador.iss"))
+    if preparar_desinstalador:
+        subprocess.run(orden, cwd=PACKAGING)   # falla a propósito: aún no hay firma
+        sin_firmar = sorted(Path(preparar_desinstalador).glob("uninst*"))
+        if not sin_firmar:
+            raise SystemExit("Inno Setup no ha dejado el desinstalador para firmar en " + str(preparar_desinstalador))
+        print("Desinstalador para firmar:", ", ".join(f.name for f in sin_firmar))
+        return sin_firmar
+    subprocess.run(orden, cwd=PACKAGING, check=True)
     destino = DIST / f"control-gestos-setup-{v}.exe"
     print(f"{destino.name}: {destino.stat().st_size / 1e6:.1f} MB")
     return destino
@@ -210,24 +239,46 @@ def main(argumentos=None):
     p.add_argument("--solo-modelos", action="store_true", help="solo descarga los modelos a models/")
     p.add_argument("--sin-instalador", action="store_true", help="no compila el instalador (Inno Setup)")
     p.add_argument("--sin-comprobar", action="store_true", help="no ejecuta la autocomprobación del .exe")
+    p.add_argument("--solo-programa", action="store_true", help="solo el programa (para firmarlo después)")
+    p.add_argument("--preparar-desinstalador", metavar="CARPETA", help="deja el desinstalador sin firmar en CARPETA")
+    p.add_argument("--empaquetar", action="store_true", help="instalador y ZIP del programa ya construido")
+    p.add_argument("--desinstalador-firmado", metavar="CARPETA", help="usa el desinstalador firmado de CARPETA")
+    p.add_argument("--signtool", metavar="ORDEN", help="firma con signtool en este PC (orden con $f)")
+    p.add_argument("--solo-sumas", action="store_true", help="solo SHA256SUMS.txt de lo que hay en dist/")
     a = p.parse_args(argumentos)
     sys.stdout.reconfigure(encoding="utf-8")
     v = version()
     print(f"control-gestos {v}")
-    descargar_modelos()
-    if a.solo_modelos:
+    publicados = [DIST / f"control-gestos-setup-{v}.exe", DIST / f"control-gestos-{v}-portable.zip"]
+    if a.solo_sumas:
+        sumas([f for f in publicados if f.exists()])
         return 0
-    DIST.mkdir(exist_ok=True)
-    for viejo in DIST.glob("control-gestos-*"):   # resultados de construcciones anteriores
-        viejo.unlink()
-    pyinstaller()
-    copiar_licencias()
-    if not a.sin_comprobar:
-        comprobar_exe()
+    if a.preparar_desinstalador:
+        instalador(v, preparar_desinstalador=a.preparar_desinstalador)
+        return 0
+    if not a.empaquetar:
+        descargar_modelos()
+        if a.solo_modelos:
+            return 0
+        DIST.mkdir(exist_ok=True)
+        for viejo in DIST.glob("control-gestos-*"):   # resultados de construcciones anteriores
+            viejo.unlink()
+        pyinstaller()
+        copiar_licencias()
+        if not a.sin_comprobar:
+            comprobar_exe()
+        if a.solo_programa:
+            paso(f"Programa listo en {PROGRAMA} (falta empaquetarlo: --empaquetar)")
+            return 0
+    elif not (PROGRAMA / "control-gestos.exe").exists():
+        raise SystemExit(f"No hay programa en {PROGRAMA}: construye antes con --solo-programa")
     archivos = []
     if not a.sin_instalador:
-        archivos.append(instalador(v))
+        archivos.append(instalador(v, desinstalador_firmado=a.desinstalador_firmado, signtool=a.signtool))
     archivos.append(zip_portable(v))
+    if a.empaquetar:
+        paso(f"Empaquetado: {', '.join(x.name for x in archivos)} (las sumas, después de firmar: --solo-sumas)")
+        return 0
     sumas(archivos)
     paso(f"Listo: {', '.join(x.name for x in archivos)} en {DIST}")
     return 0

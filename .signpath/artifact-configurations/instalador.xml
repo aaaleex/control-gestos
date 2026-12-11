@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath: segundo envío de la release, el instalador ya compilado (con el desinstalador
+     firmado dentro). Ver CODE_SIGNING_POLICY.md. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="control-gestos-setup-*.exe" product-name="control-gestos">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

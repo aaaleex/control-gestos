@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath: qué se firma en el primer envío de la release (ver CODE_SIGNING_POLICY.md).
+     El artefacto es un ZIP con el .exe del programa y el desinstalador de Inno Setup.
+     Solo se firman NUESTROS binarios; las DLL de terceros (Qt, Python...) van sin tocar. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="control-gestos.exe" product-name="control-gestos" original-filename="control-gestos.exe">
+      <authenticode-sign />
+    </pe-file>
+    <!-- Desinstalador que genera Inno Setup (uninst-<versión de Inno>-<huella>.e32) -->
+    <pe-file path="uninst-*.e32" max-matches="1">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

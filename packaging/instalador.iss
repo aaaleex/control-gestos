@@ -78,6 +78,20 @@ CloseApplications=force
 CloseApplicationsFilter=*.exe,*.dll,*.pyd
 RestartApplications=no
 ShowLanguageDialog=no
+; ---------- Firma (opcional; ver CODE_SIGNING_POLICY.md y packaging/construir.py) ----------
+; Sin nada definido, el instalador sale sin firmar (como hasta ahora).
+#ifdef ConSignTool
+; Certificado propio en este PC: Inno firma el instalador, el desinstalador y sus copias
+; temporales al compilar. construir.py pasa /Sfirma="signtool.exe sign ... $f".
+SignTool=firma
+SignedUninstaller=yes
+#endif
+#ifdef FirmaDesinstalador
+; Firma en remoto (SignPath): Inno no puede llamar a la firma mientras compila. Una primera
+; compilación deja aquí el desinstalador sin firmar, se firma fuera y la segunda lo incrusta.
+SignedUninstaller=yes
+SignedUninstallerDir={#FirmaDesinstalador}
+#endif
 
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
