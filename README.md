@@ -69,14 +69,21 @@ Los atajos se pueden cambiar en **Ajustes**.
 2. Ábrelo. Se instala **solo para tu usuario**, sin pedir permisos de administrador, en
    `%LOCALAPPDATA%\Programs\control-gestos`. Puedes elegir si quieres acceso directo en el
    escritorio y si quieres que se abra al iniciar Windows (arranca desactivado, sin cámara).
-3. **Aviso de SmartScreen:** el instalador **todavía no está firmado** digitalmente, así que
-   Windows puede mostrar «Windows protegió tu PC». Pulsa **Más información → Ejecutar de todas
-   formas**. Si quieres comprobar antes que es el original, compara su huella con la de la web o
-   con `SHA256SUMS.txt` de la release:
+3. **Si Windows avisa** («Windows protegió tu PC»): es **SmartScreen**. Avisa de los programas
+   que aún se han descargado poco o no llevan firma digital, no porque haya encontrado nada malo.
+   control-gestos **todavía no está firmado** y cada versión nueva empieza sin «reputación», así
+   que el aviso puede salir. Pulsa **Más información → Ejecutar de todas formas**. Antes, si
+   quieres, comprueba que es el original:
 
    ```powershell
+   # La huella tiene que coincidir con la de la web y con SHA256SUMS.txt de la release
    Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-<versión>.exe" -Algorithm SHA256
+   # (con la herramienta gh de GitHub) se construyó aquí, desde el código público de esa versión
+   gh attestation verify control-gestos-setup-<versión>.exe --repo aaaleex/control-gestos
    ```
+
+   Cuando las versiones vayan firmadas, en Propiedades → Firmas digitales del instalador verás el
+   editor. Cómo se firma y quién puede hacerlo: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 - **Actualizar:** descarga la versión nueva e instálala encima. Si el programa está abierto, el
   instalador lo cierra; tus gestos y ajustes se conservan.
@@ -821,7 +828,13 @@ La versión está en un solo sitio: `version.py`. Los cambios de cada versión s
 3. Después regenera `web/versiones.json` y lo sube a `main`; Vercel despliega la web y la sección
    *Instalar* ofrece la versión nueva (y las anteriores en «Otras versiones»).
 
-Las pruebas (`.github/workflows/tests.yml`) se ejecutan en cada push y pull request.
+Las pruebas (`.github/workflows/tests.yml`) se ejecutan en cada push y pull request, junto con
+`ruff` (revisor de código y de seguridad, configurado en `pyproject.toml`), `pip-audit`
+(vulnerabilidades conocidas en las dependencias), CodeQL y la revisión de dependencias.
+GitHub Actions instala desde `requirements-build.lock`, con la huella SHA-256 de cada paquete.
+Cada release lleva además una lista de componentes (SBOM, `.spdx.json`) y una atestación de
+procedencia. Todo explicado en [`docs/ESTRUCTURA_Y_SEGURIDAD.md`](docs/ESTRUCTURA_Y_SEGURIDAD.md);
+cómo colaborar, en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Tecnología
 
@@ -838,6 +851,16 @@ La aplicación funciona en local: no envía imágenes ni datos a ningún servido
 - Desde el código, una vez, para descargar el modelo de gestos (el instalador ya lo incluye).
 - **Solo si tú lo pides**, para buscar actualizaciones (botón de Ajustes o la casilla «Avisarme…»,
   apagada por defecto): descarga `control-gestos.vercel.app/versiones.json` sin enviar ningún dato.
+- Si eliges el estilo de mano «recorte» y su modelo no está, para descargarlo de Google
+  (versión fija y huella comprobada).
 - Cuando tú configuras una acción que abre una web.
 
 Más detalles en la [política de privacidad](https://control-gestos.vercel.app/privacidad.html).
+
+## Seguridad
+
+- ¿Has encontrado un fallo de seguridad? **No abras un issue público**: usa el
+  [aviso privado](https://github.com/aaaleex/control-gestos/security/advisories/new) (ver
+  [`SECURITY.md`](SECURITY.md)).
+- Firma de código: [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
+- Revisión completa de estructura y seguridad: [`docs/ESTRUCTURA_Y_SEGURIDAD.md`](docs/ESTRUCTURA_Y_SEGURIDAD.md).

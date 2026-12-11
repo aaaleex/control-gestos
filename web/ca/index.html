@@ -937,7 +937,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
       <details class="rise"><summary>Què pot fer un gest?</summary><p>Més de 50 accions: controlar finestres, volum i música, el navegador, el ratolí, fer captures, obrir programes o webs, escriure un text… També pots encadenar diversos passos en una acció pròpia.</p></details>
       <details class="rise"><summary>Gasta molta bateria o processador?</summary><p>Si no l'actives, la càmera ni s'encén i gairebé no consumeix CPU. En activar-lo, treballa a uns 30 fotogrames per segon; a Ajustos pots canviar els fps si el teu equip va just.</p></details>
       <details class="rise"><summary>Què és el Mode pantalla?</summary><p>Un mode experimental (Ctrl + Alt + M) en què la teva mà mou el punter. Pessigar és fer clic, polze i cor és clic dret, índex i cor estirats fan scroll i el puny pausa.</p></details>
-      <details class="rise"><summary>Windows diu «Windows ha protegit el PC». És segur?</summary><p>L'instal·lador encara no té signatura digital, i per això SmartScreen avisa amb qualsevol programa nou sense signar. Prem «Més informació» i «Executa de totes maneres». Per comprovar que és l'original, compara'n l'empremta SHA-256 amb la que apareix en aquesta web.</p></details>
+      <details class="rise"><summary>Windows diu «Windows ha protegit el PC». És segur?</summary><p>És Windows SmartScreen: avisa dels programes que encara s'han baixat poc o que no porten signatura digital, no perquè hagi trobat res dolent. control-gestos encara no està signat i cada versió nova comença sense «reputació», així que l'avís pot sortir. Prem «Més informació» i «Executa igualment». Per comprovar que és l'original, compara la seva empremta SHA-256 amb la que surt en aquesta web o amb SHA256SUMS.txt de GitHub.</p></details>
       <details class="rise"><summary>La càmera no s'encén o no detecta la meva mà</summary><p>Tanca altres programes que facin servir la càmera (videotrucades, per exemple) i mira a Windows, a Configuració → Privadesa → Càmera, que les aplicacions d'escriptori la poden fer servir. Si tens diverses càmeres, tria la bona a Ajustos amb «Cercar càmeres». Funciona millor amb bona llum i la mà a uns 40-60 cm.</p></details>
       <details class="rise"><summary>Com l'actualitzo o el desinstal·lo?</summary><p>Per actualitzar, instal·la la versió nova a sobre: es conserven els teus ajustos i els teus gestos. Per desinstal·lar-lo, fes-ho des d'«Aplicacions instal·lades» de Windows. Les teves dades són a la carpeta control-gestos dins de %APPDATA%.</p></details>
       </div>
@@ -1092,7 +1092,7 @@ iniciar.bat</pre>
     <div class="ss rise" id="smartscreen">
       <div>
         <h3>Si Windows t'avisa en obrir-lo</h3>
-        <p>L'instal·lador encara <b>no té signatura digital</b>. Per això Windows SmartScreen no el reconeix i pot mostrar «Windows ha protegit el PC». És normal en un programa nou sense signar:</p>
+        <p>És Windows SmartScreen. Avisa dels programes que encara s'han baixat poc o que no porten signatura digital, no perquè hagi trobat res dolent. control-gestos encara no està signat i cada versió nova comença sense «reputació», així que pot sortir «Windows ha protegit el PC»:</p>
         <ol>
           <li>Prem <b>Més informació</b>.</li>
           <li>Comprova que el fitxer és <b>control-gestos-setup-…exe</b>.</li>
@@ -1105,6 +1105,9 @@ iniciar.bat</pre>
         <p>Obre PowerShell a la carpeta de descàrregues i calcula l'empremta SHA-256 del fitxer. Ha de coincidir amb la que veus a dalt (i amb la de <b>SHA256SUMS.txt</b> de la versió a GitHub):</p>
 <pre class="code" id="ssCmd"><button class="copy" type="button" data-copiar="ssCmdTxt" aria-label="Copiar l&#x27;ordre de PowerShell">Copia</button><span id="ssCmdTxt">Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-&lt;versión&gt;.exe" -Algorithm SHA256</span></pre>
         <p>Si no coincideix, no l'obris i avisa'm a <a href="https://github.com/aaaleex/control-gestos/issues" style="color:var(--ver)">GitHub</a>.</p>
+        <p>Amb l'eina gh de GitHub també pots comprovar que l'instal·lador es va construir a GitHub a partir del codi públic d'aquella versió:</p>
+<pre class="code"><span>gh attestation verify control-gestos-setup-&lt;versió&gt;.exe --repo aaaleex/control-gestos</span></pre>
+        <p><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md" style="color:var(--ver)">Política de signatura de codi (Code signing policy)</a></p>
       </div>
     </div>
   </div>
@@ -1240,7 +1243,7 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
       <div><h3>Ajuda</h3><a href="#prueba">Prova-ho</a><a href="#privacidad">Privadesa</a><a href="#faq">Preguntes freqüents</a><a href="#instalar">Instal·lar</a></div>
       <div><h3>Projecte</h3><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="/cambios.html">Novetats</a><a href="https://github.com/aaaleex/control-gestos/issues/new/choose">Avisar d'un error o suggerir</a><a href="#apoyar" data-apoyar>Dona suport</a><a href="/privacidad.html">Avís legal</a></div>
     </div>
-    <div class="foot-row"><span>Fet per l'Àlex</span><nav aria-label="Peu"><a href="#apoyar" data-apoyar>Dona suport al projecte</a><a href="https://github.com/aaaleex/control-gestos">Repositori a GitHub</a><a href="/privacidad.html">Privadesa i avís legal</a><a href="#inicio">Tornar amunt</a></nav></div>
+    <div class="foot-row"><span>Fet per l'Àlex</span><nav aria-label="Peu"><a href="#apoyar" data-apoyar>Dona suport al projecte</a><a href="https://github.com/aaaleex/control-gestos">Repositori a GitHub</a><a href="/privacidad.html">Privadesa i avís legal</a><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md">Política de signatura de codi (Code signing policy)</a><a href="#inicio">Tornar amunt</a></nav></div>
   </div>
 </footer>
 
@@ -1665,7 +1668,7 @@ async function start(){
   try{btnLabel().textContent='Carregant el model…';
     const v=await import('/vendor/mediapipe/vision_bundle.mjs');
     const files=await v.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
-    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
   }catch(e){stop();say('No s\'ha pogut carregar el reconeixement de mans aquí. A la web publicada es descarrega sol (uns 8 MB la primera vegada).');return;}
   const video=$('video');video.srcObject=stream;await video.play();
   $('idle').classList.add('gone');$('hud').style.display='block';$('camStop').style.display='inline-flex';running=true;loop();

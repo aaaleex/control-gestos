@@ -937,7 +937,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
       <details class="rise"><summary>What can a gesture do?</summary><p>More than 50 actions: control windows, volume and music, the browser, the mouse, take screenshots, open programs or websites, type a text… You can also chain several steps into your own action.</p></details>
       <details class="rise"><summary>Does it use a lot of battery or CPU?</summary><p>If you don't turn it on, the camera doesn't even switch on and it uses almost no CPU. When active, it works at about 30 frames per second; in Settings you can change the fps if your computer is struggling.</p></details>
       <details class="rise"><summary>What is Screen mode?</summary><p>An experimental mode (Ctrl + Alt + M) where your hand moves the pointer. Pinching is a click, thumb and middle finger is a right click, index and middle finger extended scroll, and a fist pauses.</p></details>
-      <details class="rise"><summary>Windows says “Windows protected your PC”. Is it safe?</summary><p>The installer doesn't have a digital signature yet, which is why SmartScreen warns about any new unsigned program. Click “More info” and then “Run anyway”. To check it is the original, compare its SHA-256 fingerprint with the one shown on this website.</p></details>
+      <details class="rise"><summary>Windows says “Windows protected your PC”. Is it safe?</summary><p>It's Windows SmartScreen: it warns about programs that haven't been downloaded much yet or don't have a digital signature, not because it found anything bad. control-gestos isn't signed yet and every new version starts with no “reputation”, so the warning may appear. Click “More info” and then “Run anyway”. To check it's the original, compare its SHA-256 fingerprint with the one shown on this website or with SHA256SUMS.txt on GitHub.</p></details>
       <details class="rise"><summary>The camera doesn't turn on or doesn't detect my hand</summary><p>Close other programs that use the camera (video calls, for example) and check in Windows, under Settings → Privacy → Camera, that desktop apps can use it. If you have several cameras, pick the right one in Settings with “Find cameras”. It works best with good light and your hand about 40-60 cm away.</p></details>
       <details class="rise"><summary>How do I update or uninstall it?</summary><p>To update, install the new version on top: your settings and gestures are kept. To uninstall it, use “Installed apps” in Windows. Your data is in the control-gestos folder inside %APPDATA%.</p></details>
       </div>
@@ -1092,7 +1092,7 @@ iniciar.bat</pre>
     <div class="ss rise" id="smartscreen">
       <div>
         <h3>If Windows warns you when opening it</h3>
-        <p>The installer doesn't <b>have a digital signature yet</b>. That is why Windows SmartScreen doesn't recognise it and may show “Windows protected your PC”. This is normal for a new unsigned program:</p>
+        <p>It's Windows SmartScreen. It warns about programs that haven't been downloaded much yet or don't have a digital signature, not because it found anything bad. control-gestos isn't signed yet and every new version starts with no “reputation”, so you may see “Windows protected your PC”:</p>
         <ol>
           <li>Press <b>More info</b>.</li>
           <li>Check that the file is <b>control-gestos-setup-…exe</b>.</li>
@@ -1105,6 +1105,9 @@ iniciar.bat</pre>
         <p>Open PowerShell in the downloads folder and calculate the file's SHA-256 fingerprint. It must match the one you see above (and the one in <b>SHA256SUMS.txt</b> of the release on GitHub):</p>
 <pre class="code" id="ssCmd"><button class="copy" type="button" data-copiar="ssCmdTxt" aria-label="Copy the PowerShell command">Copy</button><span id="ssCmdTxt">Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-&lt;versión&gt;.exe" -Algorithm SHA256</span></pre>
         <p>If it doesn't match, don't open it and let me know at <a href="https://github.com/aaaleex/control-gestos/issues" style="color:var(--ver)">GitHub</a>.</p>
+        <p>With GitHub's gh tool you can also check that the installer was built on GitHub from the public code of that version:</p>
+<pre class="code"><span>gh attestation verify control-gestos-setup-&lt;version&gt;.exe --repo aaaleex/control-gestos</span></pre>
+        <p><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md" style="color:var(--ver)">Code signing policy</a></p>
       </div>
     </div>
   </div>
@@ -1240,7 +1243,7 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
       <div><h3>Help</h3><a href="#prueba">Try it</a><a href="#privacidad">Privacy</a><a href="#faq">FAQ</a><a href="#instalar">Install</a></div>
       <div><h3>Project</h3><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="/cambios.html">What's new</a><a href="https://github.com/aaaleex/control-gestos/issues/new/choose">Report a bug or suggest</a><a href="#apoyar" data-apoyar>Support</a><a href="/privacidad.html">Legal notice</a></div>
     </div>
-    <div class="foot-row"><span>Made by Àlex</span><nav aria-label="Footer"><a href="#apoyar" data-apoyar>Support the project</a><a href="https://github.com/aaaleex/control-gestos">Repository on GitHub</a><a href="/privacidad.html">Privacy and legal notice</a><a href="#inicio">Back to top</a></nav></div>
+    <div class="foot-row"><span>Made by Àlex</span><nav aria-label="Footer"><a href="#apoyar" data-apoyar>Support the project</a><a href="https://github.com/aaaleex/control-gestos">Repository on GitHub</a><a href="/privacidad.html">Privacy and legal notice</a><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a><a href="#inicio">Back to top</a></nav></div>
   </div>
 </footer>
 
@@ -1665,7 +1668,7 @@ async function start(){
   try{btnLabel().textContent='Loading the model…';
     const v=await import('/vendor/mediapipe/vision_bundle.mjs');
     const files=await v.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
-    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
   }catch(e){stop();say('Couldn\'t load hand recognition here. On the published site it downloads by itself (about 8 MB the first time).');return;}
   const video=$('video');video.srcObject=stream;await video.play();
   $('idle').classList.add('gone');$('hud').style.display='block';$('camStop').style.display='inline-flex';running=true;loop();

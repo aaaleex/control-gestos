@@ -937,7 +937,7 @@ kbd{font:500 .85em var(--mono);color:var(--ver);white-space:nowrap}
       <details class="rise"><summary>Que peut faire un geste ?</summary><p>Plus de 50 actions : contrôler les fenêtres, le volume et la musique, le navigateur, la souris, faire des captures d'écran, ouvrir des programmes ou des sites, taper un texte… Vous pouvez aussi enchaîner plusieurs étapes dans une action personnalisée.</p></details>
       <details class="rise"><summary>Est-ce que ça consomme beaucoup de batterie ou de processeur ?</summary><p>Si vous ne l'activez pas, la caméra ne s'allume même pas et il n'utilise presque pas de processeur. Une fois actif, il tourne à environ 30 images par seconde ; dans les Réglages, vous pouvez changer les fps si votre ordinateur peine.</p></details>
       <details class="rise"><summary>Qu'est-ce que le mode Écran ?</summary><p>Un mode expérimental (Ctrl + Alt + M) où votre main déplace le pointeur. Pincer, c'est cliquer ; le pouce et le majeur font un clic droit ; l'index et le majeur tendus font défiler ; et le poing met en pause.</p></details>
-      <details class="rise"><summary>Windows affiche « Windows a protégé votre PC ». Est-ce sûr ?</summary><p>L'installateur n'a pas encore de signature numérique, c'est pourquoi SmartScreen prévient pour tout nouveau programme non signé. Cliquez sur « Informations complémentaires » puis sur « Exécuter quand même ». Pour vérifier qu'il s'agit bien de l'original, comparez son empreinte SHA-256 avec celle affichée sur ce site.</p></details>
+      <details class="rise"><summary>Windows affiche « Windows a protégé votre PC ». Est-ce sûr ?</summary><p>C'est Windows SmartScreen : il avertit pour les programmes encore peu téléchargés ou sans signature numérique, pas parce qu'il a trouvé quelque chose de dangereux. control-gestos n'est pas encore signé et chaque nouvelle version démarre sans « réputation », donc l'avertissement peut apparaître. Cliquez sur « Informations complémentaires » puis « Exécuter quand même ». Pour vérifier que c'est l'original, comparez son empreinte SHA-256 avec celle affichée sur ce site ou avec SHA256SUMS.txt sur GitHub.</p></details>
       <details class="rise"><summary>La caméra ne s'allume pas ou ne détecte pas ma main</summary><p>Fermez les autres programmes qui utilisent la caméra (visioconférences, par exemple) et vérifiez dans Windows, sous Paramètres → Confidentialité → Caméra, que les applications de bureau peuvent l'utiliser. Si vous avez plusieurs caméras, choisissez la bonne dans les Réglages avec « Chercher des caméras ». Il fonctionne mieux avec une bonne lumière et votre main à environ 40-60 cm.</p></details>
       <details class="rise"><summary>Comment le mettre à jour ou le désinstaller ?</summary><p>Pour mettre à jour, installez la nouvelle version par-dessus : vos réglages et vos gestes sont conservés. Pour le désinstaller, utilisez « Applications installées » de Windows. Vos données se trouvent dans le dossier control-gestos à l'intérieur de %APPDATA%.</p></details>
       </div>
@@ -1092,7 +1092,7 @@ iniciar.bat</pre>
     <div class="ss rise" id="smartscreen">
       <div>
         <h3>Si Windows vous avertit à l'ouverture</h3>
-        <p>L'installateur n'a pas encore de <b>signature numérique</b>. C'est pourquoi Windows SmartScreen ne le reconnaît pas et peut afficher « Windows a protégé votre PC ». C'est normal pour un nouveau programme non signé :</p>
+        <p>C'est Windows SmartScreen. Il avertit pour les programmes encore peu téléchargés ou sans signature numérique, pas parce qu'il a trouvé quelque chose de dangereux. control-gestos n'est pas encore signé et chaque nouvelle version démarre sans « réputation », donc vous pouvez voir « Windows a protégé votre ordinateur » :</p>
         <ol>
           <li>Appuyez sur <b>Informations complémentaires</b>.</li>
           <li>Vérifiez que le fichier est <b>control-gestos-setup-…exe</b>.</li>
@@ -1105,6 +1105,9 @@ iniciar.bat</pre>
         <p>Ouvrez PowerShell dans le dossier des téléchargements et calculez l'empreinte SHA-256 du fichier. Elle doit correspondre à celle que vous voyez ci-dessus (et à celle de <b>SHA256SUMS.txt</b> de la version sur GitHub) :</p>
 <pre class="code" id="ssCmd"><button class="copy" type="button" data-copiar="ssCmdTxt" aria-label="Copier la commande PowerShell">Copier</button><span id="ssCmdTxt">Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-&lt;versión&gt;.exe" -Algorithm SHA256</span></pre>
         <p>Si elle ne correspond pas, ne l'ouvrez pas et prévenez-moi à <a href="https://github.com/aaaleex/control-gestos/issues" style="color:var(--ver)">GitHub</a>.</p>
+        <p>Avec l'outil gh de GitHub, vous pouvez aussi vérifier que l'installateur a été construit sur GitHub à partir du code public de cette version :</p>
+<pre class="code"><span>gh attestation verify control-gestos-setup-&lt;version&gt;.exe --repo aaaleex/control-gestos</span></pre>
+        <p><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md" style="color:var(--ver)">Politique de signature du code (Code signing policy)</a></p>
       </div>
     </div>
   </div>
@@ -1240,7 +1243,7 @@ a.dl-op:hover{background:rgba(7,28,38,.75)}a.dl-op:active{transform:scale(.98)}
       <div><h3>Aide</h3><a href="#prueba">Essayez</a><a href="#privacidad">Confidentialité</a><a href="#faq">Questions fréquentes</a><a href="#instalar">Installer</a></div>
       <div><h3>Projet</h3><a href="https://github.com/aaaleex/control-gestos">GitHub</a><a href="/cambios.html">Nouveautés</a><a href="https://github.com/aaaleex/control-gestos/issues/new/choose">Signaler un bug ou suggérer</a><a href="#apoyar" data-apoyar>Soutenir</a><a href="/privacidad.html">Mentions légales</a></div>
     </div>
-    <div class="foot-row"><span>Fait par Àlex</span><nav aria-label="Pied de page"><a href="#apoyar" data-apoyar>Soutenir le projet</a><a href="https://github.com/aaaleex/control-gestos">Dépôt sur GitHub</a><a href="/privacidad.html">Confidentialité et mentions légales</a><a href="#inicio">Retour en haut</a></nav></div>
+    <div class="foot-row"><span>Fait par Àlex</span><nav aria-label="Pied de page"><a href="#apoyar" data-apoyar>Soutenir le projet</a><a href="https://github.com/aaaleex/control-gestos">Dépôt sur GitHub</a><a href="/privacidad.html">Confidentialité et mentions légales</a><a href="https://github.com/aaaleex/control-gestos/blob/main/CODE_SIGNING_POLICY.md">Politique de signature du code (Code signing policy)</a><a href="#inicio">Retour en haut</a></nav></div>
   </div>
 </footer>
 
@@ -1665,7 +1668,7 @@ async function start(){
   try{btnLabel().textContent='Chargement du modèle…';
     const v=await import('/vendor/mediapipe/vision_bundle.mjs');
     const files=await v.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
-    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+    rec=await v.GestureRecognizer.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
   }catch(e){stop();say('Impossible de charger la reconnaissance des mains ici. Sur le site publié, elle se télécharge toute seule (environ 8 Mo la première fois).');return;}
   const video=$('video');video.srcObject=stream;await video.play();
   $('idle').classList.add('gone');$('hud').style.display='block';$('camStop').style.display='inline-flex';running=true;loop();

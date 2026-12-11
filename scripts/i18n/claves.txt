@@ -37,13 +37,10 @@ Pruébalo
 Privacidad
 FAQ
 GitHub
-ES
-CA
-EN
 Apoyar
 Descargar
 Principal
-Idioma
+Menú
 Controla tu PC
 con la mano.
 Cierra el puño y tus ventanas se esconden. Sube el volumen, cambia de canción o
@@ -341,6 +338,13 @@ Instalador de Windows con un solo clic
 Modo pantalla en varias pantallas
 Esqueleto de la mano con estilos y colores
 Pellizco calibrable a tu mano
+Es Windows SmartScreen: avisa de los programas que aún se han descargado poco o que no llevan firma digital, no porque haya encontrado nada malo. control-gestos todavía no está firmado y cada versión nueva empieza sin «reputación», así que el aviso puede salir. Pulsa «Más información» y «Ejecutar de todas formas». Para comprobar que es el original, compara su huella SHA-256 con la que aparece en esta web o con SHA256SUMS.txt de GitHub.
+Tu opinión
+Cuéntame qué
+tal te va.
+Es una versión beta y la hago yo solo: tu experiencia, buena o mala, me dice qué arreglar primero. Aquí solo se publican opiniones reales y con permiso de quien las escribe.
+Contar mi experiencia
+Opiniones de quien lo ha probado
 Empieza a usarlo
 hoy.
 Necesitas Windows 10 u 11 y una webcam (la del portátil sirve).
@@ -376,9 +380,7 @@ iniciar.bat
 Los pasos completos (incluida la descarga del modelo de gestos) están en el
 README del repositorio
 Si Windows te avisa al abrirlo
-El instalador todavía
-no tiene firma digital
-. Por eso Windows SmartScreen no lo reconoce y puede mostrar «Windows protegió tu PC». Es lo normal en un programa nuevo sin firmar:
+Es Windows SmartScreen. Avisa de los programas que aún se han descargado poco o que no llevan firma digital, no porque haya encontrado nada malo. control-gestos todavía no está firmado y cada versión nueva empieza sin «reputación», así que puede salir «Windows protegió tu PC»:
 Más información
 Comprueba que el archivo es
 control-gestos-setup-…exe
@@ -390,6 +392,9 @@ SHA256SUMS.txt
 de la versión en GitHub):
 Get-FileHash "$env:USERPROFILE\Downloads\control-gestos-setup-<versión>.exe" -Algorithm SHA256
 Si no coincide, no lo abras y avísame en
+Con la herramienta gh de GitHub también puedes comprobar que el instalador se construyó en GitHub a partir del código público de esa versión:
+gh attestation verify control-gestos-setup-<versión>.exe --repo aaaleex/control-gestos
+Política de firma de código (Code signing policy)
 Copiar la huella SHA-256
 Copiar el comando de PowerShell
 Ayuda a que control-gestos
