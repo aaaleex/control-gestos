@@ -76,10 +76,11 @@ class Escala(QWidget):
         abajo = r.center().y() + marca + 3
         alto = self.height() - abajo
         izquierda, centro_texto, derecha = self.etiquetas
-        p.drawText(QRectF(0, abajo, r.left() + r.width() * desde, alto), Qt.AlignLeft | Qt.AlignTop, izquierda)
+        # Los extremos se alinean con los bordes (aunque su zona sea estrecha, no se cortan)
+        todo = QRectF(0, abajo, self.width(), alto)
+        p.drawText(todo, Qt.AlignLeft | Qt.AlignTop, izquierda)
+        p.drawText(todo, Qt.AlignRight | Qt.AlignTop, derecha)
         p.drawText(QRectF(bueno.left(), abajo, bueno.width(), alto), Qt.AlignHCenter | Qt.AlignTop, centro_texto)
-        p.drawText(QRectF(bueno.right(), abajo, self.width() - bueno.right(), alto), Qt.AlignRight | Qt.AlignTop,
-                   derecha)
 
 
 class Medidor(QWidget):

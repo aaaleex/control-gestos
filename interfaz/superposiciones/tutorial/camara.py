@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.fila_estado import FilaEstado
 from interfaz.idioma import tr
-from interfaz.tema import tokens
 from sistema import camara_windows
 
 from interfaz.superposiciones.tutorial.base import Paso, texto
@@ -61,19 +60,15 @@ class PasoCamara(Paso):
         self.causa = texto("", "secundario")
         self.causa.hide()
         columna.addWidget(self.causa)
-        botones = QHBoxLayout()
-        botones.setSpacing(tokens.ESPACIO["s"])
         self.boton_privacidad = Boton(tr("Abrir ajustes de privacidad de la cámara"), "shield-check")
         self.boton_privacidad.clicked.connect(lambda: camara_windows.abrir(camara_windows.AJUSTES_PRIVACIDAD))
         self.boton_reintentar = Boton(tr("Reintentar"), "refresh-cw")
         self.boton_reintentar.clicked.connect(self._reintentar)
         self.boton_otra = Boton(tr("Probar otra cámara"), "camera")
         self.boton_otra.clicked.connect(self._otra_camara)
-        columna.addWidget(self.boton_privacidad)
-        botones.addWidget(self.boton_reintentar)
-        botones.addWidget(self.boton_otra)
-        botones.addStretch(1)
-        columna.addLayout(botones)
+        # Uno debajo de otro: en catalán o con letra grande no caben en una fila
+        for boton in (self.boton_privacidad, self.boton_reintentar, self.boton_otra):
+            columna.addWidget(boton)
         self.fila_elegir = QHBoxLayout()
         self.etiqueta_elegir = QLabel(tr("Cámara"), objectName="nombre_fila")
         self.elegir = QComboBox()
@@ -138,6 +133,11 @@ class PasoCamara(Paso):
     def _al_diagnosticar(self, causa, programas, camaras):
         if self.funciona:
             return
+        self.mostrar_fallo(causa, programas, camaras)
+
+    def mostrar_fallo(self, causa, programas=(), camaras=None):
+        self.funciona = False
+        self.estado.poner(tr("La cámara no funciona"), "error")
         if camaras is not None:
             self._al_contar(camaras)
         texto_causa = tr(CAUSAS[causa], programas=", ".join(programas) or tr("Otra aplicación"))
