@@ -1,76 +1,86 @@
-"""Tutorial de primera vez, en 5 pasos (mientras está abierto no se ejecuta ninguna acción):
+"""El armazón del tutorial: cabecera con «Saltar», indicador de pasos, los pasos (uno por archivo
+en este paquete) y el pie con «Atrás» y el botón principal.
 
-  1. Bienvenida (qué hace y privacidad).
-  2. Cámara: encenderla y comprobar que llega imagen.
-  3. Luz y distancia: en directo, ¿hay luz suficiente?, ¿la mano está a buena distancia?
-  4. Primer gesto: hacer un pulgar arriba hasta que se reconozca.
-  5. Elegir un perfil para empezar (o dejarlo como está).
-
-Se puede saltar en cualquier momento y volver a ver desde la paleta de comandos o Ayuda.
+- Mientras está abierto no se ejecuta ninguna acción (nucleo/aplicacion.py lo comprueba).
+- La cámara se pide al llegar a «Cámara» y se suelta al pasar a «Dónde vive» o al cerrar. Lo que
+  llega de ella solo se le pasa al paso que está a la vista.
+- El progreso se guarda en cada paso: si se sale a medias, la próxima vez se puede seguir.
+- Sin cámara se saltan los pasos que la necesitan; el tutorial se puede terminar igual.
+- Teclado: Tab entre controles, Intro para seguir, Alt+← para volver y Esc para saltar.
 """
 import time
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel
 
 from interfaz.componentes.controles import Boton
 from interfaz.componentes.pasos import IndicadorPasos
 from interfaz.componentes.pila_animada import PilaAnimada
 from interfaz.componentes.superposicion import Superposicion
-from interfaz.componentes.vista_camara import VistaCamara
-from interfaz.tema.estado import TEMA
-from interfaz.tema.iconos import pixmap
-from servicios.presets import PRESETS
+from interfaz.componentes.vista_guia import VistaGuia
 from interfaz.idioma import tr
+from interfaz.tema import tokens
+from servicios import tutorial as logica
+from servicios.presets import PRESETS
 
-PASOS = ["Hola", "Cámara", "Luz y distancia", "Primer gesto", "Perfil"]
-GESTO_PRUEBA = "Thumb_Up"
-SEGUNDOS_PRUEBA = 0.6
+from interfaz.superposiciones.tutorial.bandeja import PasoBandeja
+from interfaz.superposiciones.tutorial.bienvenida import PasoBienvenida
+from interfaz.superposiciones.tutorial.camara import PasoCamara
+from interfaz.superposiciones.tutorial.final import PasoFinal
+from interfaz.superposiciones.tutorial.gestos import PasoGestos
+from interfaz.superposiciones.tutorial.luz import PasoLuz
+from interfaz.superposiciones.tutorial.perfil import PasoPerfil
+from interfaz.superposiciones.tutorial.prueba import PasoPrueba
 
-
-def texto(contenido, nombre="secundario"):
-    etiqueta = QLabel(contenido, objectName=nombre)
-    etiqueta.setWordWrap(True)
-    return etiqueta
-
-
-def comprobacion(nombre):
-    """Fila "✔/… texto" que se va actualizando."""
-    etiqueta = QLabel(f"…  {nombre}", objectName="nombre_fila")
-    etiqueta.setWordWrap(True)
-    return etiqueta
+CLASES = [PasoBienvenida, PasoCamara, PasoLuz, PasoPerfil, PasoGestos, PasoPrueba, PasoBandeja, PasoFinal]
+SOLO_LECCIONES = ("perfil", "gestos", "prueba", "final")
 
 
 class Tutorial(Superposicion):
     pedir_camara = Signal(bool)
+    cambiar_camara = Signal(int)     # índice de la cámara que probar
     preset_elegido = Signal(str)
+    progreso_cambiado = Signal()     # guardar la configuración
+    empezar_a_usar = Signal()        # terminar dejando el reconocimiento encendido
+    ir_a = Signal(str)               # terminar y abrir esa pantalla
     terminado = Signal()
 
     def __init__(self, ventana):
-        super().__init__(ventana, ancho=900, alto=640, cerrable=False)
+        super().__init__(ventana, ancho=tokens.TUTORIAL["ancho"], alto=tokens.TUTORIAL["alto"], cerrable=False)
+        self.config = ventana.config
+        self.perfil = "ninguno"
+        self.aprendidos = []
+        self.sin_camara = False
+        self.camara_funciona = False
+        self.camara_probada = False      # ha llegado imagen alguna vez (aunque ahora esté apagada)
         self.encendio_camara = False
-        self.ultimo_brillo = 0.0
-        self.prueba_desde = None
-        self.prueba_hecha = False
+        self.perfil_aplicado = False
+        self.solo_lecciones = False
+        self.paso = 0
+        self._turno = 0          # cambia en cada paso: cancela los avances solos pendientes
+        self._sonido = None
         cabecera = QHBoxLayout()
         cabecera.addWidget(QLabel(tr("Bienvenido a control-gestos"), objectName="titulo_seccion"), stretch=1)
-        saltar = Boton(tr("Saltar el tutorial"), None, "boton_plano")
-        saltar.clicked.connect(self._terminar)
-        cabecera.addWidget(saltar)
+        self.boton_saltar = Boton(tr("Saltar el tutorial"), None, "boton_plano")
+        self.boton_saltar.setToolTip(tr("Puedes volver a verlo en Ajustes → Ayuda (Esc)"))
+        self.boton_saltar.clicked.connect(self._saltar)
+        cabecera.addWidget(self.boton_saltar)
         self.capa.addLayout(cabecera)
-        self.indicador = IndicadorPasos([tr(p) for p in PASOS])
+        self.indicador = IndicadorPasos([tr(nombre) for _, nombre in logica.PASOS])
         self.capa.addWidget(self.indicador)
         self.pila = PilaAnimada()
         self.capa.addWidget(self.pila, stretch=1)
-        self.camara = VistaCamara(tr("La cámara se enciende en el paso 2"), minimo=(320, 240), radio=20)
-        self.pila.addWidget(self._paso_hola())
-        self.pila.addWidget(self._paso_camara())
-        self.pila.addWidget(self._paso_luz())
-        self.pila.addWidget(self._paso_gesto())
-        self.pila.addWidget(self._paso_perfil())
+        self.camara = VistaGuia(tr("Sin imagen de la cámara"), minimo=(300, 220),
+                                radio=tokens.RADIO["panel"])
+        self.pasos = [clase(self) for clase in CLASES]
+        for paso in self.pasos:
+            self.pila.addWidget(paso)
+        self.por_clave = {paso.clave: paso for paso in self.pasos}
+        self.por_clave["bienvenida"].continuar.connect(self._reanudar)
         pie = QHBoxLayout()
         self.atras = Boton(tr("Atrás"), "arrow-left")
-        self.atras.clicked.connect(lambda: self._ir(self.paso - 1))
+        self.atras.setToolTip("Alt+←")
+        self.atras.clicked.connect(self._atras)
         self.siguiente = Boton(tr("Empezar"), "chevron-right", "boton_principal")
         self.siguiente.poner_icono_a_la_derecha()
         self.siguiente.clicked.connect(self._al_siguiente)
@@ -78,213 +88,290 @@ class Tutorial(Superposicion):
         pie.addStretch(1)
         pie.addWidget(self.siguiente)
         self.capa.addLayout(pie)
-        self.paso = 0
 
-    # ---------- Pasos ----------
+    # ---------- Abrir ----------
 
-    def _columna(self):
-        w = QWidget()
-        capa = QVBoxLayout(w)
-        capa.setContentsMargins(4, 8, 4, 8)
-        capa.setSpacing(10)
-        return w, capa
+    def abrir(self, solo_lecciones=False):
+        self.solo_lecciones = solo_lecciones
+        super().abrir()
 
-    def _con_camara(self, textos):
-        """Paso con la cámara a la izquierda y los textos a la derecha."""
-        w = QWidget()
-        capa = QHBoxLayout(w)
-        capa.setContentsMargins(0, 8, 0, 8)
-        capa.setSpacing(18)
-        w.ranura = QVBoxLayout()   # la misma vista de cámara se mueve aquí al entrar en el paso
-        capa.addLayout(w.ranura, stretch=3)
-        derecha = QVBoxLayout()
-        derecha.setSpacing(10)
-        for t in textos:
-            derecha.addWidget(t)
-        derecha.addStretch(1)
-        capa.addLayout(derecha, stretch=1)
-        return w
+    def practicar(self):
+        """«Practicar gestos»: directo a la lección, con el perfil que hay ahora."""
+        self.abrir(solo_lecciones=True)
 
-    def _paso_hola(self):
-        w, capa = self._columna()
-        icono = QLabel(alignment=Qt.AlignCenter)
-        icono.setPixmap(pixmap("hand", TEMA.acento, 72, grosor=1.6))
-        capa.addStretch(1)
-        capa.addWidget(icono)
-        capa.addWidget(texto(tr("Controla tu PC con gestos de la mano"), "titulo_seccion"), alignment=Qt.AlignHCenter)
-        capa.addWidget(texto(tr("En un minuto lo dejamos listo: comprobamos la cámara, la luz y la distancia, "
-                             "pruebas tu primer gesto y eliges con qué empezar.")), alignment=Qt.AlignHCenter)
-        capa.addWidget(texto(tr("🔒  Todo se procesa en tu PC. Nunca se guarda ni se envía ninguna imagen de la cámara."),
-                             "tenue"), alignment=Qt.AlignHCenter)
-        capa.addStretch(2)
-        return w
+    def al_abrir(self):
+        interfaz = self.config["interfaz"]
+        guardado = logica.progreso(interfaz)
+        self.sin_camara = False
+        self.camara_probada = False
+        self.perfil_aplicado = False
+        if self.solo_lecciones:
+            self.perfil = logica.perfil_actual(self.config)
+            self.perfil_aplicado = True
+            self.aprendidos = []
+            self.por_clave["gestos"].reiniciar()
+            self._ir(self._indice("gestos"))
+            return
+        self.perfil = guardado["perfil"] or logica.perfil_actual(self.config)
+        self.aprendidos = list(guardado["aprendidos"])
+        self.por_clave["gestos"].reiniciar()
+        self._ir(0)
 
-    def _paso_camara(self):
-        self.estado_camara = comprobacion(tr("Encendiendo la cámara…"))
-        return self._con_camara([
-            texto(tr("La cámara"), "titulo_seccion"),
-            texto(tr("control-gestos solo usa la cámara mientras el reconocimiento está activo (la luz de la "
-                  "cámara te lo indica). Si Windows pregunta, permite el acceso a la cámara.")),
-            self.estado_camara,
-            texto(tr("¿No funciona? Cierra otras aplicaciones que la estén usando (Teams, Zoom…) o elige "
-                  "otra cámara en Ajustes."), "tenue")])
+    def _indice(self, clave):
+        return logica.CLAVES.index(clave)
 
-    def _paso_luz(self):
-        self.estado_mano = comprobacion(tr("Pon la mano delante de la cámara"))
-        self.estado_luz = comprobacion(tr("Luz"))
-        self.estado_distancia = comprobacion(tr("Distancia"))
-        return self._con_camara([
-            texto(tr("Luz y distancia"), "titulo_seccion"),
-            texto(tr("Pon la mano abierta delante de la cámara, a la altura del pecho.")),
-            self.estado_mano, self.estado_luz, self.estado_distancia,
-            texto(tr("Consejo: con la luz detrás (una ventana a tu espalda) se reconoce peor."), "tenue")])
+    # ---------- Qué pasos se ven ----------
 
-    def _paso_gesto(self):
-        self.estado_gesto = comprobacion(tr("Haz un pulgar arriba 👍 y mantenlo un momento"))
-        return self._con_camara([
-            texto(tr("Tu primer gesto"), "titulo_seccion"),
-            texto(tr("Levanta el pulgar con el puño cerrado, mirando a la cámara. Ahora no se ejecuta ninguna "
-                  "acción: es solo para probar.")),
-            self.estado_gesto])
+    def _saltados(self):
+        claves = set()
+        if self.solo_lecciones:
+            claves |= set(logica.CLAVES) - set(SOLO_LECCIONES)
+        if self.sin_camara:
+            claves |= logica.CON_CAMARA
+        return claves
 
-    def _paso_perfil(self):
-        w, capa = self._columna()
-        capa.addWidget(texto(tr("¿Con qué empiezas?"), "titulo_seccion"))
-        capa.addWidget(texto(tr("Activa un grupo de gestos listo para usar. Luego puedes cambiarlos todos en «Gestos».")))
-        rejilla = QGridLayout()
-        rejilla.setSpacing(10)
-        self.botones_perfil = {}
-        for i, (clave, preset) in enumerate(list(PRESETS.items()) + [("ninguno", {
-                "nombre": "Dejarlo como está", "icono": "check", "descripcion": "No cambia tus gestos."})]):
-            boton = Boton(tr(preset["nombre"]), preset["icono"])
-            boton.setCheckable(True)
-            boton.setAutoExclusive(True)
-            boton.setMinimumHeight(48)
-            boton.clicked.connect(lambda _=False, c=clave: self._elegir_perfil(c))
-            rejilla.addWidget(boton, i, 0)
-            rejilla.addWidget(texto(tr(preset["descripcion"])), i, 1)
-            self.botones_perfil[clave] = boton
-        rejilla.setColumnStretch(1, 1)
-        capa.addLayout(rejilla)
-        capa.addStretch(1)
-        self.perfil = "ninguno"
-        self.botones_perfil["ninguno"].setChecked(True)
-        return w
-
-    def _elegir_perfil(self, clave):
-        self.perfil = clave
+    def _vecino(self, desde, sentido):
+        saltados = self._saltados()
+        i = desde + sentido
+        while 0 <= i < len(self.pasos) and self.pasos[i].clave in saltados:
+            i += sentido
+        return i if 0 <= i < len(self.pasos) else None
 
     # ---------- Navegación ----------
 
-    def al_abrir(self):
-        self._ir(0)
-
-    def _ir(self, paso):
-        paso = max(0, min(paso, len(PASOS) - 1))
-        self.paso = paso
-        pagina = self.pila.widget(paso)
-        if paso in (1, 2, 3):
-            # La misma vista de cámara pasa de un paso a otro
-            pagina.ranura.addWidget(self.camara)
+    def _ir(self, indice):
+        indice = max(0, min(indice, len(self.pasos) - 1))
+        anterior = self.pila.currentWidget()
+        if anterior is not None and anterior is not self.pasos[indice] and self.isVisible():
+            anterior.al_salir()
+        self._turno += 1
+        self.paso = indice
+        paso = self.pasos[indice]
+        if paso.usa_camara:
+            paso.ranura.addWidget(self.camara)
             self.camara.show()
-            if not self.encendio_camara:
-                self.encendio_camara = True
-                self.pedir_camara.emit(True)
-        self.pila.mostrar(pagina)
-        self.indicador.poner(paso)
-        self.atras.setVisible(paso > 0)
-        self.siguiente.setText(tr({0: "Empezar", len(PASOS) - 1: "Terminar"}.get(paso, "Siguiente")))
-        self.siguiente.poner_icono("check" if paso == len(PASOS) - 1 else "chevron-right")
-        if paso == 3:
-            self.prueba_desde, self.prueba_hecha = None, False
+        self._camara_para(paso.clave)
+        self.pila.mostrar(paso)
+        saltados = [i for i, p in enumerate(self.pasos) if p.clave in self._saltados()]
+        self.indicador.poner(indice, saltados)
+        paso.al_entrar()
+        self.actualizar_pie()
+        self._guardar()
+        objetivo = paso.foco() or self.siguiente
+        QTimer.singleShot(0, lambda: objetivo.setFocus(Qt.TabFocusReason) if objetivo.isVisible() else None)
 
-    def _al_siguiente(self):
-        if self.paso == len(PASOS) - 1:
-            if self.perfil != "ninguno":
-                self.preset_elegido.emit(self.perfil)
-            self._terminar()
-        else:
-            self._ir(self.paso + 1)
+    def _camara_para(self, clave):
+        """La cámara va encendida desde «Cámara» hasta «Pruébalo» (también en «Para qué», que va
+        en medio: así no se apaga y enciende otra vez)."""
+        orden = logica.CLAVES
+        necesita = (not self.sin_camara and orden.index("camara") <= orden.index(clave) <= orden.index("prueba"))
+        if necesita and not self.encendio_camara:
+            self.encendio_camara = True
+            self.pedir_camara.emit(True)
+        elif not necesita and self.encendio_camara:
+            self._soltar_camara()
 
-    def _terminar(self):
+    def _soltar_camara(self):
         if self.encendio_camara:
-            self.pedir_camara.emit(False)
             self.encendio_camara = False
-        self.cerrar()
-        self.terminado.emit()
-
-    # ---------- Lo que llega de la cámara ----------
-
-    def al_fotograma(self, imagen):
-        if not self.isVisible():
-            return
-        self.camara.mostrar(imagen)
-        ahora = time.monotonic()
-        if ahora - self.ultimo_brillo > 0.5:   # medir la luz dos veces por segundo (barato: imagen pequeña)
-            self.ultimo_brillo = ahora
-            pequena = imagen.scaled(32, 24).convertToFormat(imagen.Format.Format_Grayscale8)
-            datos = bytes(pequena.constBits())[:32 * 24]
-            brillo = sum(datos) / max(1, len(datos))
-            if brillo < 60:
-                self._marcar(self.estado_luz, False, tr("Hay poca luz: enciende una lámpara o acércate a la ventana"))
-            elif brillo > 215:
-                self._marcar(self.estado_luz, False, tr("Hay demasiada luz de frente o detrás"))
-            else:
-                self._marcar(self.estado_luz, True, tr("Luz suficiente"))
-        if self.paso == 1:
-            self._marcar(self.estado_camara, True, tr("La cámara funciona"))
-
-    def al_cambiar_camara(self, encendida):
-        if not encendida and self.isVisible():
+            self.camara_funciona = False
+            self.pedir_camara.emit(False)
             self.camara.apagar()
 
-    def al_error(self, mensaje):
-        if self.isVisible() and self.paso == 1:
-            self._marcar(self.estado_camara, False, mensaje)
+    def actualizar_pie(self):
+        paso = self.pasos[self.paso]
+        propio = paso.texto_siguiente()
+        if propio is None:
+            propio = (tr("Empezar"), "chevron-right") if paso.clave == "bienvenida" else (tr("Siguiente"),
+                                                                                          "chevron-right")
+        texto, icono = propio
+        self.siguiente.setText(texto)
+        self.siguiente.poner_icono(icono)
+        self.atras.setVisible(self._vecino(self.paso, -1) is not None)
 
-    def poner_esqueletos(self, esqueletos):
-        if self.isVisible():
-            self.camara.poner_esqueletos(esqueletos)
+    def _al_siguiente(self):
+        paso = self.pasos[self.paso]
+        if paso.clave == "bienvenida" and paso.paso_guardado:
+            self._empezar_de_nuevo()
+        if not paso.al_siguiente():
+            return
+        siguiente = self._vecino(self.paso, 1)
+        if siguiente is not None:
+            self._ir(siguiente)
+
+    def _atras(self):
+        anterior = self._vecino(self.paso, -1)
+        if anterior is not None:
+            self._ir(anterior)
+
+    def avanzar_solo(self, clave):
+        """Un paso cumplido: se sigue solo tras un momento (si el usuario no se ha movido ya)."""
+        turno = self._turno
+
+        def seguir():
+            if self.isVisible() and self._turno == turno and self.pasos[self.paso].clave == clave:
+                self._al_siguiente()
+        QTimer.singleShot(tokens.ESPERA["avance"], seguir)
+
+    def _reanudar(self, clave):
+        if clave in logica.CLAVES:
+            self._ir(self._indice(clave))
+
+    def _empezar_de_nuevo(self):
+        logica.borrar_progreso(self.config["interfaz"])
+        self.aprendidos = []
+        self.perfil = logica.perfil_actual(self.config)
+        self.por_clave["gestos"].reiniciar()
+
+    # ---------- Lo que piden los pasos ----------
+
+    def perfil_cambiado(self):
+        self.por_clave["gestos"].reiniciar()
+        self._guardar()
+
+    def aprendido(self, gesto_id):
+        if gesto_id not in self.aprendidos:
+            self.aprendidos.append(gesto_id)
+            self._guardar()
+
+    def activar_perfil(self):
+        if self.perfil in PRESETS and not self.perfil_aplicado:
+            self.perfil_aplicado = True
+            self.preset_elegido.emit(self.perfil)
+
+    def reintentar_camara(self):
+        self.encendio_camara = True
+        self.pedir_camara.emit(True)
+
+    def sonar(self):
+        """El «tic» del proyecto al conseguir un gesto, solo si el sonido está activado."""
+        puntero = self.config.get("modo_pantalla", {}).get("puntero", {})
+        if not puntero.get("sonido"):
+            return
+        if self._sonido is None:
+            from interfaz.sonido import crear_tic
+            self._sonido = crear_tic(self) or False
+        if self._sonido:
+            self._sonido.play()
+
+    def _guardar(self):
+        if self.solo_lecciones:
+            return
+        clave = self.pasos[self.paso].clave
+        logica.guardar_progreso(self.config["interfaz"], clave, self.perfil, self.aprendidos)
+        self.progreso_cambiado.emit()
+
+    # ---------- Terminar ----------
+
+    def _saltar(self):
+        """Saltar sin culpa: se guarda dónde iba para poder seguir otro día."""
+        self.terminar(saltado=True)
+
+    def terminar(self, empezar=False, destino=None, saltado=False):
+        interfaz = self.config["interfaz"]
+        if not saltado:
+            if not self.solo_lecciones:
+                self.activar_perfil()
+            logica.borrar_progreso(interfaz)
+        if not self.solo_lecciones:
+            logica.mostrar_primeros_pasos(interfaz)
+        if empezar:
+            self.empezar_a_usar.emit()   # antes de soltar la cámara: así no se apaga
+        self._soltar_camara()
+        self.cerrar()
+        self.progreso_cambiado.emit()
+        self.terminado.emit()
+        if destino:
+            self.ir_a.emit(destino)
+
+    def al_cerrar(self):
+        self._turno += 1
+        actual = self.pila.currentWidget()
+        if actual is not None:
+            actual.al_salir()
+
+    # ---------- Teclado ----------
+
+    def keyPressEvent(self, e):
+        tecla, mods = e.key(), e.modifiers()
+        if tecla == Qt.Key_Escape:
+            self._saltar()
+        elif tecla == Qt.Key_Left and mods & Qt.AltModifier:
+            self._atras()
+        elif tecla == Qt.Key_Right and mods & Qt.AltModifier:
+            self._al_siguiente()
+        elif tecla in (Qt.Key_Return, Qt.Key_Enter):
+            enfocado = self.focusWidget()
+            if isinstance(enfocado, QAbstractButton) and enfocado is not self.siguiente:
+                enfocado.click()   # Intro sobre un botón lo pulsa (Qt solo lo hace en diálogos)
+            else:
+                self._al_siguiente()
+        else:
+            super().keyPressEvent(e)
+
+    # ---------- Lo que llega de la cámara (solo al paso a la vista) ----------
+
+    def _actual_con_camara(self):
+        if not self.isVisible():
+            return None
+        paso = self.pasos[self.paso]
+        return paso if paso.usa_camara else None
+
+    def al_fotograma(self, imagen):
+        if not self.isVisible() or not self.encendio_camara:
+            return
+        self.camara.mostrar(imagen)
+        self.camara_funciona = self.camara_probada = True
+        paso = self._actual_con_camara()
+        if paso is not None:
+            paso.al_fotograma()
 
     def al_mano(self, datos):
+        paso = self._actual_con_camara()
+        if paso is not None:
+            paso.al_mano(datos, time.monotonic())
+
+    def al_calidad(self, calidad):
+        paso = self._actual_con_camara()
+        if paso is not None:
+            paso.al_calidad(calidad)
+
+    def poner_esqueletos(self, esqueletos):
+        if self.isVisible() and self.encendio_camara:
+            self.camara.poner_esqueletos(esqueletos)
+
+    def al_cambiar_camara(self, encendida):
         if not self.isVisible():
             return
-        if self.paso != 2:
-            return
-        if not datos:
-            self._marcar(self.estado_mano, False, tr("No se ve la mano: ponla delante de la cámara"))
-            self.estado_distancia.setText(tr("…  Distancia"))
-            return
-        self._marcar(self.estado_mano, True, tr("Mano {mano} detectada", mano=tr(datos["lectura"]["mano"])))
-        ys = [y for _, y, *_ in datos["lectura"]["puntos"]]
-        alto = max(ys) - min(ys)
-        if alto < 0.22:
-            self._marcar(self.estado_distancia, False, tr("Acércate un poco más a la cámara"))
-        elif alto > 0.75:
-            self._marcar(self.estado_distancia, False, tr("Aléjate un poco: la mano casi no cabe"))
-        else:
-            self._marcar(self.estado_distancia, True, tr("Buena distancia"))
+        if not encendida:
+            self.camara_funciona = False
+            self.camara.apagar()
+        for paso in self.pasos:
+            paso.al_cambiar_camara(encendida)
 
-    def al_deteccion(self, datos):
-        if not self.isVisible() or self.paso != 3 or self.prueba_hecha:
+    def al_error(self, mensaje):
+        if not self.isVisible() or not self.encendio_camara:
             return
-        ahora = time.monotonic()
-        if datos["etiqueta"] == GESTO_PRUEBA and datos["confianza"] >= 0.5:
-            self.prueba_desde = self.prueba_desde or ahora
-            progreso = min(1.0, (ahora - self.prueba_desde) / SEGUNDOS_PRUEBA)
-            self.camara.poner_gesto(tr("Pulgar arriba"), "thumbs-up", progreso)
-            if progreso >= 1:
-                self.prueba_hecha = True
-                self._marcar(self.estado_gesto, True, tr("¡Reconocido! Así de fácil. Pulsa «Siguiente»."))
-                self.camara.poner_gesto(tr("¡Reconocido!"), "circle-check", 1.0)
-        else:
-            self.prueba_desde = None
-            self.camara.poner_gesto(None)
+        self.camara_funciona = False
+        if self.pasos[self.paso].clave != "camara" and self.pasos[self.paso].usa_camara:
+            self._ir(self._indice("camara"))
+        self.por_clave["camara"].al_error(mensaje)
 
-    def _marcar(self, etiqueta, bien, texto_nuevo):
-        color = TEMA.c["exito"] if bien else TEMA.c["aviso"]
-        nuevo = f"{'✔' if bien else '•'}  {texto_nuevo}"
-        if etiqueta.text() != nuevo:
-            etiqueta.setText(nuevo)
-            etiqueta.setStyleSheet(f"color: {color};")
+    # ---------- Capturas (herramientas/capturas.py --tutorial) ----------
 
+    @property
+    def ESTADOS_CAPTURA(self):
+        def pista(t):
+            leccion = t.por_clave["gestos"].curso.leccion
+            if leccion is not None:
+                leccion.inicio -= logica.SALTAR_TRAS + 1
+        def fallo(t):
+            t._soltar_camara()   # sin imagen: así se ve el aviso como cuando falla de verdad
+            t.por_clave["camara"].mostrar_fallo("en_uso", ["Zoom"], 2)
+        return [
+            (0, "", None), (1, "", None),
+            (1, "error", fallo),
+            (2, "", None), (3, "", None), (4, "", None), (4, "pista", pista), (5, "", None),
+            (5, "accion", lambda t: t.por_clave["prueba"].escenario.hacer({"tipo": "subir_volumen"})),
+            (6, "", None), (7, "", None),
+        ]

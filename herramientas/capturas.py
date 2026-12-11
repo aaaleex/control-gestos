@@ -100,6 +100,7 @@ def main():
         a.hilo.mano.emit({"lectura": {"puntos": puntos, "mano": "derecha", "aspecto": 4 / 3}, "poses": {}})
         a.hilo.esqueletos.emit([{"mano": "derecha", "puntos": [(x, y, 0.0) for x, y in puntos],
                                  "opacidad": 1.0, "confianza": 0.95, "retenida": False}])
+        a.hilo.calidad_imagen.emit({"brillo": 120, "avisos": []})
         a.hilo.deteccion.emit({"etiqueta": "Thumb_Up", "confianza": 0.92, "mano": "derecha", "dedos": 1, "fps": 30,
                                "progreso": ("pulgar_arriba", 0.62)})
     camara = QTimer(interval=33)

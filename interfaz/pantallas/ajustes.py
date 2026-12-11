@@ -63,6 +63,7 @@ class PantallaAjustes(QWidget):
     pedir_reinicio = Signal()
     restaurar_copia = Signal(str)      # nombre de la copia
     pedir_tutorial = Signal()
+    pedir_practicar = Signal()         # el tutorial, solo las lecciones de gestos
 
     def __init__(self, config, camara_activa, copias=None):
         super().__init__()
@@ -304,7 +305,14 @@ class PantallaAjustes(QWidget):
         marco, f = seccion(tr("Ayuda"))
         tutorial = Boton(tr("Ver el tutorial"), "circle-help")
         tutorial.clicked.connect(self.pedir_tutorial)
-        f.addRow(tutorial)
+        practicar = Boton(tr("Practicar gestos"), "hand")
+        practicar.clicked.connect(self.pedir_practicar)
+        botones_ayuda = QHBoxLayout()
+        botones_ayuda.setSpacing(tokens.ESPACIO["s"])
+        botones_ayuda.addWidget(tutorial)
+        botones_ayuda.addWidget(practicar)
+        botones_ayuda.addStretch(1)
+        f.addRow(botones_ayuda)
         f.addRow(QLabel(tr("Pulsa Ctrl+K en cualquier momento para buscar una pantalla, un gesto o un ajuste."),
                         objectName="secundario", wordWrap=True))
         capa.addWidget(marco)

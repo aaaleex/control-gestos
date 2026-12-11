@@ -13,6 +13,7 @@ from sistema.atajos import legible
 from interfaz.componentes.animaciones import escalonar
 from interfaz.componentes.controles import Boton, Interruptor
 from interfaz.componentes.historial import ListaHistorial
+from interfaz.componentes.primeros_pasos import TarjetaPrimerosPasos
 from interfaz.componentes.panel import Panel, TituloTarjeta, panel_con_capa
 from interfaz.componentes.vista_camara import VistaCamara
 from interfaz.tema import tokens
@@ -86,6 +87,8 @@ class PantallaInicio(QWidget):
     pedir_alternar = Signal()  # el usuario pulsa el interruptor
     pedir_gestos = Signal()    # ir a la pantalla Gestos
     pedir_deshacer = Signal()  # deshacer la última acción
+    pedir_pantalla = Signal(str)          # «Primeros pasos»: ir a esa pantalla
+    primeros_pasos_cerrados = Signal()
     fps_cambiado = Signal(float)   # fps de la cámara, al ritmo de los textos (barra de título)
 
     def __init__(self, config):
@@ -153,6 +156,11 @@ class PantallaInicio(QWidget):
         columna = QVBoxLayout()
         columna.setSpacing(tokens.ESPACIO["m"])
         cuerpo.addLayout(columna)
+
+        # «Primeros pasos» tras el tutorial (se oculta sola al completarla o al cerrarla)
+        self.primeros = TarjetaPrimerosPasos(config, self.pedir_pantalla.emit, self.primeros_pasos_cerrados.emit)
+        self.primeros.panel.setFixedWidth(ANCHO_COLUMNA)
+        columna.addWidget(self.primeros.panel)
 
         # El reconocimiento es la tarjeta protagonista: su interruptor es el único control
         self.panel_estado, c = panel_con_capa(titulo=tr("Reconocimiento"))

@@ -34,6 +34,7 @@ from interfaz.ventana import VentanaPrincipal
 from motor.camara_hilo import HiloCamara
 from interfaz import idioma
 from servicios import presets
+from servicios import tutorial as tutorial_logica
 from servicios.copias import Copias
 from servicios.deshacer import Deshacer
 from servicios.estadisticas import Estadisticas
@@ -164,7 +165,7 @@ class Aplicacion(QObject):
         h.fotograma.connect(tutorial.al_fotograma)
         h.mano.connect(tutorial.al_mano)
         h.esqueletos.connect(tutorial.poner_esqueletos)
-        h.deteccion.connect(tutorial.al_deteccion)
+        h.calidad_imagen.connect(tutorial.al_calidad)
         h.camara_encendida.connect(tutorial.al_cambiar_camara)
         h.error.connect(tutorial.al_error)
         # Modo pantalla
@@ -195,6 +196,14 @@ class Aplicacion(QObject):
         v.tutorial.pedir_camara.connect(lambda encender: self.camara_para("tutorial", encender))
         v.tutorial.preset_elegido.connect(self.aplicar_preset)
         v.tutorial.terminado.connect(self._tutorial_terminado)
+        v.tutorial.cambiar_camara.connect(self._tutorial_cambiar_camara)
+        v.tutorial.progreso_cambiado.connect(guardar)
+        v.tutorial.empezar_a_usar.connect(self._empezar_a_usar)
+        v.tutorial.ir_a.connect(v.ir_a)
+        v.ajustes.pedir_practicar.connect(v.tutorial.practicar)
+        self.inicio.pedir_pantalla.connect(self._primeros_pasos_ir)
+        self.inicio.primeros_pasos_cerrados.connect(self._cerrar_primeros_pasos)
+        v.pagina_cambiada.connect(lambda clave: clave == "estadisticas" and self.primer_paso("estadisticas"))
         v.paleta.elegido.connect(self.ir_a_destino)
         if v.estadisticas is not None:
             v.estadisticas.borradas.connect(self._guardar_estadisticas_ya)
@@ -481,6 +490,7 @@ class Aplicacion(QObject):
         texto = tr(resultado) if resultado else tr("{accion} (sin efecto)", accion=nombre_accion(gesto["accion"]))
         self.deshacer.registrar(gesto["accion"], gesto_id, contexto, resultado)
         self.estadisticas.registrar_uso(gesto_id, gesto["nombre"])
+        self.primer_paso("probar_gesto")
         self.estadisticas_cambiadas = True
         self.inicio.anadir_historial(nombre_gesto(gesto), texto, icono_de_gesto(gesto), bool(resultado))
         self._actualizar_deshacer()
@@ -535,6 +545,44 @@ class Aplicacion(QObject):
         self.config["interfaz"]["tutorial_visto"] = True
         self.temporizador_guardar.start()
         self.actualizar_bandeja()
+        self.inicio.primeros.actualizar()
+
+    def _tutorial_cambiar_camara(self, indice):
+        """El tutorial prueba otra cámara: la misma que se elige en Ajustes."""
+        self.config["camara"]["indice"] = indice
+        self.temporizador_guardar.start()
+        self.hilo.reiniciar_reconocedor()
+        self.camara_para("tutorial", True)
+
+    def _empezar_a_usar(self):
+        """«Empezar a usarlo»: la cámara que encendió el tutorial pasa a ser del usuario."""
+        self.camara_prestada.discard("tutorial")
+        if not self.hilo.esta_activo():
+            self.alternar()
+        else:
+            self.camara_prestada.clear()
+
+    # ---------- Primeros pasos (Inicio) ----------
+
+    def primer_paso(self, clave):
+        interfaz = self.config["interfaz"]
+        if not tutorial_logica.primeros_pasos(interfaz)["visible"]:
+            return
+        if tutorial_logica.marcar_paso(interfaz, clave):
+            self.temporizador_guardar.start()
+            self.inicio.primeros.actualizar(recien_completada=tutorial_logica.completos(
+                tutorial_logica.primeros_pasos(interfaz)))
+
+    def _primeros_pasos_ir(self, clave):
+        if clave == "inicio":
+            if not self.hilo.esta_activo():
+                self.alternar()
+        else:
+            self.ventana.ir_a(clave)
+
+    def _cerrar_primeros_pasos(self):
+        tutorial_logica.cerrar_primeros_pasos(self.config["interfaz"])
+        self.temporizador_guardar.start()
 
     def abrir_chuleta(self):
         self.ventana.mostrar()
@@ -560,6 +608,8 @@ class Aplicacion(QObject):
             self.deshacer_ultima()
         elif valor == "tutorial":
             self.ventana.tutorial.abrir()
+        elif valor == "practicar_gestos":
+            self.ventana.tutorial.practicar()
         elif valor == "probar_aviso":
             self.probar_aviso()
 
@@ -627,6 +677,7 @@ class Aplicacion(QObject):
         self.camara_para("asistente", encender)
 
     def al_guardar_gesto(self, gesto_id):
+        self.primer_paso("crear_gesto")
         configuracion.guardar(self.config)
         self.inicio.actualizar_activos()
         log.info("Gesto guardado: %s", gesto_id)

@@ -40,6 +40,7 @@ ORDENES = [
     ("chuleta", "Ver la chuleta de mis gestos", "book-open", ["ayuda", "resumen", "gestos activos"]),
     ("deshacer", "Deshacer la última acción", "undo-2", ["volver", "atras"]),
     ("tutorial", "Ver el tutorial", "circle-help", ["ayuda", "empezar", "primeros pasos"]),
+    ("practicar_gestos", "Practicar gestos", "hand", ["aprender", "lecciones", "tutorial", "probar"]),
     ("probar_aviso", "Probar el aviso flotante", "bell", ["notificacion"]),
 ]
 
