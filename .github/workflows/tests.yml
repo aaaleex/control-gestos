@@ -1,8 +1,12 @@
-# Pruebas en cada push y pull request (Windows, Python 3.12).
+# Pruebas en cada push y pull request (Windows, Python 3.12), más estilo y avisos de
+# seguridad del código (ruff) y vulnerabilidades conocidas en las dependencias (pip-audit).
 #
 # Las pruebas no necesitan cámara, pantalla ni el modelo de MediaPipe: las de interfaz usan
 # Qt sin ventanas (QT_QPA_PLATFORM=offscreen). Las que miden tiempos (marca «rendimiento»)
 # se saltan aquí porque en máquinas compartidas no son fiables (ver tests/conftest.py).
+#
+# Acciones fijadas por SHA (ver release.yml). Sin secretos: también corre en PR de forks
+# (con `pull_request`, nunca `pull_request_target`, que daría permisos de escritura).
 name: Pruebas
 
 on:
@@ -23,18 +27,28 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: requirements-build.lock
 
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements.txt
+      - name: Instalar dependencias (con hashes)
+        run: python -m pip install --require-hashes -r requirements-build.lock
+
+      - name: Estilo, errores y avisos de seguridad (ruff)
+        run: python -m ruff check --output-format=github .
 
       - name: Pruebas
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q -rs
+
+      - name: Vulnerabilidades conocidas en las dependencias (pip-audit)
+        run: |
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --progress-spinner off

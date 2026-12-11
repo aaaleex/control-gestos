@@ -46,6 +46,12 @@ Cómo se usa:
 - «Practicar gestos» en Ajustes → Ayuda y en `Ctrl+K`: la lección del tutorial sin el resto.
 - El tutorial se recorre entero con el teclado: Intro sigue, `Alt+←` vuelve y `Esc` lo salta.
 
+- Cada versión publicada lleva la lista de lo que incluye (SBOM) y una prueba firmada por GitHub
+  de que se construyó aquí a partir del código público (`gh attestation verify`). La web y el
+  README explican qué es el aviso de SmartScreen y cómo comprobar que la descarga es la original.
+- Política de firma de código, guía para avisar de fallos de seguridad en privado, guía para
+  colaborar y código de conducta.
+
 ### Cambiado
 
 - Un solo icono en todas partes, el mismo que la web (cinco dedos con las yemas cian sobre azul
@@ -69,6 +75,16 @@ Cómo se usa:
 - Barras de desplazamiento finas, cursor de mano en todo lo que se pulsa y foco visible con el
   teclado. En Grafito claro, el fondo es un poco más gris y las tarjetas tienen una sombra suave.
 
+- Al activar un gesto importado que abre o ejecuta algo, se muestra qué hará exactamente y hay
+  que confirmarlo. Un gesto pendiente de revisar no se ejecuta aunque esté activado.
+- «Abrir programa» ya no abre enlaces especiales de Windows (`ms-settings:`, `search-ms:`,
+  `file:`…) que podían colarse en un gesto importado.
+- El registro de errores ya no guarda el texto que escribe la acción «Escribir texto» ni los
+  comandos: solo el nombre del gesto, el tipo de acción y si funcionó.
+- Otros programas de otros usuarios del PC no pueden comunicarse con control-gestos.
+- Los temas importados tienen un tamaño máximo, y la descarga del modelo del recorte de la
+  mano se detiene si llega algo más grande de lo esperado.
+
 ### Corregido
 
 - Tutorial: «Dejarlo como está» no se traducía al catalán ni al inglés.
@@ -77,6 +93,7 @@ Cómo se usa:
 - Práctica: el «¡Bien!» salía dos veces.
 - Apariencia: en la vista previa, el título se cortaba contra el interruptor.
 - Ajustes: un bloque que se abría dentro de una tarjeta no la hacía crecer.
+- Un archivo de versiones mal formado ya no da error al buscar actualizaciones.
 
 ## [2.0.0-beta.1] - 2026-12-07
 ### Añadido

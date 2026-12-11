@@ -1,0 +1,27 @@
+# Dependabot: abre pull requests cuando sale una versión nueva de una dependencia de Python o
+# de una acción de GitHub (también actualiza los SHA fijados en los workflows).
+# Después de un PR de pip, regenera requirements-build.lock (ver tests/test_dependencias.py):
+# la prueba falla hasta que lo hagas.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    labels: [dependencias]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      acciones:
+        patterns: ["*"]
+    labels: [dependencias]

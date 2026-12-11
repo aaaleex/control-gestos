@@ -1,9 +1,23 @@
 # Publicar una versión: se dispara al subir un tag vX.Y.Z (lo crea scripts/publicar.py).
 #
-#   release         (Windows) pruebas -> comprobar el tag -> modelos -> PyInstaller -> Inno Setup
-#                   -> SHA256SUMS.txt -> GitHub Release con las notas del CHANGELOG
+#   release         (Windows) pruebas -> comprobar el tag -> modelos -> programa (PyInstaller)
+#                   -> [firma del .exe y del desinstalador] -> instalador y ZIP
+#                   -> [firma del instalador] -> SHA256SUMS.txt -> SBOM -> atestaciones
+#                   -> GitHub Release con las notas del CHANGELOG
 #   actualizar-web  (Linux) regenera web/versiones.json desde las releases y lo sube a main;
 #                   ese push a main hace que Vercel despliegue la web con la versión nueva.
+#
+# Firma (ver CODE_SIGNING_POLICY.md): los pasos marcados [firma] solo se ejecutan si existe la
+# variable del repositorio SIGNPATH_ORGANIZATION_ID (y el secreto SIGNPATH_API_TOKEN). Sin
+# ellas, la release sale como siempre, sin firmar, y las notas lo dicen.
+#
+# Seguridad de la cadena de suministro:
+# - Cada acción está fijada por el SHA de su commit (una etiqueta se puede mover; un SHA no).
+#   El comentario dice a qué versión corresponde; Dependabot propone las actualizaciones.
+# - Las dependencias se instalan con --require-hashes (requirements-build.lock).
+# - Permisos mínimos por trabajo; ningún secreto se imprime (GitHub los oculta en el registro).
+# - Atestación de procedencia: cualquiera puede comprobar que el instalador salió de este
+#   repositorio y de este tag con `gh attestation verify <archivo> --repo aaaleex/control-gestos`.
 #
 # Sin bucles: los push hechos con el GITHUB_TOKEN no disparan otros workflows (regla de
 # GitHub) y este workflow solo escucha tags, no main. El commit NO lleva «[skip ci]»: si lo
@@ -14,8 +28,7 @@ on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: read
+permissions: {}   # cada trabajo pide solo lo que necesita
 
 concurrency:
   group: publicar-version
@@ -24,25 +37,30 @@ concurrency:
 jobs:
   release:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
-      contents: write   # crear la release y subir los archivos
+      contents: write       # crear la release y subir los archivos
+      id-token: write       # atestaciones: identidad del workflow (Sigstore)
+      attestations: write   # atestaciones: guardarlas en GitHub
+      actions: read         # SignPath descarga de aquí los artefactos que firma
+    env:
+      FIRMA: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false   # este trabajo no sube nada con git
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-build.txt
+          cache-dependency-path: requirements-build.lock
 
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements-build.txt
+      - name: Instalar dependencias (con hashes)
+        run: python -m pip install --require-hashes -r requirements-build.lock
 
       - name: Pruebas
         env:
@@ -51,57 +69,190 @@ jobs:
 
       - name: Comprobar que el tag coincide con version.py
         id: version
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          $tag = "${{ github.ref_name }}"
           $version = python -c "import runpy; print(runpy.run_path('version.py')['__version__'])"
-          if ($tag -ne "v$version") {
-            Write-Error "El tag $tag no coincide con version.py ($version). Usa scripts/publicar.py."
+          if ($env:TAG -ne "v$version") {
+            Write-Error "El tag $env:TAG no coincide con version.py ($version). Usa scripts/publicar.py."
             exit 1
           }
           $prerelease = if ($version -match '-(alpha|beta|rc)\.') { "true" } else { "false" }
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$prerelease" >> $env:GITHUB_OUTPUT
-          Write-Host "Versión $version (prerelease: $prerelease)"
+          Write-Host "Versión $version (prerelease: $prerelease) · firma: $env:FIRMA"
 
       - name: Notas de la versión (CHANGELOG.md)
         run: python scripts/changelog.py "${{ steps.version.outputs.version }}" --salida NOTAS.md
 
-      - name: Descargar el modelo
-        # Misma URL que el README (y el modelo del recorte, con huella comprobada)
+      - name: Descargar los modelos (versión fija y huella comprobada)
         run: python packaging/construir.py --solo-modelos
 
       - name: Instalar Inno Setup
         run: choco install innosetup -y --no-progress
 
-      - name: Construir (PyInstaller, autocomprobación, instalador, ZIP y SHA256SUMS)
-        run: python packaging/construir.py
+      - name: Construir el programa (PyInstaller, licencias y autocomprobación)
+        run: python packaging/construir.py --solo-programa
+
+      # ---------- [firma] 1. El .exe y el desinstalador ----------
+      - name: "[firma] Preparar el desinstalador de Inno Setup"
+        if: env.FIRMA == 'true'
+        run: |
+          python packaging/construir.py --preparar-desinstalador build/firma
+          New-Item -ItemType Directory -Force build/para-firmar | Out-Null
+          Copy-Item dist/control-gestos/control-gestos.exe build/para-firmar/
+          Copy-Item build/firma/uninst* build/para-firmar/
+
+      - name: "[firma] Subir el programa sin firmar"
+        id: sin-firmar-programa
+        if: env.FIRMA == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programa-sin-firmar
+          path: build/para-firmar/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: "[firma] Firmar el programa (SignPath)"
+        if: env.FIRMA == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'control-gestos' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: programa
+          github-artifact-id: ${{ steps.sin-firmar-programa.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600   # alguien tiene que aprobarla a mano
+          output-artifact-directory: build/firmado-programa
+
+      - name: "[firma] Colocar y comprobar el programa firmado"
+        if: env.FIRMA == 'true'
+        run: |
+          Copy-Item build/firmado-programa/control-gestos.exe dist/control-gestos/control-gestos.exe -Force
+          Copy-Item build/firmado-programa/uninst* build/firma/ -Force
+          pwsh packaging/firma/comprobar_firma.ps1 dist/control-gestos/control-gestos.exe (Get-ChildItem build/firma/uninst*).FullName
+
+      # ---------- Instalador y ZIP (con el programa ya firmado, si lo está) ----------
+      - name: Empaquetar (instalador y ZIP)
+        run: |
+          if ($env:FIRMA -eq "true") { python packaging/construir.py --empaquetar --desinstalador-firmado build/firma }
+          else { python packaging/construir.py --empaquetar }
+
+      # ---------- [firma] 2. El instalador ----------
+      - name: "[firma] Subir el instalador sin firmar"
+        id: sin-firmar-instalador
+        if: env.FIRMA == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: instalador-sin-firmar
+          path: dist/control-gestos-setup-${{ steps.version.outputs.version }}.exe
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: "[firma] Firmar el instalador (SignPath)"
+        if: env.FIRMA == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'control-gestos' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.sin-firmar-instalador.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/firmado-instalador
+
+      - name: "[firma] Colocar y comprobar el instalador firmado"
+        if: env.FIRMA == 'true'
+        run: |
+          $instalador = "control-gestos-setup-${{ steps.version.outputs.version }}.exe"
+          Copy-Item "build/firmado-instalador/$instalador" "dist/$instalador" -Force
+          pwsh packaging/firma/comprobar_firma.ps1 "dist/$instalador"
+
+      # A partir de aquí no se toca ningún archivo publicado (cambiaría su huella y su firma)
+      - name: SHA256SUMS.txt
+        run: python packaging/construir.py --solo-sumas
 
       - name: Comprobar SHA256SUMS.txt (LF y sha256sum -c)
         # El mismo archivo que se publica: sin CR, una línea «<sha256>  <nombre>» por cada
         # archivo publicado, y que `sha256sum -c` (Linux, macOS, Git Bash) lo acepte.
         shell: bash
         working-directory: dist
+        env:
+          V: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          v="${{ steps.version.outputs.version }}"
           if grep -q $'\r' SHA256SUMS.txt; then echo "::error::SHA256SUMS.txt tiene finales CRLF"; exit 1; fi
           test "$(wc -l < SHA256SUMS.txt)" -eq 2 || { echo "::error::SHA256SUMS.txt no tiene 2 líneas"; cat SHA256SUMS.txt; exit 1; }
-          grep -qE "^[0-9a-f]{64}  control-gestos-setup-${v}\.exe$" SHA256SUMS.txt || { echo "::error::falta la línea del instalador"; exit 1; }
-          grep -qE "^[0-9a-f]{64}  control-gestos-${v}-portable\.zip$" SHA256SUMS.txt || { echo "::error::falta la línea del ZIP"; exit 1; }
+          grep -qE "^[0-9a-f]{64}  control-gestos-setup-${V}\.exe$" SHA256SUMS.txt || { echo "::error::falta la línea del instalador"; exit 1; }
+          grep -qE "^[0-9a-f]{64}  control-gestos-${V}-portable\.zip$" SHA256SUMS.txt || { echo "::error::falta la línea del ZIP"; exit 1; }
           sha256sum -c SHA256SUMS.txt
+
+      - name: Lista de componentes (SBOM, formato SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: dist/control-gestos
+          format: spdx-json
+          output-file: dist/control-gestos-${{ steps.version.outputs.version }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Atestación de procedencia (instalador, ZIP y sumas)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/control-gestos-setup-${{ steps.version.outputs.version }}.exe
+            dist/control-gestos-${{ steps.version.outputs.version }}-portable.zip
+            dist/SHA256SUMS.txt
+
+      - name: Atestación del SBOM (qué componentes lleva el instalador)
+        uses: actions/attest-sbom@4651f806c01d8637787e274ac3bdf724ef169f34 # v3.0.0
+        with:
+          subject-path: dist/control-gestos-setup-${{ steps.version.outputs.version }}.exe
+          sbom-path: dist/control-gestos-${{ steps.version.outputs.version }}.spdx.json
+
+      - name: Añadir a las notas cómo comprobar la descarga
+        env:
+          V: ${{ steps.version.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          $firma = if ($env:FIRMA -eq "true") {
+            "El instalador y el programa están firmados (editor: SignPath Foundation). Ver [CODE_SIGNING_POLICY.md](https://github.com/$env:REPO/blob/main/CODE_SIGNING_POLICY.md)."
+          } else {
+            "Esta versión **no está firmada**: Windows puede avisar («Windows protegió su PC»). Pulsa **Más información → Ejecutar de todas formas** después de comprobar la descarga como se explica aquí."
+          }
+          @"
+
+          ---
+
+          ### Comprobar la descarga
+
+          $firma
+
+          - **Huella**: compara con ``SHA256SUMS.txt`` (PowerShell: ``Get-FileHash .\control-gestos-setup-$env:V.exe``).
+          - **Procedencia**: ``gh attestation verify control-gestos-setup-$env:V.exe --repo $env:REPO`` confirma que se construyó aquí, desde este tag.
+          - **Componentes**: ``control-gestos-$env:V.spdx.json`` es la lista de todo lo que lleva dentro (SBOM).
+          "@ | Add-Content NOTAS.md -Encoding utf8
 
       - name: Crear la release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          V: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
-          $v = "${{ steps.version.outputs.version }}"
           $opciones = @()
-          if ("${{ steps.version.outputs.prerelease }}" -eq "true") { $opciones += "--prerelease" }
-          gh release create "${{ github.ref_name }}" `
-            "dist/control-gestos-setup-$v.exe" `
-            "dist/control-gestos-$v-portable.zip" `
+          if ($env:PRERELEASE -eq "true") { $opciones += "--prerelease" }
+          gh release create "$env:TAG" `
+            "dist/control-gestos-setup-$env:V.exe" `
+            "dist/control-gestos-$env:V-portable.zip" `
             "dist/SHA256SUMS.txt" `
-            --title "control-gestos $v" --notes-file NOTAS.md --verify-tag @opciones
+            "dist/control-gestos-$env:V.spdx.json" `
+            --repo "${{ github.repository }}" `
+            --title "control-gestos $env:V" --notes-file NOTAS.md --verify-tag @opciones
 
   actualizar-web:
     needs: release
@@ -110,11 +261,11 @@ jobs:
     permissions:
       contents: write   # commit de web/versiones.json en main
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: main
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
 
@@ -124,6 +275,8 @@ jobs:
         run: python scripts/generar_versiones.py
 
       - name: Subir a main (Vercel despliega la web al recibir el push)
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -132,7 +285,7 @@ jobs:
             echo "web/versiones.json no ha cambiado"
             exit 0
           fi
-          git commit -m "Web: versiones.json con ${{ github.ref_name }}"
+          git commit -m "Web: versiones.json con $TAG"
           # Si main ha avanzado mientras tanto, se reintenta encima
           for intento in 1 2 3; do
             git push origin HEAD:main && exit 0
