@@ -171,6 +171,9 @@ def pasos_tutorial(a, v, c, encender, camara, foto):
         if extra is not None and extra[2]:
             pasos.append((lambda e=extra[2]: e(t), 900))
         pasos.append((lambda n=nombre: foto(f"{n}_{sufijo}"), 100))
+    # Al terminar: la tarjeta «Primeros pasos» de Inicio
+    pasos.append((lambda: (t.terminar(), camara.stop(), encender(False), v.ir_a("inicio")), 1200))
+    pasos.append((lambda: foto(f"tutorial_inicio_primeros_pasos_{sufijo}"), 100))
     return pasos
 
 

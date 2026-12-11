@@ -157,11 +157,6 @@ class PantallaInicio(QWidget):
         columna.setSpacing(tokens.ESPACIO["m"])
         cuerpo.addLayout(columna)
 
-        # «Primeros pasos» tras el tutorial (se oculta sola al completarla o al cerrarla)
-        self.primeros = TarjetaPrimerosPasos(config, self.pedir_pantalla.emit, self.primeros_pasos_cerrados.emit)
-        self.primeros.panel.setFixedWidth(ANCHO_COLUMNA)
-        columna.addWidget(self.primeros.panel)
-
         # El reconocimiento es la tarjeta protagonista: su interruptor es el único control
         self.panel_estado, c = panel_con_capa(titulo=tr("Reconocimiento"))
         fila = QHBoxLayout()
@@ -187,6 +182,12 @@ class PantallaInicio(QWidget):
         for w in (self.mano, self.confianza, self.detalle):
             c.addWidget(w)
         columna.addWidget(self.panel_ahora)
+        # «Primeros pasos» tras el tutorial, en el sitio de «Ahora» mientras se ve (se oculta
+        # sola al completarla o al cerrarla, y «Ahora» vuelve)
+        self.primeros = TarjetaPrimerosPasos(config, self.pedir_pantalla.emit, self.primeros_pasos_cerrados.emit,
+                                             lambda visible: self.panel_ahora.setVisible(not visible))
+        self.primeros.panel.setFixedWidth(ANCHO_COLUMNA)
+        columna.insertWidget(columna.indexOf(self.panel_ahora), self.primeros.panel)
 
         self.panel_reciente, c = panel_con_capa()
         titulo = QHBoxLayout()

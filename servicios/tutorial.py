@@ -348,7 +348,7 @@ def perfil_actual(config):
 # ---------- Primeros pasos (config["interfaz"]["primeros_pasos"]) ----------
 
 PRIMEROS_PASOS = [
-    ("probar_gesto", "Haz un gesto con el reconocimiento activado", "hand"),
+    ("probar_gesto", "Prueba un gesto de verdad", "hand"),
     ("crear_gesto", "Crea tu propio gesto", "plus"),
     ("estadisticas", "Mira tus estadísticas", "chart-column"),
 ]

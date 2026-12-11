@@ -17,8 +17,9 @@ DESTINOS = {"probar_gesto": "inicio", "crear_gesto": "crear", "estadisticas": "e
 class TarjetaPrimerosPasos:
     """Envuelve el panel (se coloca con .panel) y lo mantiene al día con la configuración."""
 
-    def __init__(self, config, ir_a, cerrada):
+    def __init__(self, config, ir_a, cerrada, visible_cambiado=None):
         self.config = config
+        self.visible_cambiado = visible_cambiado or (lambda visible: None)   # Inicio le hace sitio
         self.ir_a = ir_a           # función(clave de pantalla)
         self.cerrada = cerrada     # función(): el usuario la ha cerrado
         self.panel, capa = panel_con_capa(espacio=tokens.ESPACIO["xs"])
@@ -34,6 +35,7 @@ class TarjetaPrimerosPasos:
         self.filas = {}
         for clave, texto, _icono in tutorial.PRIMEROS_PASOS:
             fila = Boton(tr(texto), "chevron-right", "boton_plano")
+            fila.setStyleSheet("text-align: left;")
             fila.clicked.connect(lambda _=False, c=clave: self.ir_a(DESTINOS[c]))
             capa.addWidget(fila)
             self.filas[clave] = fila
@@ -55,11 +57,15 @@ class TarjetaPrimerosPasos:
         self.cuenta.setText(tr("{hechos} de {total}", hechos=len(hechos), total=len(self.filas)))
         if recien_completada:
             self.felicitar.show()
-            QTimer.singleShot(tokens.ESPERA["avance"] * 2, lambda: self.panel.setVisible(False))
+            QTimer.singleShot(tokens.ESPERA["avance"] * 2, lambda: self._poner_visible(False))
             return
-        self.panel.setVisible(datos["visible"])
+        self._poner_visible(datos["visible"])
+
+    def _poner_visible(self, visible):
+        self.panel.setVisible(visible)
+        self.visible_cambiado(visible)
 
     def _cerrar(self):
-        self.panel.hide()
+        self._poner_visible(False)
         self.cerrada()
 
