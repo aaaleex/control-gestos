@@ -1,6 +1,6 @@
 # MediaPipe ya instala opencv-contrib-python (cv2) y numpy.
 # No añadas opencv-python: choca con opencv-contrib-python.
-mediapipe==1.2.3
+mediapipe==1.5.0
 PySide6==6.12.1
 # Ventana sin marco con acrílico/Mica, snap y redimensionado (zhiyiYo, LGPLv3)
 PySideSix-Frameless-Window==0.8.2
@@ -14,4 +14,4 @@ pillow==13.0.0
 pytest==9.2.0
 psutil==7.2.2
 # Estilo, errores y avisos de seguridad (configuración en pyproject.toml)
-ruff==0.17.7
+ruff==0.17.8
